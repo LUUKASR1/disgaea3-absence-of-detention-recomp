@@ -30,6 +30,7 @@ LOTE = 8        # texturas por lote: o que ja terminou fica salvo se for interro
 RUIDO = 0.30    # fracao de gradientes pequenos (1..12) a partir da qual a textura e tratada como foto/fundo
 P2_MAX = 90_000_000   # pixels de saida da 2a passada (16x): acima disso a textura fica com uma passada so
 FONTES = {"84a15e50ea76d480"}   # atlas de fonte (digitos e simbolos): a IA deforma os glifos; usa Lanczos 8x + contraste no alfa
+MANUAIS = {"6f86b5f374c25e38"}   # logo HD remasterizado a partir da arte oficial (copyright refeito): preservado, nao passa pela IA
 ESCALA_FONTE = 8
 
 
@@ -183,6 +184,7 @@ def main():
         w, h = int(m[2]), int(m[3]); fonte = m[1] in FONTES; s = ESCALA_FONTE if fonte else escala(w, h)
         if not s: grandes += 1; continue
         ja = feitas.get(m[1], [])
+        if m[1] in MANUAIS and ja: continue   # logo remasterizado fica preservado
         # refaz com IA o que so tinha Lanczos; o que voce mesmo editou (outro nome) nunca e tocado
         if any(not q.stem.endswith(("_ia", "_lz")) for q in ja): continue
         if ja and not a.refazer and exe:
