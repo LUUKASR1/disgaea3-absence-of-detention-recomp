@@ -8,6 +8,102 @@
 #include <time.h>
 
 /*
+ * Cheats (Disgaea 3, EU 1.01). Enderecos validados no jogo: HL em 0x83c97cd0 (uint32) e os 6 personagens do time atual
+ * na tabela em 0x83c98898, um registro a cada 0x2c40 bytes. Cada atributo e um uint32 no comeco de um bloco de 8 bytes:
+ *   +0x00 HP atual  +0x08 SP atual  +0x10 HP max  +0x18 SP max  +0x20 ATK  +0x28 DEF
+ *   +0x30 INT       +0x38 SPD       +0x40 HIT     +0x48 RES
+ * Validado na tela Status (valores 9991..9999 escritos e lidos) e no HUD (HL 9999999).
+ * Tudo fica so na memoria: valem para a sessao, nada e gravado em disco, e "restaurar" volta ao estado de quando a
+ * primeira cheat foi usada nesta sessao. O menu do F10 chama estas funcoes (overlay.cpp, f10_d3.inc).
+ */
+#define D3_HL_ADDR 0x83c97cd0u
+#define D3_PARTY_ADDR 0x83c98898u
+#define D3_CHAR_STRIDE 0x2c40u
+#define D3_PARTY_SLOTS 6
+#define D3_CHEAT_STAT_MAX 9999u
+#define D3_CHEAT_HL_MAX 9999999u
+
+enum { D3_F_HP, D3_F_SP, D3_F_HP_MAX, D3_F_SP_MAX, D3_F_ATK, D3_F_DEF, D3_F_INT, D3_F_SPD, D3_F_HIT, D3_F_RES, D3_F_N };
+static const uint32_t d3_field_off[D3_F_N] = { 0x00, 0x08, 0x10, 0x18, 0x20, 0x28, 0x30, 0x38, 0x40, 0x48 };
+
+static uint32_t d3_orig_hl, d3_orig_stats[D3_PARTY_SLOTS][D3_F_N];
+static atomic_int d3_orig_ok, d3_lock_full;
+
+static uint32_t d3_stat_addr(int slot, int field) {
+	return D3_PARTY_ADDR + (uint32_t)slot * D3_CHAR_STRIDE + d3_field_off[field];
+}
+
+static int d3_slot_used(int slot) { return RD32(d3_stat_addr(slot, D3_F_HP_MAX)) > 1; }   /* slot vazio: todos os campos 1 */
+
+static void d3_orig_capture(void) {
+	if (atomic_load(&d3_orig_ok)) return;
+	d3_orig_hl = RD32(D3_HL_ADDR);
+	for (int s = 0; s < D3_PARTY_SLOTS; s++)
+		for (int f = 0; f < D3_F_N; f++) d3_orig_stats[s][f] = RD32(d3_stat_addr(s, f));
+	atomic_store(&d3_orig_ok, 1);
+}
+
+uint32_t d3_cheat_hl(void) { return RD32(D3_HL_ADDR); }
+int d3_cheat_orig_ready(void) { return atomic_load(&d3_orig_ok); }
+
+void d3_cheat_set_hl(uint32_t v) {
+	d3_orig_capture();
+	if (v > D3_CHEAT_HL_MAX) v = D3_CHEAT_HL_MAX;
+	WR32(D3_HL_ADDR, v);
+}
+
+void d3_cheat_add_hl(uint32_t add) {
+	d3_orig_capture();
+	uint64_t sum = (uint64_t)RD32(D3_HL_ADDR) + add;
+	WR32(D3_HL_ADDR, sum > D3_CHEAT_HL_MAX ? D3_CHEAT_HL_MAX : (uint32_t)sum);
+}
+
+void d3_cheat_max_party(void) {
+	d3_orig_capture();
+	for (int s = 0; s < D3_PARTY_SLOTS; s++) {
+		if (!d3_slot_used(s)) continue;
+		for (int f = D3_F_HP_MAX; f < D3_F_N; f++) WR32(d3_stat_addr(s, f), D3_CHEAT_STAT_MAX);
+		WR32(d3_stat_addr(s, D3_F_HP), D3_CHEAT_STAT_MAX);
+		WR32(d3_stat_addr(s, D3_F_SP), D3_CHEAT_STAT_MAX);
+	}
+}
+
+void d3_cheat_heal_party(void) {
+	d3_orig_capture();
+	for (int s = 0; s < D3_PARTY_SLOTS; s++) {
+		if (!d3_slot_used(s)) continue;
+		WR32(d3_stat_addr(s, D3_F_HP), RD32(d3_stat_addr(s, D3_F_HP_MAX)));
+		WR32(d3_stat_addr(s, D3_F_SP), RD32(d3_stat_addr(s, D3_F_SP_MAX)));
+	}
+}
+
+int d3_cheat_lock_get(void) { return atomic_load(&d3_lock_full); }
+void d3_cheat_lock_set(int on) {
+	if (on) d3_orig_capture();
+	atomic_store(&d3_lock_full, on != 0);
+}
+
+void d3_cheat_restore(void) {
+	if (!atomic_load(&d3_orig_ok)) return;
+	atomic_store(&d3_lock_full, 0);
+	WR32(D3_HL_ADDR, d3_orig_hl);
+	for (int s = 0; s < D3_PARTY_SLOTS; s++)
+		for (int f = 0; f < D3_F_N; f++) WR32(d3_stat_addr(s, f), d3_orig_stats[s][f]);
+	atomic_store(&d3_orig_ok, 0);
+}
+
+/* HP/SP sempre cheios: chamado a cada quadro pelo hook do callback de exibicao (0x8101fe3c). */
+static void d3_cheat_tick(void) {
+	if (!atomic_load(&d3_lock_full)) return;
+	for (int s = 0; s < D3_PARTY_SLOTS; s++) {
+		uint32_t hp_max = RD32(d3_stat_addr(s, D3_F_HP_MAX)), sp_max = RD32(d3_stat_addr(s, D3_F_SP_MAX));
+		if (hp_max > 1 && RD32(d3_stat_addr(s, D3_F_HP)) != hp_max) WR32(d3_stat_addr(s, D3_F_HP), hp_max);
+		if (sp_max > 1 && RD32(d3_stat_addr(s, D3_F_SP)) != sp_max) WR32(d3_stat_addr(s, D3_F_SP), sp_max);
+	}
+}
+void recomp_hook_d3_frame(Cpu *c) { (void)c; d3_cheat_tick(); }
+
+/*
  * Widescreen (Hor+). FUN_81022b4a builds the map camera's perspective projection: the vertical scale from tanf of the
  * zoom's field of view, and the horizontal scale as that times 544/960 (0x3f111111, a movw/movt into r0; the movt at
  * 0x81022bba). Dividing that ratio by the aspect ratio setting's widening (aspect_widen: 1 at native) shows k times more of

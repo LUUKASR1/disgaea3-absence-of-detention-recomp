@@ -1,4 +1,15 @@
 /* Disgaea 3 port options: shown only when the pack sets RECOMP_D3_PAGE=1, so other games are untouched. */
+extern "C" {
+	uint32_t d3_cheat_hl(void);
+	void d3_cheat_set_hl(uint32_t v);
+	void d3_cheat_add_hl(uint32_t v);
+	void d3_cheat_max_party(void);
+	void d3_cheat_heal_party(void);
+	void d3_cheat_restore(void);
+	int d3_cheat_lock_get(void);
+	void d3_cheat_lock_set(int on);
+	int d3_cheat_orig_ready(void);
+}
 static void d3_game_rows(void) {
 	const char *flag = std::getenv("RECOMP_D3_PAGE");
 	if (!flag || std::strcmp(flag, "1")) return;
@@ -36,4 +47,28 @@ static void d3_game_rows(void) {
 	ui::row(t("Texto do jogo", "Game text", "Texto del juego"),
 		t("English (USA). O dump europeu nao traz textos do jogo em portugues nem espanhol; esses idiomas ficam no launcher do port.", "English (USA). The European dump has no Portuguese or Spanish game text; those languages are in the port's launcher.", "English (USA). El dump europeo no trae textos del juego en portugues ni espanol; esos idiomas estan en el lanzador del port."));
 	ImGui::TextDisabled("English (USA)");
+
+	/* Cheats (Disgaea 3): API em packs/PCSB00098/hooks.c, enderecos validados no eboot 1.01. Ficam so na memoria. */
+	ui::row(t("Cheats (Disgaea 3)", "Cheats (Disgaea 3)", "Trucos (Disgaea 3)"),
+		t("Experimental: mexe so na memoria desta sessao, nada vai para o disco. Salve num slot separado.", "Experimental: changes this session's memory only, nothing is written to disk. Save in a separate slot.", "Experimental: cambia solo la memoria de esta sesion, nada se escribe en disco. Guarda en una ranura aparte."));
+	{
+		char lbl[64];
+		std::snprintf(lbl, sizeof lbl, "%s: %u", t("Dinheiro (HL)", "Money (HL)", "Dinero (HL)"), (unsigned)d3_cheat_hl());
+		ui::row(lbl, t("HL atual. O maximo seguro e 9.999.999.", "Current HL. The safe maximum is 9,999,999.", "HL actual. El maximo seguro es 9.999.999."));
+		if (ImGui::Button(t("Maximo (9.999.999)##d3hlmax", "Maximum (9,999,999)##d3hlmax", "Maximo (9.999.999)##d3hlmax"))) d3_cheat_set_hl(9999999u);
+		ImGui::SameLine();
+		if (ImGui::Button(t("+1.000.000##d3hladd", "+1,000,000##d3hladd", "+1.000.000##d3hladd"))) d3_cheat_add_hl(1000000u);
+	}
+	ui::row(t("Status maximo do time", "Max party status", "Estado maximo del equipo"),
+		t("HP e SP maximos e ATK, DEF, INT, RES, SPD e HIT em 9999 nos 6 personagens do time atual. Vale ate restaurar.", "Max HP and SP, and ATK, DEF, INT, RES, SPD and HIT at 9999 on the 6 current party characters. Lasts until restored.", "HP y SP maximos y ATK, DEF, INT, RES, SPD y HIT en 9999 en los 6 personajes del equipo actual. Dura hasta restaurar."));
+	if (ImGui::Button(t("Aplicar##d3max", "Apply##d3max", "Aplicar##d3max"))) d3_cheat_max_party();
+	ui::row(t("HP/SP sempre cheios (time)", "HP/SP always full (party)", "HP/SP siempre llenos (equipo)"),
+		t("Reaplica HP e SP no maximo a cada quadro: o time nao morre nem gasta SP. Desliga ao restaurar.", "Refills HP and SP to the maximum every frame: the party cannot die or spend SP. Turns off when restoring.", "Rellena HP y SP al maximo en cada cuadro: el equipo no muere ni gasta SP. Se apaga al restaurar."));
+	{ bool on = d3_cheat_lock_get() != 0; if (ui::toggle("d3lock", &on)) d3_cheat_lock_set(on ? 1 : 0); }
+	ui::row(t("Curar o time agora", "Heal party now", "Curar el equipo ahora"),
+		t("Enche HP e SP atuais ate os maximos atuais, sem mexer nos atributos.", "Fills current HP and SP to their current maximums, leaving the stats alone.", "Llena HP y SP actuales hasta sus maximos actuales, sin tocar los atributos."));
+	if (ImGui::Button(t("Curar##d3heal", "Heal##d3heal", "Curar##d3heal"))) d3_cheat_heal_party();
+	ui::row(t("Restaurar originais", "Restore originals", "Restaurar originales"),
+		t("Volta HL e atributos do time ao que eram quando a primeira cheat foi usada nesta sessao. Nao desfaz um save ja gravado.", "Puts HL and the party's stats back to what they were when the first cheat was used this session. Does not undo a save already written.", "Devuelve HL y atributos del equipo a lo que eran cuando se uso el primer truco en esta sesion. No deshace una partida ya guardada."));
+	{ bool has = d3_cheat_orig_ready() != 0; ImGui::BeginDisabled(!has); if (ImGui::Button(t("Restaurar##d3restore", "Restore##d3restore", "Restaurar##d3restore"))) d3_cheat_restore(); ImGui::EndDisabled(); }
 }

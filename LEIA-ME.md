@@ -45,6 +45,7 @@ O Nativ já traz as abas Display, Game, Controls, Performance e Help. O pack des
 - **FSR 3.1 (experimental)**: também alterna com F4.
 - **Salvar texturas originais**: para ampliar depois.
 - **Texto do jogo**: English (USA) — veja Idiomas.
+- **Cheats (Disgaea 3)**: HL (máximo 9.999.999 ou +1.000.000), status máximo do time, HP/SP sempre cheios, curar e restaurar originais; veja Troféus e cheats.
 
 O restante do F10 é o menu base do Nativ (em inglês).
 
@@ -79,8 +80,14 @@ Cobertura: só as 58 texturas já exibidas no jogo. Para HD completo, ative "Sal
 
 ## Troféus e cheats
 
-- O registro de troféus do jogo (NPWR02979_00, 54 troféus) carrega no Nativ. Um desbloqueio durante o jogo ainda não foi observado/validado; os endereços candidatos do desbloqueio estão anotados no `pack.toml` (`0x8103ce8a`, `0x8103cf74`).
-- **Cheats**: ainda não implementados no F10. O formato do Disgaea D2 Recomp é a referência; faltam mapear os endereços do Disgaea 3 (dinheiro, EXP, itens etc.).
+- **Troféus**: o registro NPWR02979_00 (54 troféus) carrega no Nativ. Um desbloqueio durante o jogo ainda não foi observado/validado; os endereços candidatos estão anotados no `pack.toml` (`0x8103ce8a`, `0x8103cf74`).
+- **Cheats (F10 > Game > Cheats)**: implementados para a versão 1.01 e testados na tela Status:
+  - **Dinheiro (HL)**: lê o HL em `0x83c97cd0`; botões **Máximo (9.999.999)** e **+1.000.000** (teto de 9.999.999).
+  - **Status máximo do time**: HP/SP atuais e máximos e ATK, DEF, INT, RES, SPD e HIT em 9999 nos 6 personagens do time atual (`0x83c98898`, passo `0x2c40`).
+  - **HP/SP sempre cheios**: reaplica HP/SP atuais aos máximos a cada quadro pelo callback de exibição (`0x8101fe3c`).
+  - **Curar o time agora**: enche HP/SP atuais até os máximos atuais, sem alterar atributos.
+  - **Restaurar originais**: volta HL e atributos ao estado capturado na primeira cheat usada na sessão e desliga o lock. O botão fica desabilitado quando não há o que restaurar.
+- Os cheats **só alteram a memória**: nada é gravado em disco por eles. Se você salvar o jogo com uma cheat ativa, o save guardará os valores modificados — use um slot separado. Reiniciar o jogo ou carregar um save restaura os valores do save.
 
 ## Depuração
 
@@ -98,11 +105,11 @@ PC de teste: Windows, RTX 5070, tela 2560×1440; 6× em 6144×3264 e 21:9.
 - FSR 3.1: título e base 3D, 300/300 quadros sem reiniciar.
 - Texturas HD: 57 em IA (Real-ESRGAN x4plus-anime) carregando sem corrupção; alfa corrigido nas 2 texturas de alfa suave.
 - Pular abertura/vídeos: título em ~15-20 s (antes ~156 s).
-- F10 > Game: seção do port em PT-BR, EN e ES, agora com "Resolução interna" 1×–6×; build de 22/12 compilado. O seletor não foi aberto manualmente após a mudança, mas o padrão 6× foi conferido pelo log.
+- F10 > Game: seção do port em PT-BR, EN e ES (layouts dos três idiomas conferidos visualmente), com "Resolução interna" 1×–6× e cheats. Cheats validados na tela Status e no menu: HL 9.999.999, 6 personagens com HP/SP e atributos em 9999, lock de HP/SP, cura e restauração para os valores originais (o botão Restaurar fica desabilitado sem uso e após restaurar). Nada foi persistido em disco.
 - Launcher: quatro abas conferidas visualmente, acentos em PT/ES, autoteste OK (INI, saves, janela, descoberta do Nativ), `.bat` OK, JSON válido, `native_res` desligado por padrão.
 - Watchdog: dry-run confirmado (dispara após o limite sem janela visível, registra log e cancela; janela visível não conta); desligamento real não foi testado.
 - Save do port: carregar/salvar no jogo e backup/restauração/importação no autoteste. Restaurar um save pelo launcher e carregá-lo no jogo ainda não foi testado.
-- Falta testar: batalha, desbloqueio de troféus, 32:9 / HUD Stretched, cheats, escalas 1×–5× pela UI do F10, tradução do texto do jogo.
+- Falta testar: batalha, desbloqueio de troféus, 32:9 / HUD Stretched, escalas 1×–5× pela UI do F10, tradução do texto do jogo.
 
 ## Licenças
 
