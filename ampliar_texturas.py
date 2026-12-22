@@ -14,6 +14,8 @@ Motores:
               gradiente suave (sombra, brilho, fumaca) fica em Lanczos: a IA endureceria a borda.
               Escala: 8x nas pequenas (ate 128x128, inclusive os retratos 80x80 do menu), 4x nas medias
               (ate 512x512) e 2x nas grandes (ate 1024x1800); as maiores ficam como estao.
+              Fonte: o atlas de digitos/simbolos nao passa pela IA (ela deforma os glifos); fica em
+              Lanczos 8x com contraste suave no alfa, fiel e legivel.
   lanczos     sem IA; serve para qualquer PC.
 
 Baseado no d2_texture_upscale.py do Disgaea D2 Recomp (MIT). Precisa do Pillow.
@@ -27,6 +29,8 @@ BORDA = 16      # contexto em volta da textura, para a emenda nao aparecer
 LOTE = 8        # texturas por lote: o que ja terminou fica salvo se for interrompido
 RUIDO = 0.30    # fracao de gradientes pequenos (1..12) a partir da qual a textura e tratada como foto/fundo
 P2_MAX = 90_000_000   # pixels de saida da 2a passada (16x): acima disso a textura fica com uma passada so
+FONTES = {"84a15e50ea76d480"}   # atlas de fonte (digitos e simbolos): a IA deforma os glifos; usa Lanczos 8x + contraste no alfa
+ESCALA_FONTE = 8
 
 
 def fim(msg): print("ERRO:", msg); sys.exit(1)
@@ -143,6 +147,15 @@ def tamanho_png(path):
     with Image.open(path) as im: return im.size
 
 
+def ampliar_fonte(img, alvo, Image):
+    """atlas de fonte: Lanczos (forma fiel) + contraste suave no alfa (borda limpa); a IA de Real-ESRGAN deforma as letras"""
+    r, g, b, a = img.split()
+    r = r.resize(alvo, Image.LANCZOS); g = g.resize(alvo, Image.LANCZOS); b = b.resize(alvo, Image.LANCZOS)
+    a = a.resize(alvo, Image.LANCZOS)
+    lut = [max(0, min(255, int(round((v / 255.0 - 0.10) / 0.80 * 255)))) for v in range(256)]
+    return Image.merge("RGBA", (r, g, b, a.point(lut)))
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--nativ", help="pasta ProjectNativ"); ap.add_argument("--pasta", type=Path, help="pasta texturas (em vez de --nativ)")
@@ -167,7 +180,7 @@ def main():
     for p in sorted(src.glob("*.png")):
         m = NOME.match(p.name)
         if not m: continue
-        w, h = int(m[2]), int(m[3]); s = escala(w, h)
+        w, h = int(m[2]), int(m[3]); fonte = m[1] in FONTES; s = ESCALA_FONTE if fonte else escala(w, h)
         if not s: grandes += 1; continue
         ja = feitas.get(m[1], [])
         # refaz com IA o que so tinha Lanczos; o que voce mesmo editou (outro nome) nunca e tocado
@@ -175,7 +188,7 @@ def main():
         if ja and not a.refazer and exe:
             if any(q.stem.endswith("_ia") and tamanho_png(q) == (w * s, h * s) for q in ja): continue
         elif ja and not a.refazer and not exe and any(q.stem.endswith("_lz") for q in ja): continue
-        lista.append((p, w, h, s, m[5] == "r", m[6] == "r", ja))
+        lista.append((p, w, h, s, m[5] == "r", m[6] == "r", ja, fonte))
     if a.limite: lista = lista[:a.limite]
     print(f"{len(lista)} texturas para ampliar; {grandes} ja sao grandes e ficam como estao")
     n = 0
@@ -183,10 +196,13 @@ def main():
         lote = lista[i:i + LOTE]
         with tempfile.TemporaryDirectory() as t:
             t = Path(t); (t / "src").mkdir(); jobs = []
-            for p, w, h, s, ru, rv, ja in lote:
+            for p, w, h, s, ru, rv, ja, fonte in lote:
                 img = Image.open(p).convert("RGBA")
                 alfa = img.getchannel("A"); lo, hi = alfa.getextrema()
                 if hi == 0 or all(x == y for x, y in img.getextrema()): continue   # vazia ou de uma cor so
+                if fonte:
+                    jobs.append(dict(k=str(len(jobs)), p=p, w=w, h=h, s=s, fonte=True, ja=ja, out=ampliar_fonte(img, (w * s, h * s), Image)))
+                    continue
                 if exe and a.modelo == "auto":
                     modelo, r = modelo_auto(img)
                 else:
@@ -203,10 +219,11 @@ def main():
             if exe and jobs:
                 streams = []
                 for j in jobs:
+                    if j.get("fonte"): continue
                     streams.append((j["k"] + "c", j)); cur = streams[-1][0]; j["arq"]["c"] = t / "src" / (cur + ".png")
                     if j["ia_alfa"]:
                         streams.append((j["k"] + "a", j)); j["arq"]["a"] = t / "src" / (streams[-1][0] + ".png")
-                maxp = max(j["passes"] for j in jobs)
+                maxp = max((j.get("passes", 0) for j in jobs), default=0)
                 for ps in range(1, maxp + 1):
                     modelos = sorted({j["modelo"] for _, j in streams if j["passes"] >= ps})
                     for modelo in modelos:
@@ -220,6 +237,13 @@ def main():
                             j["arq"]["c" if nome.endswith("c") else "a"] = f
             for j in jobs:
                 p, w, h, s = j["p"], j["w"], j["h"], j["s"]
+                if j.get("fonte"):
+                    destino = dst / f"{p.stem}{marca}.png"
+                    tmp = destino.with_suffix(".tmp"); j["out"].save(tmp, "PNG", compress_level=4); os.replace(tmp, destino)
+                    for q in j["ja"]:
+                        if q.name != destino.name and q.exists(): q.unlink()
+                    n += 1
+                    continue
                 tam = ((w + 2 * BORDA) * s, (h + 2 * BORDA) * s)
                 def pega(suf, img, ia):
                     if img is None: return None

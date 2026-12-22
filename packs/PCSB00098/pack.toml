@@ -11,9 +11,10 @@ MODULES = "libc libgxm_es4 libgpu_es4 libfios2 libscemp4 libsceavplayer"
 # na proporcao nativa o jogo roda sem mudanca. RECOMP_HUD_DRAWS=2d: os desenhos 2D da tela final (menus, HUD) ficam no
 # formato original, nas bordas (F10 > Layout do HUD).
 # RECOMP_FSR_SUPPORTED=1: F10 > Display > Anti-aliasing (FSR 3.1) e F4 oferecem o FSR por vetores de movimento; desligado por padrao.
-# RECOMP_D3_PAGE=1: F10 > Game mostra a secao Disgaea 3 (idioma do menu do port, resolucao nativa, texturas HD,
-# FSR, pular abertura/videos, cheats), localizada em PT-BR, EN e ES.
-RUN_ENV = "RECOMP_ASPECT_HOOK=1 RECOMP_HUD_DRAWS=2d RECOMP_FSR_SUPPORTED=1 RECOMP_D3_PAGE=1"
+# RECOMP_D3_PAGE=1: F10 > Game mostra a secao Disgaea 3 (quatro idiomas, resolucao nativa, fps, monitor, widescreen, HUD,
+# texturas HD, filtros, pular abertura/videos, cheats), localizada em PT-BR, EN, ES e JA.
+# RECOMP_GAME_OPTIONS=frame_rate: libera 30/60 fps reais no display.c, com a opcao no F10 > Game.
+RUN_ENV = "RECOMP_ASPECT_HOOK=1 RECOMP_HUD_DRAWS=2d RECOMP_FSR_SUPPORTED=1 RECOMP_D3_PAGE=1 RECOMP_GAME_OPTIONS=frame_rate"
 TEST_ENV = "RECOMP_GFX=soft RECOMP_CLOCK=fixed"
 TEST_FRAMES = 1200
 

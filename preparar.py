@@ -132,6 +132,53 @@ CORRECOES = [
     ('runtime/gfx/post.c',
      'int post_present(SDL_GPUDevice *gpu, SDL_GPUCommandBuffer *cmd, SDL_GPUTexture *src, uint32_t sw, uint32_t sh, uint32_t levels,\n                 float px, float py, float pw, float ph, SDL_GPUTexture *swap, SDL_GPUTextureFormat swap_fmt, float dx, float dy, float dw, float dh) {\n\tconst char *e = getenv("RECOMP_POST_AA"), *k = getenv("RECOMP_SHARPEN");\n\textern int gfx_gpu_fsr_active(void);\n\tint aa = e ? atoi(e) != 0 : settings_int("post_aa", 1) != 0 && !gfx_gpu_fsr_active();   /* (FSR anti-aliases the 3D frame itself: FXAA over it would only blur) */\n\tfloat sharp = k ? (float)atof(k) : (float)settings_float("sharpen", 0.35);\n\tif (sharp < 0) sharp = 0; if (sharp > 1) sharp = 1;\n\tif ((!aa && sharp <= 0) || !src || dw < 1 || dh < 1 || !setup(gpu, swap_fmt)) return 0;\n\tSDL_GPUTexture *cur = src;\n\tif (aa) {   /* FXAA at the frame\'s own resolution, into a copy with the same mip levels (rebuilt from it) */\n\t\tif (!ensure(gpu, &aa_tex, &aa_w, &aa_h, &aa_l, sw, sh, levels)) return 0;\n\t\tpass(cmd, aa_tex, SDL_GPU_LOADOP_DONT_CARE, p_fxaa, src, 0, 0, (float)sw, (float)sh, 0);\n\t\tif (levels > 1) SDL_GenerateMipmapsForGPUTexture(cmd, aa_tex);\n\t\tcur = aa_tex;\n\t}\n\tuint32_t lv = 0;   /* the smallest level still at least the size it is drawn at (as window.c\'s own blit) */\n\twhile (lv + 1 < levels && ph / (float)(2u << lv) >= dh && pw / (float)(2u << lv) >= dw) lv++;\n\tif (sharp <= 0) {   /* AA only: the scaled blit straight into the swapchain */\n\t\tSDL_GPUBlitInfo bl = { .source = { .texture = cur, .mip_level = lv, .x = (Uint32)px >> lv, .y = (Uint32)py >> lv, .w = (Uint32)pw >> lv, .h = (Uint32)ph >> lv },\n\t\t\t.destination = { .texture = swap, .x = (Uint32)dx, .y = (Uint32)dy, .w = (Uint32)dw, .h = (Uint32)dh },\n\t\t\t.load_op = SDL_GPU_LOADOP_CLEAR, .clear_color = { 0, 0, 0, 1 }, .filter = SDL_GPU_FILTER_LINEAR };\n\t\tSDL_BlitGPUTexture(cmd, &bl);\n\t\treturn 1;\n\t}\n\t/* sharpening at output resolution: scale into a window-sized copy, then CAS into the swapchain\'s rect */\n\tuint32_t ow = (uint32_t)(dw + 0.5f), oh = (uint32_t)(dh + 0.5f);\n\tif (!ensure(gpu, &out_tex, &out_w, &out_h, NULL, ow, oh, 1)) return 0;\n\tSDL_GPUBlitInfo bl = { .source = { .texture = cur, .mip_level = lv, .x = (Uint32)px >> lv, .y = (Uint32)py >> lv, .w = (Uint32)pw >> lv, .h = (Uint32)ph >> lv },\n\t\t.destination = { .texture = out_tex, .w = ow, .h = oh }, .load_op = SDL_GPU_LOADOP_DONT_CARE, .filter = SDL_GPU_FILTER_LINEAR };\n\tSDL_BlitGPUTexture(cmd, &bl);\n\tpass(cmd, swap, SDL_GPU_LOADOP_CLEAR, p_cas, out_tex, dx, dy, (float)ow, (float)oh, sharp);\n\treturn 1;\n}\n',
      'int post_present(SDL_GPUDevice *gpu, SDL_GPUCommandBuffer *cmd, SDL_GPUTexture *src, uint32_t sw, uint32_t sh, uint32_t levels,\n                 float px, float py, float pw, float ph, SDL_GPUTexture *swap, SDL_GPUTextureFormat swap_fmt, float dx, float dy, float dw, float dh) {\n\tconst char *e = getenv("RECOMP_POST_AA"), *k = getenv("RECOMP_SHARPEN"), *fe = getenv("RECOMP_D3_FILTER"), *fs = getenv("RECOMP_FILTER_STRENGTH");\n\textern int gfx_gpu_fsr_active(void);\n\tint aa = e ? atoi(e) != 0 : settings_int("post_aa", 1) != 0 && !gfx_gpu_fsr_active();   /* (FSR anti-aliases the 3D frame itself: FXAA over it would only blur) */\n\tfloat sharp = k ? (float)atof(k) : (float)settings_float("sharpen", 0.35);\n\tif (sharp < 0) sharp = 0; if (sharp > 1) sharp = 1;\n\tint filter = fe && *fe ? atoi(fe) : settings_int("d3_filter", 0);\n\tfloat strength = fs && *fs ? (float)atof(fs) : (float)settings_float("filter_strength", 0.6);\n\tif (filter < 0) filter = 0; if (filter > 9) filter = 9;\n\tif (strength < 0) strength = 0; if (strength > 1) strength = 1;\n\tif (filter && strength <= 0) filter = 0;\n\tif ((!aa && sharp <= 0 && !filter) || !src || dw < 1 || dh < 1 || !setup(gpu, swap_fmt)) return 0;\n\tSDL_GPUTexture *cur = src;\n\tif (aa) {   /* FXAA at the frame\'s own resolution, into a copy with the same mip levels (rebuilt from it) */\n\t\tif (!ensure(gpu, &aa_tex, &aa_w, &aa_h, &aa_l, sw, sh, levels)) return 0;\n\t\tpass(cmd, aa_tex, SDL_GPU_LOADOP_DONT_CARE, p_fxaa, src, 0, 0, (float)sw, (float)sh, 0, 0, 0);\n\t\tif (levels > 1) SDL_GenerateMipmapsForGPUTexture(cmd, aa_tex);\n\t\tcur = aa_tex;\n\t}\n\tuint32_t lv = 0;   /* the smallest level still at least the size it is drawn at (as window.c\'s own blit) */\n\twhile (lv + 1 < levels && ph / (float)(2u << lv) >= dh && pw / (float)(2u << lv) >= dw) lv++;\n\tif (sharp <= 0 && !filter) {   /* AA only: the scaled blit straight into the swapchain */\n\t\tSDL_GPUBlitInfo bl = { .source = { .texture = cur, .mip_level = lv, .x = (Uint32)px >> lv, .y = (Uint32)py >> lv, .w = (Uint32)pw >> lv, .h = (Uint32)ph >> lv },\n\t\t\t.destination = { .texture = swap, .x = (Uint32)dx, .y = (Uint32)dy, .w = (Uint32)dw, .h = (Uint32)dh },\n\t\t\t.load_op = SDL_GPU_LOADOP_CLEAR, .clear_color = { 0, 0, 0, 1 }, .filter = SDL_GPU_FILTER_LINEAR };\n\t\tSDL_BlitGPUTexture(cmd, &bl);\n\t\treturn 1;\n\t}\n\t/* sharpening and picture filter at output resolution: scale into a window-sized copy, then CAS (+ filter) into the swapchain\'s rect */\n\tuint32_t ow = (uint32_t)(dw + 0.5f), oh = (uint32_t)(dh + 0.5f);\n\tif (!ensure(gpu, &out_tex, &out_w, &out_h, NULL, ow, oh, 1)) return 0;\n\tSDL_GPUBlitInfo bl = { .source = { .texture = cur, .mip_level = lv, .x = (Uint32)px >> lv, .y = (Uint32)py >> lv, .w = (Uint32)pw >> lv, .h = (Uint32)ph >> lv },\n\t\t.destination = { .texture = out_tex, .w = ow, .h = oh }, .load_op = SDL_GPU_LOADOP_DONT_CARE, .filter = SDL_GPU_FILTER_LINEAR };\n\tSDL_BlitGPUTexture(cmd, &bl);\n\tpass(cmd, swap, SDL_GPU_LOADOP_CLEAR, p_cas, out_tex, dx, dy, (float)ow, (float)oh, sharp, (float)filter, strength);\n\treturn 1;\n}\n'),
+    # ---- Fonte com glifos japoneses no F10 (quatro idiomas: PT-BR/EN/ES/JA)
+    ('runtime/ui/ui_theme.h',
+     r'''inline ImFont *load_system_font(ImGuiIO &io) {
+	static const char *const faces[] = {"/System/Library/Fonts/SFNS.ttf", "/System/Library/Fonts/Helvetica.ttc", "C:\\Windows\\Fonts\\segoeui.ttf",
+		"/usr/share/fonts/noto/NotoSans-Regular.ttf", "/usr/share/fonts/truetype/noto/NotoSans-Regular.ttf", "/usr/share/fonts/TTF/DejaVuSans.ttf",
+		"/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", "/usr/share/fonts/cantarell/Cantarell-VF.otf", 0};
+	for (int i = 0; faces[i]; i++) { struct stat st; if (stat(faces[i], &st) == 0) if (ImFont *f = io.Fonts->AddFontFromFileTTF(faces[i])) return f; }
+	return io.Fonts->AddFontDefaultVector();
+}''',
+     r'''inline ImFont *load_system_font(ImGuiIO &io) {
+	static const char *const faces[] = {"/System/Library/Fonts/SFNS.ttf", "/System/Library/Fonts/Helvetica.ttc", "C:\\Windows\\Fonts\\segoeui.ttf",
+		"/usr/share/fonts/noto/NotoSans-Regular.ttf", "/usr/share/fonts/truetype/noto/NotoSans-Regular.ttf", "/usr/share/fonts/TTF/DejaVuSans.ttf",
+		"/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", "/usr/share/fonts/cantarell/Cantarell-VF.otf", 0};
+	ImFont *f = nullptr;
+	for (int i = 0; faces[i]; i++) { struct stat st; if (stat(faces[i], &st) == 0 && (f = io.Fonts->AddFontFromFileTTF(faces[i]))) break; }
+	if (!f) f = io.Fonts->AddFontDefaultVector();
+	/* Disgaea 3 port menu in four languages: merge Japanese glyphs into the UI face (system font, not shipped). */
+	static const char *const jp[] = {"C:\\Windows\\Fonts\\YuGothM.ttc", "C:\\Windows\\Fonts\\msgothic.ttc",
+		"/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc", "/usr/share/fonts/noto-cjk/NotoSansCJK-Regular.ttc", 0};
+	for (int i = 0; jp[i]; i++) {
+		struct stat st; if (stat(jp[i], &st) != 0) continue;
+		ImFontConfig cfg; cfg.MergeMode = true;
+		if (io.Fonts->AddFontFromFileTTF(jp[i], 0.0f, &cfg, io.Fonts->GetGlyphRangesJapanese())) break;
+	}
+	return f;
+}'''),
+    # ---- Taxa de atualizacao do monitor exposta ao menu F10 (re-lida quando a janela muda de tela)
+    ('runtime/ui/window.c',
+     r'''static volatile uint32_t win_pw, win_ph;   /* the swapchain's size in pixels, as the present loop last saw it */''',
+     r'''static volatile uint32_t win_pw, win_ph;   /* the swapchain's size in pixels, as the present loop last saw it */
+static volatile float win_refresh_hz = 60.0f;   /* the current display's refresh rate, for the port's F10 info */'''),
+    ('runtime/ui/window.c',
+     r'''void window_pixel_size(uint32_t *w, uint32_t *h) { *w = win_pw; *h = win_ph; }''',
+     r'''void window_pixel_size(uint32_t *w, uint32_t *h) { *w = win_pw; *h = win_ph; }
+float window_refresh_hz(void) { return __atomic_load_n(&win_refresh_hz, __ATOMIC_RELAXED); }'''),
+    ('runtime/ui/window.c',
+     r'''			const SDL_DisplayMode *dm = SDL_GetCurrentDisplayMode(SDL_GetDisplayForWindow(win));
+			const uint64_t period = (uint64_t)(1e6 / (dm && dm->refresh_rate > 1 ? dm->refresh_rate : 60.0f));''',
+     r'''			const SDL_DisplayMode *dm = SDL_GetCurrentDisplayMode(SDL_GetDisplayForWindow(win));
+			if (dm && dm->refresh_rate > 1) __atomic_store_n(&win_refresh_hz, dm->refresh_rate, __ATOMIC_RELAXED);
+			const uint64_t period = (uint64_t)(1e6 / (dm && dm->refresh_rate > 1 ? dm->refresh_rate : 60.0f));'''),
+    ('runtime/ui/window.c',
+     r'''				const SDL_DisplayMode *dm = SDL_GetCurrentDisplayMode(SDL_GetDisplayForWindow(win));
+				if (dm && dm->refresh_rate > 1) refresh_ms = 1000.0f / dm->refresh_rate;''',
+     r'''				const SDL_DisplayMode *dm = SDL_GetCurrentDisplayMode(SDL_GetDisplayForWindow(win));
+				if (dm && dm->refresh_rate > 1) { refresh_ms = 1000.0f / dm->refresh_rate; __atomic_store_n(&win_refresh_hz, dm->refresh_rate, __ATOMIC_RELAXED); }'''),
+
 ]
 
 
@@ -177,7 +224,7 @@ def sha_do_pack():
 
 
 def corrige_overlay_d3(nativ):
-    """F10 > Game: secao Disgaea 3 (PT-BR/EN/ES), so no build deste pack (RECOMP_D3_PAGE=1)"""
+    """F10 > Game: secao Disgaea 3 (PT-BR/EN/ES/JA), so no build deste pack (RECOMP_D3_PAGE=1)"""
     p = os.path.join(nativ, "runtime", "ui", "overlay.cpp")
     with open(p, encoding="utf-8", newline="") as f: t = f.read()
     with open(os.path.join(AQUI, "packs", TITLE, "f10_d3.inc"), encoding="utf-8") as f: fn = f.read().rstrip("\r\n")
@@ -190,6 +237,9 @@ def corrige_overlay_d3(nativ):
         cauda = t[fim_bloco:]
         if mark not in cauda: fim("runtime/ui/overlay.cpp nao e o do Nativ v0.1.6: use essa versao")
         if call not in cauda: cauda = cauda.replace(mark, call, 1)
+        blk = '\tif (game_option("frame_rate")) {'
+        blk2 = '\tif (game_option("frame_rate") && !(std::getenv("RECOMP_D3_PAGE") && !std::strcmp(std::getenv("RECOMP_D3_PAGE"), "1"))) {'
+        if cauda.count(blk) == 1 and blk2 not in cauda: cauda = cauda.replace(blk, blk2, 1)
         novo = t[:inicio] + fn + "\n" + cauda
     else:
         if t.count(mark) != 1: fim("runtime/ui/overlay.cpp nao e o do Nativ v0.1.6: use essa versao")

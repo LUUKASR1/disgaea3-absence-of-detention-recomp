@@ -162,7 +162,7 @@ def load_config():
             cfg.update(data)
     except (OSError, ValueError):
         pass
-    if cfg.get("ui_lang") not in ("pt-BR", "en", "es"):
+    if cfg.get("ui_lang") not in ("pt-BR", "en", "es", "ja"):
         cfg["ui_lang"] = "pt-BR"
     return cfg
 
@@ -188,11 +188,34 @@ def screen_scale():
     return max(1, min(6, (h + 543) // 544)), h
 
 
+def monitor_hz():
+    if os.name == "nt":
+        try:
+            user32, gdi32 = ctypes.windll.user32, ctypes.windll.gdi32
+            user32.GetDC.restype = ctypes.c_void_p
+            user32.GetDC.argtypes = [ctypes.c_void_p]
+            user32.ReleaseDC.argtypes = [ctypes.c_void_p, ctypes.c_void_p]
+            gdi32.GetDeviceCaps.argtypes = [ctypes.c_void_p, ctypes.c_int]
+            hdc = user32.GetDC(None)
+            hz = int(gdi32.GetDeviceCaps(hdc, 116)) if hdc else 0
+            if hdc:
+                user32.ReleaseDC(None, hdc)
+            if 0 < hz < 1000:
+                return hz
+        except Exception:
+            pass
+    return 60
+
+
 def load_state(paths, cfg):
     sh, gm = read_ini(paths["shared"]), read_ini(paths["settings"])
     def b(d, k, default):
         return str(d.get(k, "1" if default else "0")).strip() == "1"
     scale, _ = screen_scale()
+    try:
+        frv = int(str(sh.get("frame_rate", "60")).strip())
+    except ValueError:
+        frv = 60
     return {
         "ui_lang": cfg.get("ui_lang", "pt-BR"),
         "native_res": bool(cfg.get("native_res", False)),
@@ -208,6 +231,7 @@ def load_state(paths, cfg):
         "full_res_world": b(sh, "full_res_world", True),
         "frame_gen": b(sh, "frame_gen", False),
         "sharpen": max(0.0, min(1.0, float(sh.get("sharpen", "0.35") or 0.35))),
+        "frame_rate": 60 if frv >= 60 else 30,
         "skip_movies": b(gm, "skip_movies", True),
         "watchdog_enabled": bool(cfg.get("watchdog_enabled", True)),
         "watchdog_minutes": int(cfg.get("watchdog_minutes", 20)) if str(cfg.get("watchdog_minutes", 20)).isdigit() else 20,
@@ -230,6 +254,7 @@ def apply_state(paths, state, cfg):
         "full_res_world": 1 if state["full_res_world"] else 0,
         "frame_gen": 1 if state["frame_gen"] else 0,
         "sharpen": f"{float(state['sharpen']):.2f}".rstrip("0").rstrip(".") or "0",
+        "frame_rate": 60 if int(state.get("frame_rate", 60)) >= 60 else 30,
         "ui_lang": state["ui_lang"],
     }
     game = {
@@ -281,6 +306,7 @@ def game_env(paths, state, entry):
         "RECOMP_HUD_DRAWS": "2d",
         "RECOMP_FSR_SUPPORTED": "1",
         "RECOMP_D3_PAGE": "1",
+        "RECOMP_GAME_OPTIONS": "frame_rate",
         "RECOMP_GAME_LANGUAGES": "english_us",
         "RECOMP_GAME_LANGUAGE": "english_us",
         "RECOMP_SKIP_MOVIES": "1" if state.get("skip_movies") else "0",
@@ -558,10 +584,135 @@ T = {
 }
 
 
+T.update({
+    "lang_label": ("Idioma / Language", "Idioma / Language", "Idioma / Language"),
+    "g_framerate": ("Taxa de quadros", "Frame rate", "Tasa de fotogramas"),
+    "g_refresh_info": ("Monitor: {hz} Hz detectado — a apresentação acompanha essa taxa automaticamente.",
+                       "Monitor: {hz} Hz detected — presentation follows this rate automatically.",
+                       "Monitor: {hz} Hz detectado — la presentación sigue esta frecuencia automáticamente."),
+    "game_text": ("Texto do jogo: English (USA). O dump europeu não traz os textos do jogo em português nem espanhol; PT-BR, EN, ES e JA estão no launcher e nas opções do port no F10.",
+                  "Game text: English (USA). The European dump has no Portuguese or Spanish game text; PT-BR, EN, ES and JA are in the launcher and in the port options on F10.",
+                  "Texto del juego: English (USA). El dump europeo no trae los textos del juego en portugués ni español; PT-BR, EN, ES y JA están en el lanzador y en las opciones del port en F10."),
+    "game_f10_hint": ("Pressione F10 > Game: resolução nativa e interna (1× a 6×), 30/60 fps, taxa do monitor, widescreen, HUD, texturas HD, FSR, filtros, salvar texturas, pular abertura, idioma e cheats. O restante do menu F10 é a base em inglês do Nativ.",
+                      "Press F10 > Game: native and internal resolution (1× to 6×), 30/60 fps, monitor refresh, widescreen, HUD, HD textures, FSR, filters, save textures, skip opening, language and cheats. The rest of F10 is Nativ's English base menu.",
+                      "Pulsa F10 > Game: resolución nativa e interna (1× a 6×), 30/60 fps, frecuencia del monitor, pantalla ancha, HUD, texturas HD, FSR, filtros, guardar texturas, saltar apertura, idioma y trucos. El resto de F10 es el menú base en inglés de Nativ."),
+    "game_exited": ("Jogo encerrado (código {code}).", "Game closed (code {code}).", "Juego cerrado (código {code})."),
+    "confirm_cancel": ("Cancelar?", "Cancel?", "¿Cancelar?"),
+    "task_running_close": ("Tarefa em andamento. Fechar mesmo assim?", "A task is running. Close anyway?", "Tarea en curso. ¿Cerrar de todos modos?"),
+    "wd_close_launcher": ("O jogo continuará aberto, mas o watchdog será desativado. Fechar o launcher?",
+                          "The game stays open, but the watchdog will be turned off. Close the launcher?",
+                          "El juego seguirá abierto, pero el watchdog se desactivará. ¿Cerrar el lanzador?"),
+    "all_files": ("Todos", "All files", "Todos"),
+    "files_count": ("{n} arquivo(s)", "{n} file(s)", "{n} archivo(s)"),
+})
+
+T_JA = {
+    "subtitle": "ネイティブ移植 — PCSB00098 (EU 1.01)",
+    "play": "▶  プレイ",
+    "prepare": "準備 / 再ビルド",
+    "preparing": "準備中...",
+    "upscaling": "テクスチャを拡大中...",
+    "status_no_nativ": "ポートフォルダーの隣に Project Nativ が見つかりません。",
+    "status_not_ready": "ゲームの準備がまだ完了していません。「準備 / 再ビルド」をクリックしてください。",
+    "status_ready": "プレイ可能 — HDテクスチャ {hd} 件 — オリジナル {orig} 件",
+    "status_running": "ゲーム実行中 (PID {pid})",
+    "ready_msg": "準備完了。",
+    "tab_graphics": "グラフィック",
+    "tab_game": "ゲームと言語",
+    "tab_saves": "セーブ",
+    "tab_watchdog": "安全",
+    "g_screen_card": "解像度と画面",
+    "g_native": "自動ネイティブ解像度 (画面に合わせて拡大)",
+    "g_native_hint": "プレイ時に画面全体を覆う最小の倍率を選びます (1440p では 3×)。オフの場合は内部倍率を使用します。最大 6× (6144×3264)。",
+    "g_scale": "内部倍率",
+    "g_screen_info": "検出した画面: {h} px — {k}× 倍率 ({w}×{hh})",
+    "g_apply_now": "今すぐ画面解像度を使用",
+    "g_widescreen": "ワイドスクリーン",
+    "ws_native": "オリジナル 16:9",
+    "ws_219": "21:9",
+    "ws_329": "32:9",
+    "ws_window": "ウィンドウ",
+    "g_hud": "HUD レイアウト",
+    "hud_edges": "端",
+    "hud_center": "中央 16:9",
+    "hud_stretch": "伸縮",
+    "g_fit": "画面の収まり",
+    "fit_fit": "フィット",
+    "fit_stretch": "伸ばす",
+    "fit_fill": "埋める",
+    "g_quality_card": "画質",
+    "g_hd": "HDテクスチャ",
+    "g_dump": "拡大用に元のテクスチャを保存",
+    "g_fsr": "FSR 3.1 (実験的)",
+    "g_fullres": "ワールドをフル解像度で描画",
+    "g_framegen": "フレーム生成",
+    "g_fullscreen": "フルスクリーン",
+    "g_sharpen": "シャープネス",
+    "g_upscale": "今すぐHDテクスチャを拡大",
+    "g_open_tex": "テクスチャフォルダーを開く",
+    "g_tex_info": "HD: {hd} — 元画像: {orig} — エンジン: Real-ESRGAN があれば使用、なければ Lanczos。",
+    "game_open_card": "オープニングと動画",
+    "game_skip": "起動時にオープニングと動画をスキップ",
+    "game_skip_hint": "タイトルまで直接開始します (このPCでは約156秒が約15秒に)。F10 > Game からも変更できます。",
+    "game_lang_card": "ポートの言語",
+    "game_lang_ui": "ランチャーと F10 の Disgaea 3 セクションの言語",
+    "game_text": "ゲーム内テキスト: English (USA)。欧州版ダンプにはポルトガル語・スペイン語のゲームテキストが含まれないため、PT-BR・EN・ES・JA はランチャーと F10 のポート設定にあります。",
+    "game_f10_card": "ゲーム内オプション",
+    "game_f10_hint": "F10 > Game でネイティブ／内部解像度 (1×〜6×)、30/60 fps、モニターのリフレッシュレート、ワイドスクリーン、HUD、HDテクスチャ、FSR、フィルター、テクスチャ保存、オープニング スキップ、言語、チートを変更できます。F10 のその他の部分は Nativ 標準の英語メニューです。",
+    "game_other": "Nativ のその他の設定 (アンチエイリアス、異方性フィルター、影、操作) は F10 の Display、Performance、Controls、Help タブにあります。",
+    "saves_card": "ポートのセーブ",
+    "saves_folder": "フォルダー: {path}",
+    "saves_note": "ZIP バックアップは port\\saves_backup に保存されます。Nativ の savedata0 形式です (Vita のメモリーカードセーブは変換しません)。",
+    "saves_backup": "バックアップ (.zip)",
+    "saves_restore": "バックアップを復元 (.zip)",
+    "saves_export": "フォルダーをエクスポート",
+    "saves_import": "バックアップをインポート (.zip)",
+    "saves_open": "セーブフォルダーを開く",
+    "saves_refresh": "更新",
+    "saves_empty": "セーブが見つかりません。",
+    "saves_confirm_restore": "現在のセーブをこのバックアップに置き換えますか？\n先に現在の状態の安全バックアップが作成されます。",
+    "saves_confirm_import": "現在のセーブをこの ZIP のファイルに置き換えますか？\n先に安全バックアップが作成されます。",
+    "saves_running": "セーブを復元・インポートする前にゲームを閉じてください。",
+    "ok": "完了",
+    "error": "エラー",
+    "info": "情報",
+    "wd_card": "ゲームがフリーズしたらPCの電源を切る",
+    "wd_enable": "このランチャーから実行中、ウォッチドッグを有効にする",
+    "wd_after": "タイムアウト (分)",
+    "wd_explain": "フリーズとして数えるのは、プロセスが続行中なのに可視ウィンドウがない場合、またはウィンドウが「応答なし」と表示された場合のみです。タイトル画面・カットシーン・メニューで停止しても作動しません。作動すると Windows が 60 秒の猶予付きでシャットダウンを予約します。",
+    "wd_cancel": "予約されたシャットダウンをキャンセル",
+    "wd_off": "ウォッチドッグはオフです。",
+    "wd_waiting": "ウォッチドッグ有効: ゲームを待機中。",
+    "wd_ok": "ゲームは正常に応答しています。",
+    "wd_no_window": "{s} 秒間可視ウィンドウなし (上限 {m} 分)。",
+    "wd_hung": "{s} 秒間応答なし (上限 {m} 分)。",
+    "wd_fired": "Windows がシャットダウンを予約: 残り {s} 秒。下でキャンセルできます。",
+    "wd_dry": "ウォッチドッグテストモード: {s} 秒で作動します (シャットダウンは予約されません)。",
+    "wd_restart": "ウォッチドッグはゲームを起動するたびにタイマーをリセットします。",
+    "running_msg": "ゲームはすでに実行中です。ウィンドウを前面に表示します。",
+    "starting_msg": "ゲームを起動中...",
+    "task_prepare_done": "準備が完了しました。",
+    "task_textures_done": "テクスチャを拡大しました。",
+    "task_failed": "タスクが失敗しました (コード {code})。{log} を確認してください。",
+    "lang_label": "言語 / Language",
+    "g_framerate": "フレームレート",
+    "g_refresh_info": "モニター: {hz} Hz を検出 — 表示はこのリフレッシュレートに自動追従します。",
+    "game_text": "ゲーム内テキスト: English (USA)。欧州版ダンプにはポルトガル語・スペイン語のゲームテキストが含まれないため、PT-BR・EN・ES・JA はランチャーと F10 のポート設定にあります。",
+    "game_f10_hint": "F10 > Game でネイティブ／内部解像度 (1×〜6×)、30/60 fps、モニターのリフレッシュレート、ワイドスクリーン、HUD、HDテクスチャ、FSR、フィルター、テクスチャ保存、オープニング スキップ、言語、チートを変更できます。F10 のその他の部分は Nativ 標準の英語メニューです。",
+    "game_exited": "ゲームが終了しました (コード {code})。",
+    "confirm_cancel": "キャンセルしますか？",
+    "task_running_close": "タスクが実行中です。このまま閉じますか？",
+    "wd_close_launcher": "ゲームは開いたままですが、ウォッチドッグは無効になります。ランチャーを閉じますか？",
+    "all_files": "すべてのファイル",
+    "files_count": "{n} 個のファイル",
+}
+
+
 class Launcher(tk.Tk):
     BG, PANEL, PANEL2 = "#0f141a", "#18202a", "#222c38"
     FG, MUTED, ACCENT, ACCENT2, DANGER = "#edf2f7", "#98a6b5", "#f2a33a", "#ffc266", "#f07178"
-    LANG_LABELS = {"pt-BR": "Português (Brasil)", "en": "English", "es": "Español"}
+    LANG_LABELS = {"pt-BR": "Português (Brasil)", "en": "English", "es": "Español", "ja": "日本語"}
+    FONT = "Segoe UI"
 
     def __init__(self):
         super().__init__()
@@ -572,6 +723,7 @@ class Launcher(tk.Tk):
         self.cfg = load_config()
         self.paths = resolve_paths()
         self.state = load_state(self.paths, self.cfg)
+        self._pick_font()
         self.proc = self.logf = None
         self.task_proc = None
         self.task_kind = None
@@ -585,6 +737,17 @@ class Launcher(tk.Tk):
         self.after(1200, self._poll)
         self.protocol("WM_DELETE_WINDOW", self._on_close)
 
+    def _pick_font(self):
+        fam = "Segoe UI"
+        if self.state.get("ui_lang") == "ja":
+            try:
+                import tkinter.font as tkfont
+                have = set(tkfont.families(self))
+                fam = next((f for f in ("Yu Gothic UI", "Yu Gothic", "Meiryo UI", "Meiryo", "MS Gothic") if f in have), "Yu Gothic UI")
+            except Exception:
+                fam = "Yu Gothic UI"
+        self.FONT = fam
+
     def _style(self):
         st = ttk.Style(self)
         try:
@@ -593,24 +756,24 @@ class Launcher(tk.Tk):
             pass
         st.configure("TFrame", background=self.BG)
         st.configure("Panel.TFrame", background=self.PANEL)
-        st.configure("TLabel", background=self.BG, foreground=self.FG, font=("Segoe UI", 10))
-        st.configure("Panel.TLabel", background=self.PANEL, foreground=self.FG, font=("Segoe UI", 10))
-        st.configure("Muted.TLabel", background=self.PANEL, foreground=self.MUTED, font=("Segoe UI", 9))
-        st.configure("TCheckbutton", background=self.PANEL, foreground=self.FG, font=("Segoe UI", 10))
+        st.configure("TLabel", background=self.BG, foreground=self.FG, font=(self.FONT, 10))
+        st.configure("Panel.TLabel", background=self.PANEL, foreground=self.FG, font=(self.FONT, 10))
+        st.configure("Muted.TLabel", background=self.PANEL, foreground=self.MUTED, font=(self.FONT, 9))
+        st.configure("TCheckbutton", background=self.PANEL, foreground=self.FG, font=(self.FONT, 10))
         st.map("TCheckbutton", background=[("active", self.PANEL)], foreground=[("disabled", self.MUTED)])
-        st.configure("TRadiobutton", background=self.PANEL, foreground=self.FG, font=("Segoe UI", 9))
+        st.configure("TRadiobutton", background=self.PANEL, foreground=self.FG, font=(self.FONT, 9))
         st.map("TRadiobutton", background=[("active", self.PANEL)])
-        st.configure("TButton", background="#2a3542", foreground=self.FG, padding=(10, 7), borderwidth=0, font=("Segoe UI", 9))
+        st.configure("TButton", background="#2a3542", foreground=self.FG, padding=(10, 7), borderwidth=0, font=(self.FONT, 9))
         st.map("TButton", background=[("active", "#39495b"), ("disabled", "#1e2731")], foreground=[("disabled", self.MUTED)])
-        st.configure("Primary.TButton", background=self.ACCENT, foreground="#151515", padding=(20, 11), font=("Segoe UI", 11, "bold"), borderwidth=0)
+        st.configure("Primary.TButton", background=self.ACCENT, foreground="#151515", padding=(20, 11), font=(self.FONT, 11, "bold"), borderwidth=0)
         st.map("Primary.TButton", background=[("active", self.ACCENT2), ("disabled", "#665638")], foreground=[("disabled", "#2d2d2d")])
-        st.configure("Danger.TButton", background="#6b3038", foreground="#ffd9dc", padding=(10, 7), borderwidth=0, font=("Segoe UI", 9))
+        st.configure("Danger.TButton", background="#6b3038", foreground="#ffd9dc", padding=(10, 7), borderwidth=0, font=(self.FONT, 9))
         st.map("Danger.TButton", background=[("active", "#8a3e48")])
         st.configure("TNotebook", background=self.BG, borderwidth=0, tabmargins=(0, 6, 0, 0))
-        st.configure("TNotebook.Tab", background="#222c38", foreground=self.FG, padding=(16, 9), font=("Segoe UI", 10, "bold"))
+        st.configure("TNotebook.Tab", background="#222c38", foreground=self.FG, padding=(16, 9), font=(self.FONT, 10, "bold"))
         st.map("TNotebook.Tab", background=[("selected", self.PANEL)], foreground=[("selected", self.ACCENT)])
         st.configure("TLabelframe", background=self.PANEL, bordercolor="#2c3947", borderwidth=1)
-        st.configure("TLabelframe.Label", background=self.PANEL, foreground=self.ACCENT, font=("Segoe UI", 10, "bold"))
+        st.configure("TLabelframe.Label", background=self.PANEL, foreground=self.ACCENT, font=(self.FONT, 10, "bold"))
         st.configure("TCombobox", fieldbackground="#111820", background="#2a3542", foreground=self.FG, arrowcolor=self.FG, padding=4)
         st.map("TCombobox", fieldbackground=[("readonly", "#111820")], foreground=[("readonly", self.FG)])
         st.configure("TSpinbox", fieldbackground="#111820", background="#2a3542", foreground=self.FG, arrowcolor=self.FG, padding=4)
@@ -631,6 +794,7 @@ class Launcher(tk.Tk):
         self.v_fullres = tk.BooleanVar(value=s["full_res_world"])
         self.v_framegen = tk.BooleanVar(value=s["frame_gen"])
         self.v_sharpen = tk.DoubleVar(value=s["sharpen"] * 100.0)
+        self.v_fps = tk.StringVar(value="60" if int(s.get("frame_rate", 60)) >= 60 else "30")
         self.v_skip = tk.BooleanVar(value=s["skip_movies"])
         self.v_wd = tk.BooleanVar(value=s["watchdog_enabled"])
         self.v_wdmin = tk.StringVar(value=str(s["watchdog_minutes"]))
@@ -641,7 +805,10 @@ class Launcher(tk.Tk):
         vals = T.get(key)
         if not vals:
             return key
-        idx = {"pt-BR": 0, "en": 1, "es": 2}.get(self.state.get("ui_lang", "pt-BR"), 0)
+        lang = self.state.get("ui_lang", "pt-BR")
+        if lang == "ja":
+            return T_JA.get(key, vals[1])
+        idx = {"pt-BR": 0, "en": 1, "es": 2}.get(lang, 0)
         return vals[idx]
 
     def _collect_state(self):
@@ -662,6 +829,7 @@ class Launcher(tk.Tk):
         s["full_res_world"] = bool(self.v_fullres.get())
         s["frame_gen"] = bool(self.v_framegen.get())
         s["sharpen"] = max(0.0, min(1.0, float(self.v_sharpen.get()) / 100.0))
+        s["frame_rate"] = 60 if self.v_fps.get() == "60" else 30
         s["skip_movies"] = bool(self.v_skip.get())
         s["watchdog_enabled"] = bool(self.v_wd.get())
         try:
@@ -682,6 +850,8 @@ class Launcher(tk.Tk):
             write_ini(self.paths["settings"], {"ui_lang": lang})
         except OSError:
             pass
+        self._pick_font()
+        self._style()
         self._build()
 
     def _build(self):
@@ -689,23 +859,23 @@ class Launcher(tk.Tk):
             w.destroy()
         head = tk.Frame(self, bg=self.PANEL, padx=22, pady=14)
         head.pack(fill="x")
-        tk.Label(head, text="DISGAEA 3  —  ABSENCE OF DETENTION", bg=self.PANEL, fg=self.FG, font=("Segoe UI", 18, "bold")).pack(side="left")
+        tk.Label(head, text="DISGAEA 3  —  ABSENCE OF DETENTION", bg=self.PANEL, fg=self.FG, font=(self.FONT, 18, "bold")).pack(side="left")
         cf = tk.Frame(head, bg=self.PANEL)
         cf.pack(side="right")
-        tk.Label(cf, text="Idioma / Language", bg=self.PANEL, fg=self.MUTED, font=("Segoe UI", 8)).pack(anchor="e")
+        tk.Label(cf, text=self.t("lang_label"), bg=self.PANEL, fg=self.MUTED, font=(self.FONT, 8)).pack(anchor="e")
         cb = ttk.Combobox(cf, textvariable=self.v_lang, values=list(self.LANG_LABELS.values()), state="readonly", width=19)
         cb.pack()
         cb.bind("<<ComboboxSelected>>", self._lang_changed)
         sub = tk.Frame(self, bg=self.BG, padx=22, pady=10)
         sub.pack(fill="x")
-        tk.Label(sub, text=self.t("subtitle"), bg=self.BG, fg=self.MUTED, font=("Segoe UI", 9)).pack(side="left")
+        tk.Label(sub, text=self.t("subtitle"), bg=self.BG, fg=self.MUTED, font=(self.FONT, 9)).pack(side="left")
         bar = tk.Frame(self, bg=self.BG, padx=22, pady=4)
         bar.pack(fill="x")
         self.btn_play = ttk.Button(bar, text=self.t("play"), style="Primary.TButton", command=self._play)
         self.btn_play.pack(side="left")
         self.btn_prepare = ttk.Button(bar, text=self.t("prepare"), command=self._prepare)
         self.btn_prepare.pack(side="left", padx=(10, 0))
-        self.lbl_status = tk.Label(bar, text="", bg=self.BG, fg=self.MUTED, font=("Segoe UI", 9))
+        self.lbl_status = tk.Label(bar, text="", bg=self.BG, fg=self.MUTED, font=(self.FONT, 9))
         self.lbl_status.pack(side="left", padx=(18, 0))
         nb = ttk.Notebook(self)
         nb.pack(fill="both", expand=True, padx=18, pady=(8, 4))
@@ -720,7 +890,7 @@ class Launcher(tk.Tk):
         self._tab_watchdog(f4)
         foot = tk.Frame(self, bg=self.BG, padx=20, pady=7)
         foot.pack(fill="x")
-        tk.Label(foot, textvariable=self.msg_var, bg=self.BG, fg=self.ACCENT2, font=("Segoe UI", 9), anchor="w").pack(fill="x")
+        tk.Label(foot, textvariable=self.msg_var, bg=self.BG, fg=self.ACCENT2, font=(self.FONT, 9), anchor="w").pack(fill="x")
         self._update_status()
         self._update_wd_label()
 
@@ -729,7 +899,7 @@ class Launcher(tk.Tk):
         return f
 
     def _hint(self, parent, text, wraplength=410):
-        return tk.Label(parent, text=text, bg=self.PANEL, fg=self.MUTED, font=("Segoe UI", 9), justify="left", wraplength=wraplength)
+        return tk.Label(parent, text=text, bg=self.PANEL, fg=self.MUTED, font=(self.FONT, 9), justify="left", wraplength=wraplength)
 
     def _update_status(self):
         if not hasattr(self, "lbl_status"):
@@ -770,21 +940,26 @@ class Launcher(tk.Tk):
         self.cb_scale.configure(state="disabled" if self.v_native.get() else "readonly")
         k, hpx = screen_scale()
         tk.Label(c1, text=self.t("g_screen_info").format(h=hpx, k=k, w=960 * k, hh=544 * k),
-                 bg=self.PANEL, fg=self.MUTED, font=("Segoe UI", 9)).grid(row=3, column=0, columnspan=2, sticky="w", pady=(2, 6))
+                 bg=self.PANEL, fg=self.MUTED, font=(self.FONT, 9)).grid(row=3, column=0, columnspan=2, sticky="w", pady=(2, 6))
         ttk.Button(c1, text=self.t("g_apply_now"), command=self._use_screen_res).grid(row=4, column=0, columnspan=2, sticky="w", pady=(0, 8))
 
-        tk.Label(c1, text=self.t("g_widescreen"), bg=self.PANEL, fg=self.FG, font=("Segoe UI", 9, "bold")).grid(row=5, column=0, columnspan=2, sticky="w", pady=(6, 2))
+        tk.Label(c1, text=self.t("g_widescreen"), bg=self.PANEL, fg=self.FG, font=(self.FONT, 9, "bold")).grid(row=5, column=0, columnspan=2, sticky="w", pady=(6, 2))
         wr = tk.Frame(c1, bg=self.PANEL); wr.grid(row=6, column=0, columnspan=2, sticky="w")
         for i, (txt, val) in enumerate(((self.t("ws_native"), "native"), ("21:9", "21:9"), ("32:9", "32:9"), (self.t("ws_window"), "window"))):
             ttk.Radiobutton(wr, text=txt, value=val, variable=self.v_ws).pack(side="left", padx=(0, 10))
-        tk.Label(c1, text=self.t("g_hud"), bg=self.PANEL, fg=self.FG, font=("Segoe UI", 9, "bold")).grid(row=7, column=0, columnspan=2, sticky="w", pady=(8, 2))
+        tk.Label(c1, text=self.t("g_hud"), bg=self.PANEL, fg=self.FG, font=(self.FONT, 9, "bold")).grid(row=7, column=0, columnspan=2, sticky="w", pady=(8, 2))
         hr = tk.Frame(c1, bg=self.PANEL); hr.grid(row=8, column=0, columnspan=2, sticky="w")
         for txt, val in ((self.t("hud_edges"), "edges"), (self.t("hud_center"), "16:9"), (self.t("hud_stretch"), "stretch")):
             ttk.Radiobutton(hr, text=txt, value=val, variable=self.v_hud).pack(side="left", padx=(0, 10))
-        tk.Label(c1, text=self.t("g_fit"), bg=self.PANEL, fg=self.FG, font=("Segoe UI", 9, "bold")).grid(row=9, column=0, columnspan=2, sticky="w", pady=(8, 2))
+        tk.Label(c1, text=self.t("g_fit"), bg=self.PANEL, fg=self.FG, font=(self.FONT, 9, "bold")).grid(row=9, column=0, columnspan=2, sticky="w", pady=(8, 2))
         fr = tk.Frame(c1, bg=self.PANEL); fr.grid(row=10, column=0, columnspan=2, sticky="w")
         for txt, val in ((self.t("fit_fit"), "fit"), (self.t("fit_stretch"), "stretch"), (self.t("fit_fill"), "fill")):
             ttk.Radiobutton(fr, text=txt, value=val, variable=self.v_fit).pack(side="left", padx=(0, 10))
+        tk.Label(c1, text=self.t("g_framerate"), bg=self.PANEL, fg=self.FG, font=(self.FONT, 9, "bold")).grid(row=11, column=0, columnspan=2, sticky="w", pady=(8, 2))
+        fpsr = tk.Frame(c1, bg=self.PANEL); fpsr.grid(row=12, column=0, columnspan=2, sticky="w")
+        for txt, val in (("30 fps", "30"), ("60 fps", "60")):
+            ttk.Radiobutton(fpsr, text=txt, value=val, variable=self.v_fps).pack(side="left", padx=(0, 10))
+        self._hint(c1, self.t("g_refresh_info").format(hz=monitor_hz())).grid(row=13, column=0, columnspan=2, sticky="w", pady=(5, 0))
 
         c2 = self._card(right, self.t("g_quality_card")); c2.pack(fill="x", pady=(0, 10))
         for txt, var in ((self.t("g_hd"), self.v_hd), (self.t("g_dump"), self.v_dump), (self.t("g_fsr"), self.v_fsr),
@@ -852,7 +1027,7 @@ class Launcher(tk.Tk):
         wrap.grid_rowconfigure(0, weight=1)
         c1 = self._card(wrap, self.t("saves_card")); c1.grid(row=0, column=0, sticky="nsew", padx=(0, 7))
         tk.Label(c1, text=self.t("saves_folder").format(path=str(self.paths["saves"])), bg=self.PANEL, fg=self.MUTED,
-                 font=("Segoe UI", 9), wraplength=540, justify="left").pack(anchor="w", pady=(0, 8))
+                 font=(self.FONT, 9), wraplength=540, justify="left").pack(anchor="w", pady=(0, 8))
         lf = tk.Frame(c1, bg=self.PANEL); lf.pack(fill="both", expand=True)
         sb = ttk.Scrollbar(lf, orient="vertical")
         self.save_list = tk.Listbox(lf, bg="#0d131a", fg=self.FG, selectbackground=self.ACCENT, selectforeground="#111111",
@@ -879,7 +1054,7 @@ class Launcher(tk.Tk):
         ttk.Spinbox(r, from_=1, to=240, textvariable=self.v_wdmin, width=6).pack(side="left", padx=(8, 0))
         self._hint(c, self.t("wd_explain")).pack(anchor="w", pady=(2, 10))
         self.lbl_wd_status = tk.Label(c, textvariable=self.wd_status_var, bg=self.PANEL, fg=self.ACCENT2,
-                                      font=("Segoe UI", 10, "bold"), justify="left", wraplength=800)
+                                      font=(self.FONT, 10, "bold"), justify="left", wraplength=800)
         self.lbl_wd_status.pack(anchor="w", pady=(0, 10))
         ttk.Button(c, text=self.t("wd_cancel"), style="Danger.TButton", command=self._cancel_shutdown).pack(anchor="w")
         self._hint(c, self.t("wd_restart")).pack(anchor="w", pady=(10, 0))
@@ -995,7 +1170,7 @@ class Launcher(tk.Tk):
     def _save_restore(self):
         if self._game_running():
             messagebox.showwarning(self.t("info"), self.t("saves_running")); return
-        f = filedialog.askopenfilename(title=self.t("saves_restore"), filetypes=[("ZIP", "*.zip"), ("Todos", "*.*")])
+        f = filedialog.askopenfilename(title=self.t("saves_restore"), filetypes=[("ZIP", "*.zip"), (self.t("all_files"), "*.*")])
         if not f:
             return
         if not messagebox.askyesno(self.t("saves_restore"), self.t("saves_confirm_restore")):
@@ -1003,7 +1178,7 @@ class Launcher(tk.Tk):
         try:
             n = restore_saves(self.paths["saves"], f)
             self._refresh_saves()
-            messagebox.showinfo(self.t("ok"), f"{n} arquivo(s)")
+            messagebox.showinfo(self.t("ok"), self.t("files_count").format(n=n))
         except Exception as e:
             messagebox.showerror(self.t("error"), str(e))
 
@@ -1022,7 +1197,7 @@ class Launcher(tk.Tk):
     def _save_import(self):
         if self._game_running():
             messagebox.showwarning(self.t("info"), self.t("saves_running")); return
-        f = filedialog.askopenfilename(title=self.t("saves_import"), filetypes=[("ZIP", "*.zip"), ("Todos", "*.*")])
+        f = filedialog.askopenfilename(title=self.t("saves_import"), filetypes=[("ZIP", "*.zip"), (self.t("all_files"), "*.*")])
         if not f:
             return
         if not messagebox.askyesno(self.t("saves_import"), self.t("saves_confirm_import")):
@@ -1030,7 +1205,7 @@ class Launcher(tk.Tk):
         try:
             n = restore_saves(self.paths["saves"], f)
             self._refresh_saves()
-            messagebox.showinfo(self.t("ok"), f"{n} arquivo(s)")
+            messagebox.showinfo(self.t("ok"), self.t("files_count").format(n=n))
         except Exception as e:
             messagebox.showerror(self.t("error"), str(e))
 
@@ -1149,7 +1324,7 @@ class Launcher(tk.Tk):
                 self.proc = self.logf = None
                 self.no_window_since = self.hung_since = None
                 log(f"game exited rc={rc}")
-                self.msg_var.set(f"Jogo encerrado (código {rc}).")
+                self.msg_var.set(self.t("game_exited").format(code=rc))
                 self._update_status()
             if self._game_running():
                 self._collect_state()
@@ -1160,12 +1335,12 @@ class Launcher(tk.Tk):
 
     def _on_close(self):
         if self.shutdown_until:
-            if messagebox.askyesno(self.t("wd_cancel"), self.t("wd_fired").format(s=max(0, int(self.shutdown_until - time.time()))) + "\n\nCancelar?"):
+            if messagebox.askyesno(self.t("wd_cancel"), self.t("wd_fired").format(s=max(0, int(self.shutdown_until - time.time()))) + "\n\n" + self.t("confirm_cancel")):
                 self._cancel_shutdown()
             else:
                 return
         if self.task_proc:
-            if messagebox.askyesno(self.t("info"), "Tarefa em andamento. Fechar mesmo assim?"):
+            if messagebox.askyesno(self.t("info"), self.t("task_running_close")):
                 try:
                     self.task_proc.terminate()
                 except Exception:
@@ -1173,7 +1348,7 @@ class Launcher(tk.Tk):
             else:
                 return
         if self._game_running() and self.state.get("watchdog_enabled"):
-            if not messagebox.askyesno(self.t("info"), "O jogo continuará aberto, mas o watchdog será desativado. Fechar o launcher?"):
+            if not messagebox.askyesno(self.t("info"), self.t("wd_close_launcher")):
                 return
         self.destroy()
 
@@ -1192,6 +1367,12 @@ def enable_dpi():
 
 def selftest():
     print("[selftest] iniciando")
+    assert set(T_JA) == set(T), (sorted(set(T) - set(T_JA)), sorted(set(T_JA) - set(T)))
+    for key, vals in T.items():
+        assert any(vals) and isinstance(T_JA[key], str) and T_JA[key]
+        ph = lambda x: sorted(re.findall(r"\{[a-z_]+\}", x))
+        assert ph(T_JA[key]) == ph(vals[1]), ("placeholders", key, ph(T_JA[key]), ph(vals[1]))
+    print(f"[selftest] idiomas {len(T)} chaves (PT-BR/EN/ES/JA) ok")
     td = Path(tempfile.mkdtemp(prefix="d3launcher_"))
     try:
         ini = td / "s.ini"
