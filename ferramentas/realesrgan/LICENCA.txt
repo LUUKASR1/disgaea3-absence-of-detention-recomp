@@ -1,0 +1,10 @@
+﻿Real-ESRGAN ncnn Vulkan (realesrgan-ncnn-vulkan 20220424, Windows x64)
+Origem: https://github.com/xinntao/Real-ESRGAN/releases/download/v0.2.5.0/realesrgan-ncnn-vulkan-20220424-windows.zip
+
+Licencas (todas BSD 3-Clause):
+- Real-ESRGAN (c) 2021 Xintao Wang - https://github.com/xinntao/Real-ESRGAN
+- ncnn (c) 2017 Tencent - https://github.com/Tencent/ncnn
+- realsr-ncnn-vulkan por nihui - https://github.com/nihui/realsr-ncnn-vulkan
+Modelos: realesrgan-x4plus-anime (padrao do ampliar_texturas.py) e realesrgan-x4plus.
+
+Usado apenas localmente para ampliar as texturas do jogo (texturas/originais -> texturas/hd, sufixo _ia).

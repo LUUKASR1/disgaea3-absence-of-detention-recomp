@@ -1,0 +1,35 @@
+# Disgaea 3: Absence of Detention (PCSB00098, Europa). Somente fatos sobre o jogo: nenhum codigo ou dado dele.
+# Formato: pipeline/packconf.py do Project Nativ.
+NAME = "Disgaea 3: Absence of Detention"
+REGION = "EU"
+SPLIT = 16
+FEATURES = "widescreen:experimental fsr:experimental"
+LANGUAGES = "english_us"
+# libc e libfios2 vem do sce_module da atualizacao; as outras, do firmware instalado no Nativ.
+MODULES = "libc libgxm_es4 libgpu_es4 libfios2 libscemp4 libsceavplayer"
+# RECOMP_ASPECT_HOOK=1: as proporcoes largas (F10 > Proporcao: 21:9, 32:9 ou a da janela) pelo hook d3_aspect (hooks.c);
+# na proporcao nativa o jogo roda sem mudanca. RECOMP_HUD_DRAWS=2d: os desenhos 2D da tela final (menus, HUD) ficam no
+# formato original, nas bordas (F10 > Layout do HUD).
+# RECOMP_FSR_SUPPORTED=1: F10 > Display > Anti-aliasing (FSR 3.1) e F4 oferecem o FSR por vetores de movimento; desligado por padrao.
+# RECOMP_D3_PAGE=1: F10 > Game mostra a secao Disgaea 3 (idioma do menu do port, resolucao nativa, texturas HD,
+# FSR, pular abertura/videos), localizada em PT-BR, EN e ES.
+RUN_ENV = "RECOMP_ASPECT_HOOK=1 RECOMP_HUD_DRAWS=2d RECOMP_FSR_SUPPORTED=1 RECOMP_D3_PAGE=1"
+TEST_ENV = "RECOMP_GFX=soft RECOMP_CLOCK=fixed"
+TEST_FRAMES = 1200
+
+# Enderecos ja identificados na 1.01:
+#   0x81022b4a  projecao da camera do mapa (tanf; razao 544/960 no movt de 0x81022bba): hook d3_aspect
+#   0x8102e65e, 0x810c136c  escala dos sprites pela mesma camera (tanf, 1/tan(22.5) e 500): sem hook por enquanto
+#   0x810214fe  troca de quadro (sceGxmDisplayQueueAddEntry); [renderizador+0x120] escolhe onde espera o vblank
+#   0x8101fe3c  callback de exibicao (sceDisplaySetFrameBuf + sceDisplayWaitVblankStart)
+#   0x81008c2c  leitura do controle
+#   0x8103ce8a, 0x8103cf74  desbloqueio de trofeu
+#   0x810206d2  sceGxmSetViewport
+
+# 1.01: a atualizacao "Now compatible with PlayStation TV", com o eboot original (nao o alterado pelo dumper).
+[versions."1.01"]
+sha256 = "e294b8b2837a3f4ee19bb0539d0a03f7c93c3c9b6fc75185637074c06e3bb9e8"
+status = "recommended"
+# d3_movie_*: a thread de audio da abertura sai antes de o player ser fechado (podia travar ao fim do video)
+HOOKS = "0x8100088e:d3_movie_open 0x810009ac:d3_movie_close"
+IHOOKS = "0x81022bba:d3_aspect 0x81000bac:d3_movie_active 0x81000cd0:d3_movie_audio_end"

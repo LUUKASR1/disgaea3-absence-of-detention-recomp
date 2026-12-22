@@ -1,0 +1,11 @@
+# Diagnostico local (capturas e scripts de teste, ~430 MB)
+_diag/
+# Saves e backups pessoais
+saves_backup/
+# Logs e configuracao local do launcher
+*.log
+launcher_config.json
+__pycache__/
+*.pyc
+# Pillow instalado localmente pelo Ampliar Texturas HD.bat (baixado do PyPI quando falta)
+ferramentas/python/

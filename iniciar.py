@@ -1,0 +1,1269 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""Launcher do Disgaea 3 (PCSB00098) para o port nativo Project Nativ."""
+import ctypes
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+import zipfile
+from datetime import datetime
+from pathlib import Path
+
+try:
+    import tkinter as tk
+    from tkinter import filedialog, messagebox, ttk
+except Exception:
+    tk = None
+
+TITLE_ID = "PCSB00098"
+GAME_NAME = "Disgaea 3: Absence of Detention"
+PORT_DIR = Path(__file__).resolve().parent
+CONFIG_PATH = PORT_DIR / "launcher_config.json"
+BACKUP_DIR = PORT_DIR / "saves_backup"
+LOG_PATH = PORT_DIR / "launcher.log"
+ENTRY_FALLBACK = "0x812321bc"
+DEFAULT_MODULES = ("libc", "libgxm_es4", "libgpu_es4", "libfios2", "libscemp4", "libsceavplayer")
+NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+DRY_RUN = os.environ.get("DISGAEA3_WATCHDOG_DRYRUN", "") == "1"
+
+
+def log(msg):
+    try:
+        with open(LOG_PATH, "a", encoding="utf-8") as f:
+            f.write(f"{datetime.now():%Y-%m-%d %H:%M:%S}  {msg}\n")
+    except OSError:
+        pass
+
+
+def read_ini(path):
+    values = {}
+    try:
+        text = Path(path).read_text(encoding="utf-8", errors="ignore")
+    except OSError:
+        return values
+    for line in text.splitlines():
+        s = line.strip()
+        if not s or s[0] in "#;" or "=" not in s:
+            continue
+        k, v = s.split("=", 1)
+        values[k.strip()] = v.strip()
+    return values
+
+
+def write_ini(path, changes):
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        lines = path.read_text(encoding="utf-8", errors="ignore").splitlines()
+    except OSError:
+        lines = ["# Disgaea 3 port launcher"]
+    todo = dict(changes)
+    out = []
+    for line in lines:
+        s = line.strip()
+        if s and s[0] not in "#;" and "=" in s:
+            k = s.split("=", 1)[0].strip()
+            if k in todo:
+                out.append(f"{k} = {todo.pop(k)}")
+                continue
+        out.append(line)
+    for k, v in todo.items():
+        out.append(f"{k} = {v}")
+    tmp = path.with_suffix(path.suffix + ".tmp")
+    tmp.write_text("\n".join(out) + "\n", encoding="utf-8")
+    os.replace(tmp, path)
+
+
+def find_nativ():
+    env = os.environ.get("DISGAEA3_NATIV")
+    if env and (Path(env) / "pipeline" / "vitarecomp.py").is_file():
+        return Path(env).resolve()
+    parent = PORT_DIR.parent
+    cands = []
+    if parent.is_dir():
+        for d in parent.iterdir():
+            if not d.is_dir() or "nativ" not in d.name.lower():
+                continue
+            for sub in (d, d / "ProjectNativ", d / "Project Nativ"):
+                if (sub / "pipeline" / "vitarecomp.py").is_file():
+                    cands.append(sub)
+            try:
+                for sub in d.iterdir():
+                    if sub.is_dir() and (sub / "pipeline" / "vitarecomp.py").is_file():
+                        cands.append(sub)
+            except OSError:
+                pass
+    if not cands:
+        return None
+    return sorted(set(c.resolve() for c in cands), key=lambda p: str(p).lower(), reverse=True)[0]
+
+
+def prefs_dir(nativ):
+    if os.environ.get("ATIV_PREFS"):
+        return Path(os.environ["ATIV_PREFS"])
+    if nativ and (nativ / "portable.txt").is_file():
+        return nativ / "settings"
+    return Path(os.environ.get("APPDATA", str(Path.home() / "AppData" / "Roaming"))) / "ProjectNativ" / "Nativ"
+
+
+def find_library(nativ):
+    if os.environ.get("ATIV_DUMP"):
+        return Path(os.environ["ATIV_DUMP"])
+    if nativ and (nativ / "portable.txt").is_file():
+        return nativ / "library"
+    if nativ and (nativ / "dump").is_dir():
+        return nativ / "dump"
+    hub = read_ini(prefs_dir(nativ) / "hub.ini")
+    if hub.get("library_dir") and Path(hub["library_dir"]).is_dir():
+        return Path(hub["library_dir"])
+    return Path(os.environ.get("LOCALAPPDATA", str(Path.home() / "AppData" / "Local"))) / "ProjectNativ" / "Nativ" / "library"
+
+
+def pack_modules(nativ):
+    for p in ((nativ / "packs" / TITLE_ID / "pack.toml") if nativ else None, PORT_DIR / "packs" / TITLE_ID / "pack.toml"):
+        try:
+            text = p.read_text(encoding="utf-8") if p else ""
+        except OSError:
+            continue
+        m = re.search(r'^MODULES\s*=\s*"([^"]+)"', text, re.M)
+        if m:
+            return tuple(m.group(1).split())
+    return DEFAULT_MODULES
+
+
+def resolve_paths(nativ=None):
+    nativ = nativ or find_nativ()
+    lib = find_library(nativ)
+    base = lib / "decrypted" / TITLE_ID
+    recomp = base / "recomp"
+    pack = recomp / "fs" / "app0"
+    return {
+        "nativ": nativ, "lib": lib, "base": base, "recomp": recomp,
+        "exe": recomp / "game_host.exe", "image": recomp / "game.img",
+        "app0": pack, "settings": recomp / "settings.ini",
+        "shared": prefs_dir(nativ) / "settings.ini",
+        "saves": recomp / "fs" / "savedata0",
+        "textures": base / "texturas", "orig": base / "texturas" / "originais",
+        "hd": base / "texturas" / "hd", "session": recomp / "session.log",
+        "prev": recomp / "session.prev.log",
+    }
+
+
+def load_config():
+    cfg = {"ui_lang": "pt-BR", "watchdog_enabled": True, "watchdog_minutes": 20, "native_res": False}
+    try:
+        data = json.loads(CONFIG_PATH.read_text(encoding="utf-8"))
+        if isinstance(data, dict):
+            cfg.update(data)
+    except (OSError, ValueError):
+        pass
+    if cfg.get("ui_lang") not in ("pt-BR", "en", "es"):
+        cfg["ui_lang"] = "pt-BR"
+    return cfg
+
+
+def save_config(cfg):
+    try:
+        CONFIG_PATH.write_text(json.dumps(cfg, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    except OSError as e:
+        log(f"config: {e}")
+
+
+def is_installed(paths):
+    return bool(paths.get("exe") and paths["exe"].is_file() and paths["image"].is_file() and (paths["app0"] / "eboot.bin").is_file())
+
+
+def screen_scale():
+    h = 1080
+    if os.name == "nt":
+        try:
+            h = int(ctypes.windll.user32.GetSystemMetrics(1)) or h
+        except Exception:
+            pass
+    return max(1, min(6, (h + 543) // 544)), h
+
+
+def load_state(paths, cfg):
+    sh, gm = read_ini(paths["shared"]), read_ini(paths["settings"])
+    def b(d, k, default):
+        return str(d.get(k, "1" if default else "0")).strip() == "1"
+    scale, _ = screen_scale()
+    return {
+        "ui_lang": cfg.get("ui_lang", "pt-BR"),
+        "native_res": bool(cfg.get("native_res", False)),
+        "render_scale": int(sh.get("render_scale", scale)) if str(sh.get("render_scale", scale)).isdigit() else scale,
+        "aspect_ratio": sh.get("aspect_ratio", "native"),
+        "hud_layout": sh.get("hud_layout", "edges"),
+        "aspect": sh.get("aspect", "fit"),
+        "fullscreen": b(sh, "fullscreen", True),
+        "fsr": b(sh, "fsr", False),
+        "post_aa": b(sh, "post_aa", True),
+        "hd_textures": b(sh, "hd_textures", True),
+        "texture_dump": b(sh, "texture_dump", False),
+        "full_res_world": b(sh, "full_res_world", True),
+        "frame_gen": b(sh, "frame_gen", False),
+        "sharpen": max(0.0, min(1.0, float(sh.get("sharpen", "0.35") or 0.35))),
+        "skip_movies": b(gm, "skip_movies", True),
+        "watchdog_enabled": bool(cfg.get("watchdog_enabled", True)),
+        "watchdog_minutes": int(cfg.get("watchdog_minutes", 20)) if str(cfg.get("watchdog_minutes", 20)).isdigit() else 20,
+    }
+
+
+def apply_state(paths, state, cfg):
+    if state.get("native_res"):
+        state["render_scale"], _ = screen_scale()
+    shared = {
+        "render_scale": int(state["render_scale"]),
+        "aspect_ratio": state["aspect_ratio"],
+        "hud_layout": state["hud_layout"],
+        "aspect": state["aspect"],
+        "fullscreen": 1 if state["fullscreen"] else 0,
+        "fsr": 1 if state["fsr"] else 0,
+        "post_aa": 0 if state["fsr"] else (1 if state.get("post_aa", True) else 0),
+        "hd_textures": 1 if state["hd_textures"] else 0,
+        "texture_dump": 1 if state["texture_dump"] else 0,
+        "full_res_world": 1 if state["full_res_world"] else 0,
+        "frame_gen": 1 if state["frame_gen"] else 0,
+        "sharpen": f"{float(state['sharpen']):.2f}".rstrip("0").rstrip(".") or "0",
+        "ui_lang": state["ui_lang"],
+    }
+    game = {
+        "skip_movies": 1 if state["skip_movies"] else 0,
+        "ui_lang": state["ui_lang"],
+        "game_language": "english_us",
+    }
+    write_ini(paths["shared"], shared)
+    write_ini(paths["settings"], game)
+    cfg["ui_lang"] = state["ui_lang"]
+    cfg["watchdog_enabled"] = bool(state["watchdog_enabled"])
+    cfg["watchdog_minutes"] = int(state["watchdog_minutes"])
+    cfg["native_res"] = bool(state["native_res"])
+    save_config(cfg)
+
+
+def resolve_entry(paths, cfg):
+    version = ""
+    try:
+        version = (paths["base"] / "version").read_text(encoding="utf-8").strip()
+    except OSError:
+        pass
+    if cfg.get("entry") and cfg.get("entry_version") == version:
+        return cfg["entry"]
+    data = paths["base"] / "analysis" / "eboot.data.json"
+    entry = ENTRY_FALLBACK
+    try:
+        d = json.loads(data.read_text(encoding="utf-8"))
+        v = int(d["functions"]["module_start"]) & ~1
+        entry = hex(v)
+    except (OSError, ValueError, KeyError, TypeError):
+        pass
+    cfg["entry"] = entry
+    cfg["entry_version"] = version
+    save_config(cfg)
+    return entry
+
+
+def game_env(paths, state, entry):
+    env = os.environ.copy()
+    mods = pack_modules(paths.get("nativ"))
+    env.update({
+        "RECOMP_TITLE": TITLE_ID,
+        "RECOMP_GAME_NAME": GAME_NAME,
+        "RECOMP_LOG": "0",
+        "RECOMP_HITCH_LOG": "50",
+        "RECOMP_STALL_PROF": "150",
+        "RECOMP_ASPECT_HOOK": "1",
+        "RECOMP_HUD_DRAWS": "2d",
+        "RECOMP_FSR_SUPPORTED": "1",
+        "RECOMP_D3_PAGE": "1",
+        "RECOMP_GAME_LANGUAGES": "english_us",
+        "RECOMP_GAME_LANGUAGE": "english_us",
+        "RECOMP_SKIP_MOVIES": "1" if state.get("skip_movies") else "0",
+        "RECOMP_MODULES": ",".join(str(paths["recomp"] / (m + ".img")) for m in mods),
+    })
+    return env
+
+
+def launch_game(paths, state, cfg):
+    if not is_installed(paths):
+        raise RuntimeError("instalacao_ausente")
+    apply_state(paths, state, cfg)
+    entry = resolve_entry(paths, cfg)
+    paths["recomp"].mkdir(parents=True, exist_ok=True)
+    if paths["session"].is_file():
+        try:
+            os.replace(paths["session"], paths["prev"])
+        except OSError:
+            pass
+    logf = open(paths["session"], "ab")
+    cmd = [str(paths["exe"]), "game.img", entry, "100000000000"]
+    try:
+        proc = subprocess.Popen(cmd, cwd=str(paths["recomp"]), env=game_env(paths, state, entry),
+                                stdout=logf, stderr=subprocess.STDOUT, creationflags=NO_WINDOW)
+    except Exception:
+        logf.close()
+        raise
+    log(f"play pid={proc.pid} cmd={' '.join(cmd)} scale={state.get('render_scale')} skip={state.get('skip_movies')}")
+    return proc, logf, cmd
+
+
+def _valid_save_names(names):
+    ok = any(re.fullmatch(r"data0000_\d+\.bin", n) for n in names)
+    for n in names:
+        if "/" in n or "\\" in n or n in (".", "..") or not n:
+            return False
+    return ok
+
+
+def zip_saves(save_dir, dest):
+    save_dir = Path(save_dir)
+    if not save_dir.is_dir():
+        raise RuntimeError("sem_saves")
+    dest = Path(dest)
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    with zipfile.ZipFile(dest, "w", zipfile.ZIP_DEFLATED) as z:
+        for f in sorted(save_dir.iterdir()):
+            if f.is_file():
+                z.write(f, f.name)
+    return dest
+
+
+def _read_save_zip(zip_path):
+    with zipfile.ZipFile(zip_path, "r") as z:
+        names = [i.filename for i in z.infolist() if not i.is_dir()]
+        if not _valid_save_names(names):
+            raise RuntimeError("backup_invalido")
+        return {n: z.read(n) for n in names}
+
+
+def restore_saves(save_dir, zip_path):
+    save_dir = Path(save_dir)
+    files = _read_save_zip(zip_path)
+    save_dir.mkdir(parents=True, exist_ok=True)
+    BACKUP_DIR.mkdir(parents=True, exist_ok=True)
+    if any(save_dir.iterdir()):
+        zip_saves(save_dir, BACKUP_DIR / f"PCSB00098_antes_de_restaurar_{datetime.now():%Y%m%d-%H%M%S}.zip")
+    with tempfile.TemporaryDirectory() as td:
+        for name, data in files.items():
+            (Path(td) / name).write_bytes(data)
+        for f in list(save_dir.iterdir()):
+            if f.is_file():
+                f.unlink()
+        for name in files:
+            shutil.copy2(Path(td) / name, save_dir / name)
+    return len(files)
+
+
+def import_save_folder(save_dir, folder):
+    folder = Path(folder)
+    if (folder / "savedata0").is_dir():
+        folder = folder / "savedata0"
+    files = [f for f in folder.iterdir() if f.is_file()] if folder.is_dir() else []
+    names = [f.name for f in files]
+    if not _valid_save_names(names):
+        raise RuntimeError("pasta_invalida")
+    save_dir = Path(save_dir)
+    BACKUP_DIR.mkdir(parents=True, exist_ok=True)
+    if save_dir.is_dir() and any(save_dir.iterdir()):
+        zip_saves(save_dir, BACKUP_DIR / f"PCSB00098_antes_de_importar_{datetime.now():%Y%m%d-%H%M%S}.zip")
+    save_dir.mkdir(parents=True, exist_ok=True)
+    for f in list(save_dir.iterdir()):
+        if f.is_file():
+            f.unlink()
+    for f in files:
+        shutil.copy2(f, save_dir / f.name)
+    return len(files)
+
+
+def export_saves(save_dir, dest_parent):
+    dest = Path(dest_parent) / f"PCSB00098_savedata0_{datetime.now():%Y%m%d-%H%M%S}"
+    shutil.copytree(save_dir, dest)
+    return dest
+
+
+def save_summaries(save_dir):
+    out = []
+    save_dir = Path(save_dir)
+    if not save_dir.is_dir():
+        return out
+    for m in sorted(save_dir.glob(".slot*")):
+        try:
+            raw = m.read_bytes().decode("utf-8", "ignore").replace("\x00", " ")
+            raw = re.sub(r"\s+", " ", raw)
+        except OSError:
+            raw = ""
+        ch = re.search(r"Ch\.\d+[^|]{0,46}", raw)
+        pt = re.search(r"Play Time\s*\d{2}:\d{2}:\d{2}", raw)
+        bits = [ch.group(0).strip() if ch else "", pt.group(0) if pt else ""]
+        out.append((m.name, "  |  ".join(b for b in bits if b) or m.name))
+    return out
+
+
+_WIN32 = None
+def win32_windows():
+    global _WIN32
+    if os.name != "nt":
+        return None
+    if _WIN32 is None:
+        from ctypes import wintypes
+        u = ctypes.windll.user32
+        EnumProc = ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
+        u.EnumWindows.argtypes = [EnumProc, wintypes.LPARAM]
+        u.EnumWindows.restype = wintypes.BOOL
+        u.GetWindowThreadProcessId.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.DWORD)]
+        u.GetWindowThreadProcessId.restype = wintypes.DWORD
+        u.IsWindowVisible.argtypes = [wintypes.HWND]
+        u.IsWindowVisible.restype = wintypes.BOOL
+        u.IsHungAppWindow.argtypes = [wintypes.HWND]
+        u.IsHungAppWindow.restype = wintypes.BOOL
+        u.ShowWindow.argtypes = [wintypes.HWND, ctypes.c_int]
+        u.SetForegroundWindow.argtypes = [wintypes.HWND]
+        _WIN32 = (u, EnumProc)
+    return _WIN32
+
+
+def window_state(pid):
+    """(tem_janela_visivel, esta_sem_responder)"""
+    w32 = win32_windows()
+    if not w32:
+        return True, False
+    u, EnumProc = w32
+    found = []
+    def cb(hwnd, _lp):
+        p = ctypes.c_ulong(0)
+        u.GetWindowThreadProcessId(hwnd, ctypes.byref(p))
+        if p.value == pid and u.IsWindowVisible(hwnd):
+            found.append(hwnd)
+        return True
+    u.EnumWindows(EnumProc(cb), 0)
+    if not found:
+        return False, False
+    return True, any(bool(u.IsHungAppWindow(h)) for h in found)
+
+
+def bring_to_front(pid):
+    w32 = win32_windows()
+    if not w32:
+        return
+    u, EnumProc = w32
+    found = []
+    def cb(hwnd, _lp):
+        p = ctypes.c_ulong(0)
+        u.GetWindowThreadProcessId(hwnd, ctypes.byref(p))
+        if p.value == pid and u.IsWindowVisible(hwnd):
+            found.append(hwnd)
+        return True
+    u.EnumWindows(EnumProc(cb), 0)
+    if found:
+        u.ShowWindow(found[0], 9)
+        try:
+            u.SetForegroundWindow(found[0])
+        except Exception:
+            pass
+
+
+T = {
+    "subtitle": ("Port nativo — PCSB00098 (EU 1.01)", "Native port — PCSB00098 (EU 1.01)", "Port nativo — PCSB00098 (EU 1.01)"),
+    "play": ("▶  Jogar", "▶  Play", "▶  Jugar"),
+    "prepare": ("Preparar / Recompilar", "Prepare / Rebuild", "Preparar / Recompilar"),
+    "preparing": ("Preparando...", "Preparing...", "Preparando..."),
+    "upscaling": ("Ampliando texturas...", "Upscaling textures...", "Ampliando texturas..."),
+    "status_no_nativ": ("Project Nativ não encontrado ao lado da pasta port.", "Project Nativ was not found beside the port folder.", "No se encontró Project Nativ junto a la carpeta port."),
+    "status_not_ready": ("Jogo ainda não preparado. Clique em Preparar / Recompilar.", "Game is not prepared yet. Click Prepare / Rebuild.", "El juego aún no está preparado. Pulsa Preparar / Recompilar."),
+    "status_ready": ("Pronto para jogar — {hd} texturas HD — {orig} originais", "Ready to play — {hd} HD textures — {orig} originals", "Listo para jugar — {hd} texturas HD — {orig} originales"),
+    "status_running": ("Jogo em execução (PID {pid})", "Game running (PID {pid})", "Juego en ejecución (PID {pid})"),
+    "ready_msg": ("Pronto.", "Ready.", "Listo."),
+    "tab_graphics": ("Gráficos", "Graphics", "Gráficos"),
+    "tab_game": ("Jogo e idiomas", "Game & languages", "Juego e idiomas"),
+    "tab_saves": ("Saves", "Saves", "Partidas"),
+    "tab_watchdog": ("Segurança", "Safety", "Seguridad"),
+    "g_screen_card": ("Resolução e tela", "Resolution and screen", "Resolución y pantalla"),
+    "g_native": ("Resolução nativa automática (escala pela tela)", "Automatic native resolution (scale from screen)", "Resolución nativa automática (escala según pantalla)"),
+    "g_native_hint": ("Ao jogar, escolhe a menor escala que cobre a tela inteira (3× em 1440p). Desligada, vale a Escala interna: 6× é o máximo (6144×3264).", "When playing, picks the smallest scale that covers the whole screen (3× at 1440p). Off, the Internal scale applies: 6× is the maximum (6144×3264).", "Al jugar, elige la menor escala que cubre toda la pantalla (3× en 1440p). Desactivada, vale la Escala interna: 6× es el máximo (6144×3264)."),
+    "g_scale": ("Escala interna", "Internal scale", "Escala interna"),
+    "g_screen_info": ("Tela detectada: {h} px — escala {k}× ({w}×{hh})", "Detected screen: {h} px — {k}× scale ({w}×{hh})", "Pantalla detectada: {h} px — escala {k}× ({w}×{hh})"),
+    "g_apply_now": ("Usar a resolução da tela agora", "Use the screen resolution now", "Usar la resolución de pantalla ahora"),
+    "g_widescreen": ("Widescreen", "Widescreen", "Pantalla ancha"),
+    "ws_native": ("Original 16:9", "Original 16:9", "Original 16:9"),
+    "ws_219": ("21:9", "21:9", "21:9"),
+    "ws_329": ("32:9", "32:9", "32:9"),
+    "ws_window": ("Janela", "Window", "Ventana"),
+    "g_hud": ("Layout do HUD", "HUD layout", "Diseño del HUD"),
+    "hud_edges": ("Bordas", "Edges", "Bordes"),
+    "hud_center": ("16:9 central", "16:9 centre", "16:9 central"),
+    "hud_stretch": ("Esticado", "Stretched", "Estirado"),
+    "g_fit": ("Preencher a tela", "Picture fit", "Ajuste de imagen"),
+    "fit_fit": ("Ajustar (Fit)", "Fit", "Ajustar (Fit)"),
+    "fit_stretch": ("Esticar (Stretch)", "Stretch", "Estirar (Stretch)"),
+    "fit_fill": ("Preencher (Fill)", "Fill", "Rellenar (Fill)"),
+    "g_quality_card": ("Qualidade de imagem", "Image quality", "Calidad de imagen"),
+    "g_hd": ("Texturas HD", "HD textures", "Texturas HD"),
+    "g_dump": ("Salvar texturas originais para ampliar", "Save original textures for upscaling", "Guardar texturas originales para ampliar"),
+    "g_fsr": ("FSR 3.1 (experimental)", "FSR 3.1 (experimental)", "FSR 3.1 (experimental)"),
+    "g_fullres": ("Mundo em resolução total", "Full-resolution world", "Mundo a resolución completa"),
+    "g_framegen": ("Geração de quadros", "Frame generation", "Generación de cuadros"),
+    "g_fullscreen": ("Tela cheia", "Fullscreen", "Pantalla completa"),
+    "g_sharpen": ("Nitidez", "Sharpening", "Nitidez"),
+    "g_upscale": ("Ampliar texturas HD agora", "Upscale HD textures now", "Ampliar texturas HD ahora"),
+    "g_open_tex": ("Abrir pasta de texturas", "Open textures folder", "Abrir carpeta de texturas"),
+    "g_tex_info": ("HD: {hd} — originais: {orig} — motor: Real-ESRGAN se instalado; senão Lanczos.", "HD: {hd} — originals: {orig} — engine: Real-ESRGAN if installed, otherwise Lanczos.", "HD: {hd} — originales: {orig} — motor: Real-ESRGAN si está instalado; si no, Lanczos."),
+    "game_open_card": ("Abertura e vídeos", "Opening and videos", "Apertura y vídeos"),
+    "game_skip": ("Pular abertura e vídeos ao iniciar", "Skip opening and videos at startup", "Saltar apertura y vídeos al iniciar"),
+    "game_skip_hint": ("Inicia direto no título: cerca de 15 s em vez de ~156 s neste PC. Pode ser mudado também no F10 > Game.", "Starts straight at the title: about 15 s instead of ~156 s on this PC. Also available in F10 > Game.", "Inicia directo en el título: unos 15 s en vez de ~156 s en este PC. También se cambia en F10 > Game."),
+    "game_lang_card": ("Idiomas do port", "Port languages", "Idiomas del port"),
+    "game_lang_ui": ("Idioma do launcher e da seção Disgaea 3 no F10", "Launcher and Disgaea 3 F10 section language", "Idioma del lanzador y de la sección Disgaea 3 en F10"),
+    "game_text": ("Texto do jogo: English (USA). O dump europeu não traz os textos do jogo em português nem espanhol; PT-BR, EN e ES estão no launcher e nas opções do port no F10.", "Game text: English (USA). The European dump has no Portuguese or Spanish game text; PT-BR, EN and ES are in the launcher and in the port options on F10.", "Texto del juego: English (USA). El dump europeo no trae textos del juego en portugués ni español; PT-BR, EN y ES están en el lanzador y en las opciones del port en F10."),
+    "game_f10_card": ("Opções dentro do jogo", "In-game options", "Opciones dentro del juego"),
+    "game_f10_hint": ("Pressione F10 > Game: resolução interna (1× a 6×), texturas HD, FSR, salvar texturas, pular abertura e idioma do menu do port. O restante do menu F10 é a base em inglês do Nativ.", "Press F10 > Game: internal resolution (1× to 6×), HD textures, FSR, save textures, skip opening and port menu language. The rest of F10 is Nativ's English base menu.", "Pulsa F10 > Game: resolución interna (1× a 6×), texturas HD, FSR, guardar texturas, saltar apertura e idioma del menú del port. El resto de F10 es el menú base en inglés de Nativ."),
+    "game_other": ("Outras opções do Nativ (anti-aliasing, anisotrópico, sombras, controles) continuam nas abas Display, Performance, Controls e Help do F10.", "Other Nativ options (anti-aliasing, anisotropic filter, shadows, controls) remain on F10's Display, Performance, Controls and Help tabs.", "Las demás opciones de Nativ (anti-aliasing, anisotrópico, sombras, controles) siguen en las pestañas Display, Performance, Controls y Help de F10."),
+    "saves_card": ("Saves do port", "Port saves", "Partidas del port"),
+    "saves_folder": ("Pasta: {path}", "Folder: {path}", "Carpeta: {path}"),
+    "saves_note": ("Backups em ZIP ficam em port\\saves_backup. É o formato savedata0 do Nativ (não converte memory card do Vita).", "ZIP backups go to port\\saves_backup. This is Nativ's savedata0 format (it does not convert a Vita memory-card save).", "Las copias ZIP se guardan en port\\saves_backup. Es el formato savedata0 de Nativ (no convierte una tarjeta de memoria de Vita)."),
+    "saves_backup": ("Fazer backup (.zip)", "Back up (.zip)", "Copiar (.zip)"),
+    "saves_restore": ("Restaurar backup (.zip)", "Restore backup (.zip)", "Restaurar copia (.zip)"),
+    "saves_export": ("Exportar pasta", "Export folder", "Exportar carpeta"),
+    "saves_import": ("Importar backup (.zip)", "Import backup (.zip)", "Importar copia (.zip)"),
+    "saves_open": ("Abrir pasta de saves", "Open saves folder", "Abrir carpeta de partidas"),
+    "saves_refresh": ("Atualizar", "Refresh", "Actualizar"),
+    "saves_empty": ("Nenhum save encontrado.", "No saves found.", "No se encontraron partidas."),
+    "saves_confirm_restore": ("Substituir os saves atuais pelo backup?\nUm backup de segurança do estado atual será criado antes.", "Replace the current saves with this backup?\nA safety backup of the current state will be created first.", "¿Reemplazar las partidas actuales por esta copia?\nAntes se creará una copia de seguridad del estado actual."),
+    "saves_confirm_import": ("Substituir os saves atuais pelos arquivos deste ZIP?\nUm backup de segurança será criado antes.", "Replace the current saves with this ZIP's files?\nA safety backup will be created first.", "¿Reemplazar las partidas actuales por los archivos de este ZIP?\nAntes se creará una copia de seguridad."),
+    "saves_running": ("Feche o jogo antes de restaurar ou importar saves.", "Close the game before restoring or importing saves.", "Cierra el juego antes de restaurar o importar partidas."),
+    "ok": ("Concluído", "Done", "Hecho"),
+    "error": ("Erro", "Error", "Error"),
+    "info": ("Informação", "Information", "Información"),
+    "wd_card": ("Desligar o PC se o jogo travar", "Turn off the PC if the game hangs", "Apagar el PC si el juego se cuelga"),
+    "wd_enable": ("Ativar watchdog durante o jogo aberto por este launcher", "Enable watchdog while the game is running from this launcher", "Activar watchdog mientras el juego se ejecuta desde este lanzador"),
+    "wd_after": ("Tempo de espera (minutos)", "Timeout (minutes)", "Tiempo de espera (minutos)"),
+    "wd_explain": ("Só conta como travamento: o processo continuar sem janela visível ou a janela ficar marcada como “Não está respondendo”. Ficar parado no título, numa cutscene ou num menu não dispara nada. Ao disparar, o Windows agenda o desligamento com 60 s para cancelar.", "Only counts as a hang: the process keeps running with no visible window, or its window is marked “Not Responding”. Idling at the title, in a cutscene or in a menu never triggers it. When triggered, Windows schedules shutdown with 60 s left to cancel.", "Solo cuenta como cuelgue: el proceso sigue sin ventana visible o su ventana queda marcada como “No responde”. Estar quieto en el título, una escena o un menú no lo activa. Al activarse, Windows programa el apagado con 60 s para cancelar."),
+    "wd_cancel": ("Cancelar desligamento agendado", "Cancel scheduled shutdown", "Cancelar apagado programado"),
+    "wd_off": ("Watchdog desligado.", "Watchdog is off.", "Watchdog desactivado."),
+    "wd_waiting": ("Watchdog ativo: aguardando o jogo.", "Watchdog ready: waiting for the game.", "Watchdog activo: esperando el juego."),
+    "wd_ok": ("Jogo respondendo normalmente.", "Game is responding normally.", "El juego responde con normalidad."),
+    "wd_no_window": ("Sem janela visível há {s} s (limite {m} min).", "No visible window for {s} s (limit {m} min).", "Sin ventana visible desde hace {s} s (límite {m} min)."),
+    "wd_hung": ("Janela sem responder há {s} s (limite {m} min).", "Window not responding for {s} s (limit {m} min).", "Ventana sin responder desde hace {s} s (límite {m} min)."),
+    "wd_fired": ("Desligamento agendado pelo Windows: {s} s restantes. Cancele abaixo.", "Shutdown scheduled by Windows: {s} s left. Cancel below.", "Apagado programado por Windows: quedan {s} s. Cancela abajo."),
+    "wd_dry": ("Watchdog em modo de teste: dispararia às {s} s (nenhum desligamento foi agendado).", "Watchdog test mode: it would fire at {s} s (no shutdown was scheduled).", "Watchdog en modo de prueba: se activaría a los {s} s (no se programó ningún apagado)."),
+    "wd_restart": ("O watchdog reinicia a contagem a cada novo lançamento do jogo.", "The watchdog resets its timer on every new game launch.", "El watchdog reinicia el contador en cada nuevo lanzamiento del juego."),
+    "running_msg": ("Jogo já está aberto. Trazendo a janela para frente.", "The game is already running. Bringing its window to the front.", "El juego ya está abierto. Trayendo la ventana al frente."),
+    "starting_msg": ("Iniciando o jogo...", "Starting the game...", "Iniciando el juego..."),
+    "task_prepare_done": ("Preparação concluída.", "Preparation finished.", "Preparación terminada."),
+    "task_textures_done": ("Texturas ampliadas.", "Textures upscaled.", "Texturas ampliadas."),
+    "task_failed": ("A tarefa terminou com erro (código {code}). Veja {log}.", "Task failed (code {code}). See {log}.", "La tarea falló (código {code}). Mira {log}."),
+}
+
+
+class Launcher(tk.Tk):
+    BG, PANEL, PANEL2 = "#0f141a", "#18202a", "#222c38"
+    FG, MUTED, ACCENT, ACCENT2, DANGER = "#edf2f7", "#98a6b5", "#f2a33a", "#ffc266", "#f07178"
+    LANG_LABELS = {"pt-BR": "Português (Brasil)", "en": "English", "es": "Español"}
+
+    def __init__(self):
+        super().__init__()
+        self.title("Disgaea 3: Absence of Detention - Launcher")
+        self.geometry("980x760")
+        self.minsize(920, 700)
+        self.configure(bg=self.BG)
+        self.cfg = load_config()
+        self.paths = resolve_paths()
+        self.state = load_state(self.paths, self.cfg)
+        self.proc = self.logf = None
+        self.task_proc = None
+        self.task_kind = None
+        self.wd_fired = False
+        self.no_window_since = None
+        self.hung_since = None
+        self.shutdown_until = None
+        self._style()
+        self._vars()
+        self._build()
+        self.after(1200, self._poll)
+        self.protocol("WM_DELETE_WINDOW", self._on_close)
+
+    def _style(self):
+        st = ttk.Style(self)
+        try:
+            st.theme_use("clam")
+        except tk.TclError:
+            pass
+        st.configure("TFrame", background=self.BG)
+        st.configure("Panel.TFrame", background=self.PANEL)
+        st.configure("TLabel", background=self.BG, foreground=self.FG, font=("Segoe UI", 10))
+        st.configure("Panel.TLabel", background=self.PANEL, foreground=self.FG, font=("Segoe UI", 10))
+        st.configure("Muted.TLabel", background=self.PANEL, foreground=self.MUTED, font=("Segoe UI", 9))
+        st.configure("TCheckbutton", background=self.PANEL, foreground=self.FG, font=("Segoe UI", 10))
+        st.map("TCheckbutton", background=[("active", self.PANEL)], foreground=[("disabled", self.MUTED)])
+        st.configure("TRadiobutton", background=self.PANEL, foreground=self.FG, font=("Segoe UI", 9))
+        st.map("TRadiobutton", background=[("active", self.PANEL)])
+        st.configure("TButton", background="#2a3542", foreground=self.FG, padding=(10, 7), borderwidth=0, font=("Segoe UI", 9))
+        st.map("TButton", background=[("active", "#39495b"), ("disabled", "#1e2731")], foreground=[("disabled", self.MUTED)])
+        st.configure("Primary.TButton", background=self.ACCENT, foreground="#151515", padding=(20, 11), font=("Segoe UI", 11, "bold"), borderwidth=0)
+        st.map("Primary.TButton", background=[("active", self.ACCENT2), ("disabled", "#665638")], foreground=[("disabled", "#2d2d2d")])
+        st.configure("Danger.TButton", background="#6b3038", foreground="#ffd9dc", padding=(10, 7), borderwidth=0, font=("Segoe UI", 9))
+        st.map("Danger.TButton", background=[("active", "#8a3e48")])
+        st.configure("TNotebook", background=self.BG, borderwidth=0, tabmargins=(0, 6, 0, 0))
+        st.configure("TNotebook.Tab", background="#222c38", foreground=self.FG, padding=(16, 9), font=("Segoe UI", 10, "bold"))
+        st.map("TNotebook.Tab", background=[("selected", self.PANEL)], foreground=[("selected", self.ACCENT)])
+        st.configure("TLabelframe", background=self.PANEL, bordercolor="#2c3947", borderwidth=1)
+        st.configure("TLabelframe.Label", background=self.PANEL, foreground=self.ACCENT, font=("Segoe UI", 10, "bold"))
+        st.configure("TCombobox", fieldbackground="#111820", background="#2a3542", foreground=self.FG, arrowcolor=self.FG, padding=4)
+        st.map("TCombobox", fieldbackground=[("readonly", "#111820")], foreground=[("readonly", self.FG)])
+        st.configure("TSpinbox", fieldbackground="#111820", background="#2a3542", foreground=self.FG, arrowcolor=self.FG, padding=4)
+        st.configure("Horizontal.TScale", background=self.PANEL, troughcolor="#0e141a")
+
+    def _vars(self):
+        s = self.state
+        self.v_lang = tk.StringVar(value=self.LANG_LABELS.get(s["ui_lang"], self.LANG_LABELS["pt-BR"]))
+        self.v_native = tk.BooleanVar(value=s["native_res"])
+        self.v_render = tk.StringVar(value=str(s["render_scale"]))
+        self.v_ws = tk.StringVar(value=s["aspect_ratio"])
+        self.v_hud = tk.StringVar(value=s["hud_layout"])
+        self.v_fit = tk.StringVar(value=s["aspect"])
+        self.v_fullscreen = tk.BooleanVar(value=s["fullscreen"])
+        self.v_fsr = tk.BooleanVar(value=s["fsr"])
+        self.v_hd = tk.BooleanVar(value=s["hd_textures"])
+        self.v_dump = tk.BooleanVar(value=s["texture_dump"])
+        self.v_fullres = tk.BooleanVar(value=s["full_res_world"])
+        self.v_framegen = tk.BooleanVar(value=s["frame_gen"])
+        self.v_sharpen = tk.DoubleVar(value=s["sharpen"] * 100.0)
+        self.v_skip = tk.BooleanVar(value=s["skip_movies"])
+        self.v_wd = tk.BooleanVar(value=s["watchdog_enabled"])
+        self.v_wdmin = tk.StringVar(value=str(s["watchdog_minutes"]))
+        self.msg_var = tk.StringVar(value="")
+        self.wd_status_var = tk.StringVar(value="")
+
+    def t(self, key):
+        vals = T.get(key)
+        if not vals:
+            return key
+        idx = {"pt-BR": 0, "en": 1, "es": 2}.get(self.state.get("ui_lang", "pt-BR"), 0)
+        return vals[idx]
+
+    def _collect_state(self):
+        s = self.state
+        s["ui_lang"] = next((k for k, v in self.LANG_LABELS.items() if v == self.v_lang.get()), s["ui_lang"])
+        s["native_res"] = bool(self.v_native.get())
+        try:
+            s["render_scale"] = max(1, min(6, int(self.v_render.get())))
+        except ValueError:
+            s["render_scale"] = 3
+        s["aspect_ratio"] = self.v_ws.get() or "native"
+        s["hud_layout"] = self.v_hud.get() or "edges"
+        s["aspect"] = self.v_fit.get() or "fit"
+        s["fullscreen"] = bool(self.v_fullscreen.get())
+        s["fsr"] = bool(self.v_fsr.get())
+        s["hd_textures"] = bool(self.v_hd.get())
+        s["texture_dump"] = bool(self.v_dump.get())
+        s["full_res_world"] = bool(self.v_fullres.get())
+        s["frame_gen"] = bool(self.v_framegen.get())
+        s["sharpen"] = max(0.0, min(1.0, float(self.v_sharpen.get()) / 100.0))
+        s["skip_movies"] = bool(self.v_skip.get())
+        s["watchdog_enabled"] = bool(self.v_wd.get())
+        try:
+            s["watchdog_minutes"] = max(1, min(240, int(self.v_wdmin.get())))
+        except ValueError:
+            s["watchdog_minutes"] = 20
+        return s
+
+    def _lang_changed(self, _event=None):
+        self._collect_state()
+        lang = next((k for k, v in self.LANG_LABELS.items() if v == self.v_lang.get()), "pt-BR")
+        if lang == self.state.get("ui_lang"):
+            return
+        self.state["ui_lang"] = lang
+        self.cfg["ui_lang"] = lang
+        save_config(self.cfg)
+        try:
+            write_ini(self.paths["settings"], {"ui_lang": lang})
+        except OSError:
+            pass
+        self._build()
+
+    def _build(self):
+        for w in self.winfo_children():
+            w.destroy()
+        head = tk.Frame(self, bg=self.PANEL, padx=22, pady=14)
+        head.pack(fill="x")
+        tk.Label(head, text="DISGAEA 3  —  ABSENCE OF DETENTION", bg=self.PANEL, fg=self.FG, font=("Segoe UI", 18, "bold")).pack(side="left")
+        cf = tk.Frame(head, bg=self.PANEL)
+        cf.pack(side="right")
+        tk.Label(cf, text="Idioma / Language", bg=self.PANEL, fg=self.MUTED, font=("Segoe UI", 8)).pack(anchor="e")
+        cb = ttk.Combobox(cf, textvariable=self.v_lang, values=list(self.LANG_LABELS.values()), state="readonly", width=19)
+        cb.pack()
+        cb.bind("<<ComboboxSelected>>", self._lang_changed)
+        sub = tk.Frame(self, bg=self.BG, padx=22, pady=10)
+        sub.pack(fill="x")
+        tk.Label(sub, text=self.t("subtitle"), bg=self.BG, fg=self.MUTED, font=("Segoe UI", 9)).pack(side="left")
+        bar = tk.Frame(self, bg=self.BG, padx=22, pady=4)
+        bar.pack(fill="x")
+        self.btn_play = ttk.Button(bar, text=self.t("play"), style="Primary.TButton", command=self._play)
+        self.btn_play.pack(side="left")
+        self.btn_prepare = ttk.Button(bar, text=self.t("prepare"), command=self._prepare)
+        self.btn_prepare.pack(side="left", padx=(10, 0))
+        self.lbl_status = tk.Label(bar, text="", bg=self.BG, fg=self.MUTED, font=("Segoe UI", 9))
+        self.lbl_status.pack(side="left", padx=(18, 0))
+        nb = ttk.Notebook(self)
+        nb.pack(fill="both", expand=True, padx=18, pady=(8, 4))
+        f1, f2, f3, f4 = tk.Frame(nb, bg=self.BG), tk.Frame(nb, bg=self.BG), tk.Frame(nb, bg=self.BG), tk.Frame(nb, bg=self.BG)
+        nb.add(f1, text="  " + self.t("tab_graphics") + "  ")
+        nb.add(f2, text="  " + self.t("tab_game") + "  ")
+        nb.add(f3, text="  " + self.t("tab_saves") + "  ")
+        nb.add(f4, text="  " + self.t("tab_watchdog") + "  ")
+        self._tab_graphics(f1)
+        self._tab_game(f2)
+        self._tab_saves(f3)
+        self._tab_watchdog(f4)
+        foot = tk.Frame(self, bg=self.BG, padx=20, pady=7)
+        foot.pack(fill="x")
+        tk.Label(foot, textvariable=self.msg_var, bg=self.BG, fg=self.ACCENT2, font=("Segoe UI", 9), anchor="w").pack(fill="x")
+        self._update_status()
+        self._update_wd_label()
+
+    def _card(self, parent, title):
+        f = ttk.LabelFrame(parent, text="  " + title + "  ", padding=12)
+        return f
+
+    def _hint(self, parent, text, wraplength=410):
+        return tk.Label(parent, text=text, bg=self.PANEL, fg=self.MUTED, font=("Segoe UI", 9), justify="left", wraplength=wraplength)
+
+    def _update_status(self):
+        if not hasattr(self, "lbl_status"):
+            return
+        if not self.paths.get("nativ"):
+            txt = self.t("status_no_nativ")
+        elif not is_installed(self.paths):
+            txt = self.t("status_not_ready")
+        else:
+            hd = sum(1 for _ in self.paths["hd"].glob("*.png")) if self.paths["hd"].is_dir() else 0
+            orig = sum(1 for _ in self.paths["orig"].glob("*.png")) if self.paths["orig"].is_dir() else 0
+            txt = self.t("status_ready").format(hd=hd, orig=orig)
+        self.lbl_status.configure(text=txt)
+        if hasattr(self, "btn_play"):
+            self.btn_play.configure(state="normal" if is_installed(self.paths) and not self.task_proc else "disabled")
+        if hasattr(self, "btn_prepare"):
+            busy = bool(self.task_proc) or bool(self.proc and self.proc.poll() is None)
+            self.btn_prepare.configure(state="disabled" if busy or not self.paths.get("nativ") else "normal",
+                                       text=self.t("preparing") if self.task_proc and self.task_kind == "prepare" else self.t("prepare"))
+
+    def _tab_graphics(self, root):
+        wrap = tk.Frame(root, bg=self.BG)
+        wrap.pack(fill="both", expand=True, padx=12, pady=12)
+        wrap.grid_columnconfigure(0, weight=1, uniform="g")
+        wrap.grid_columnconfigure(1, weight=1, uniform="g")
+        wrap.grid_rowconfigure(0, weight=1)
+        left, right = tk.Frame(wrap, bg=self.BG), tk.Frame(wrap, bg=self.BG)
+        left.grid(row=0, column=0, sticky="nsew", padx=(0, 7))
+        right.grid(row=0, column=1, sticky="nsew", padx=(7, 0))
+
+        c1 = self._card(left, self.t("g_screen_card")); c1.pack(fill="x", pady=(0, 10))
+        c1.grid_columnconfigure(1, weight=1)
+        ttk.Checkbutton(c1, text=self.t("g_native"), variable=self.v_native, command=self._toggle_native).grid(row=0, column=0, columnspan=2, sticky="w")
+        self._hint(c1, self.t("g_native_hint")).grid(row=1, column=0, columnspan=2, sticky="w", pady=(0, 8))
+        tk.Label(c1, text=self.t("g_scale"), bg=self.PANEL, fg=self.FG).grid(row=2, column=0, sticky="w", pady=3)
+        self.cb_scale = ttk.Combobox(c1, textvariable=self.v_render, values=[str(i) for i in range(1, 7)], state="readonly", width=5)
+        self.cb_scale.grid(row=2, column=1, sticky="w", pady=3)
+        self.cb_scale.configure(state="disabled" if self.v_native.get() else "readonly")
+        k, hpx = screen_scale()
+        tk.Label(c1, text=self.t("g_screen_info").format(h=hpx, k=k, w=960 * k, hh=544 * k),
+                 bg=self.PANEL, fg=self.MUTED, font=("Segoe UI", 9)).grid(row=3, column=0, columnspan=2, sticky="w", pady=(2, 6))
+        ttk.Button(c1, text=self.t("g_apply_now"), command=self._use_screen_res).grid(row=4, column=0, columnspan=2, sticky="w", pady=(0, 8))
+
+        tk.Label(c1, text=self.t("g_widescreen"), bg=self.PANEL, fg=self.FG, font=("Segoe UI", 9, "bold")).grid(row=5, column=0, columnspan=2, sticky="w", pady=(6, 2))
+        wr = tk.Frame(c1, bg=self.PANEL); wr.grid(row=6, column=0, columnspan=2, sticky="w")
+        for i, (txt, val) in enumerate(((self.t("ws_native"), "native"), ("21:9", "21:9"), ("32:9", "32:9"), (self.t("ws_window"), "window"))):
+            ttk.Radiobutton(wr, text=txt, value=val, variable=self.v_ws).pack(side="left", padx=(0, 10))
+        tk.Label(c1, text=self.t("g_hud"), bg=self.PANEL, fg=self.FG, font=("Segoe UI", 9, "bold")).grid(row=7, column=0, columnspan=2, sticky="w", pady=(8, 2))
+        hr = tk.Frame(c1, bg=self.PANEL); hr.grid(row=8, column=0, columnspan=2, sticky="w")
+        for txt, val in ((self.t("hud_edges"), "edges"), (self.t("hud_center"), "16:9"), (self.t("hud_stretch"), "stretch")):
+            ttk.Radiobutton(hr, text=txt, value=val, variable=self.v_hud).pack(side="left", padx=(0, 10))
+        tk.Label(c1, text=self.t("g_fit"), bg=self.PANEL, fg=self.FG, font=("Segoe UI", 9, "bold")).grid(row=9, column=0, columnspan=2, sticky="w", pady=(8, 2))
+        fr = tk.Frame(c1, bg=self.PANEL); fr.grid(row=10, column=0, columnspan=2, sticky="w")
+        for txt, val in ((self.t("fit_fit"), "fit"), (self.t("fit_stretch"), "stretch"), (self.t("fit_fill"), "fill")):
+            ttk.Radiobutton(fr, text=txt, value=val, variable=self.v_fit).pack(side="left", padx=(0, 10))
+
+        c2 = self._card(right, self.t("g_quality_card")); c2.pack(fill="x", pady=(0, 10))
+        for txt, var in ((self.t("g_hd"), self.v_hd), (self.t("g_dump"), self.v_dump), (self.t("g_fsr"), self.v_fsr),
+                         (self.t("g_fullres"), self.v_fullres), (self.t("g_framegen"), self.v_framegen), (self.t("g_fullscreen"), self.v_fullscreen)):
+            ttk.Checkbutton(c2, text=txt, variable=var).pack(anchor="w", pady=2)
+        tk.Label(c2, text=self.t("g_sharpen"), bg=self.PANEL, fg=self.FG).pack(anchor="w", pady=(8, 0))
+        sr = tk.Frame(c2, bg=self.PANEL); sr.pack(fill="x")
+        self.lbl_sharpen = tk.Label(sr, text=f"{self.v_sharpen.get():.0f}%", bg=self.PANEL, fg=self.MUTED, width=5)
+        self.lbl_sharpen.pack(side="right")
+        ttk.Scale(sr, from_=0, to=100, variable=self.v_sharpen, orient="horizontal",
+                  command=lambda v: self.lbl_sharpen.configure(text=f"{float(v):.0f}%")).pack(side="left", fill="x", expand=True)
+        br = tk.Frame(c2, bg=self.PANEL); br.pack(fill="x", pady=(12, 0))
+        ttk.Button(br, text=self.t("g_upscale"), command=self._upscale).pack(side="left")
+        ttk.Button(br, text=self.t("g_open_tex"), command=self._open_textures).pack(side="left", padx=(8, 0))
+        self._hint(c2, self._tex_info()).pack(anchor="w", pady=(8, 0))
+
+    def _tex_info(self):
+        hd = sum(1 for _ in self.paths["hd"].glob("*.png")) if self.paths["hd"].is_dir() else 0
+        orig = sum(1 for _ in self.paths["orig"].glob("*.png")) if self.paths["orig"].is_dir() else 0
+        return self.t("g_tex_info").format(hd=hd, orig=orig)
+
+    def _toggle_native(self):
+        if hasattr(self, "cb_scale"):
+            self.cb_scale.configure(state="disabled" if self.v_native.get() else "readonly")
+        if self.v_native.get():
+            k, _ = screen_scale()
+            self.v_render.set(str(k))
+
+    def _use_screen_res(self):
+        k, _ = screen_scale()
+        self.v_native.set(True)
+        self.v_render.set(str(k))
+        self._toggle_native()
+        self.msg_var.set(self.t("g_screen_info").format(h=screen_scale()[1], k=k, w=960 * k, hh=544 * k))
+
+    def _tab_game(self, root):
+        wrap = tk.Frame(root, bg=self.BG)
+        wrap.pack(fill="both", expand=True, padx=12, pady=12)
+        wrap.grid_columnconfigure(0, weight=1, uniform="g")
+        wrap.grid_columnconfigure(1, weight=1, uniform="g")
+        wrap.grid_rowconfigure(0, weight=1)
+        left, right = tk.Frame(wrap, bg=self.BG), tk.Frame(wrap, bg=self.BG)
+        left.grid(row=0, column=0, sticky="nsew", padx=(0, 7))
+        right.grid(row=0, column=1, sticky="nsew", padx=(7, 0))
+
+        c1 = self._card(left, self.t("game_open_card")); c1.pack(fill="x", pady=(0, 10))
+        ttk.Checkbutton(c1, text=self.t("game_skip"), variable=self.v_skip).pack(anchor="w")
+        self._hint(c1, self.t("game_skip_hint")).pack(anchor="w", pady=(4, 0))
+        c2 = self._card(left, self.t("game_lang_card")); c2.pack(fill="x")
+        tk.Label(c2, text=self.t("game_lang_ui"), bg=self.PANEL, fg=self.FG, justify="left", wraplength=410).pack(anchor="w")
+        cb = ttk.Combobox(c2, textvariable=self.v_lang, values=list(self.LANG_LABELS.values()), state="readonly", width=24)
+        cb.pack(anchor="w", pady=(5, 8))
+        cb.bind("<<ComboboxSelected>>", self._lang_changed)
+        self._hint(c2, self.t("game_text")).pack(anchor="w")
+
+        c3 = self._card(right, self.t("game_f10_card")); c3.pack(fill="x", pady=(0, 10))
+        self._hint(c3, self.t("game_f10_hint")).pack(anchor="w")
+        self._hint(c3, self.t("game_other")).pack(anchor="w", pady=(8, 0))
+
+    def _tab_saves(self, root):
+        wrap = tk.Frame(root, bg=self.BG)
+        wrap.pack(fill="both", expand=True, padx=12, pady=12)
+        wrap.grid_columnconfigure(0, weight=3)
+        wrap.grid_columnconfigure(1, weight=1)
+        wrap.grid_rowconfigure(0, weight=1)
+        c1 = self._card(wrap, self.t("saves_card")); c1.grid(row=0, column=0, sticky="nsew", padx=(0, 7))
+        tk.Label(c1, text=self.t("saves_folder").format(path=str(self.paths["saves"])), bg=self.PANEL, fg=self.MUTED,
+                 font=("Segoe UI", 9), wraplength=540, justify="left").pack(anchor="w", pady=(0, 8))
+        lf = tk.Frame(c1, bg=self.PANEL); lf.pack(fill="both", expand=True)
+        sb = ttk.Scrollbar(lf, orient="vertical")
+        self.save_list = tk.Listbox(lf, bg="#0d131a", fg=self.FG, selectbackground=self.ACCENT, selectforeground="#111111",
+                                    borderwidth=0, highlightthickness=1, highlightbackground="#2c3947", font=("Consolas", 9),
+                                    yscrollcommand=sb.set)
+        sb.configure(command=self.save_list.yview)
+        self.save_list.pack(side="left", fill="both", expand=True)
+        sb.pack(side="right", fill="y")
+        self._refresh_saves()
+        c2 = self._card(wrap, self.t("saves_backup")); c2.grid(row=0, column=1, sticky="nsew", padx=(7, 0))
+        for txt, cmd in ((self.t("saves_backup"), self._save_backup), (self.t("saves_restore"), self._save_restore),
+                         (self.t("saves_export"), self._save_export), (self.t("saves_import"), self._save_import),
+                         (self.t("saves_open"), self._open_saves), (self.t("saves_refresh"), self._refresh_saves)):
+            ttk.Button(c2, text=txt, command=cmd).pack(fill="x", pady=3)
+        self._hint(wrap, self.t("saves_note"), 600).grid(row=1, column=0, columnspan=2, sticky="w", pady=(8, 0))
+
+    def _tab_watchdog(self, root):
+        wrap = tk.Frame(root, bg=self.BG)
+        wrap.pack(fill="both", expand=True, padx=12, pady=12)
+        c = self._card(wrap, self.t("wd_card")); c.pack(fill="x")
+        ttk.Checkbutton(c, text=self.t("wd_enable"), variable=self.v_wd, command=self._update_wd_label).pack(anchor="w")
+        r = tk.Frame(c, bg=self.PANEL); r.pack(anchor="w", pady=10)
+        tk.Label(r, text=self.t("wd_after") + ":", bg=self.PANEL, fg=self.FG).pack(side="left")
+        ttk.Spinbox(r, from_=1, to=240, textvariable=self.v_wdmin, width=6).pack(side="left", padx=(8, 0))
+        self._hint(c, self.t("wd_explain")).pack(anchor="w", pady=(2, 10))
+        self.lbl_wd_status = tk.Label(c, textvariable=self.wd_status_var, bg=self.PANEL, fg=self.ACCENT2,
+                                      font=("Segoe UI", 10, "bold"), justify="left", wraplength=800)
+        self.lbl_wd_status.pack(anchor="w", pady=(0, 10))
+        ttk.Button(c, text=self.t("wd_cancel"), style="Danger.TButton", command=self._cancel_shutdown).pack(anchor="w")
+        self._hint(c, self.t("wd_restart")).pack(anchor="w", pady=(10, 0))
+
+    def _refresh_saves(self):
+        if not hasattr(self, "save_list"):
+            return
+        self.save_list.delete(0, "end")
+        save_dir = self.paths["saves"]
+        rows = save_summaries(save_dir)
+        if rows:
+            for name, desc in rows:
+                self.save_list.insert("end", f"  {desc}   [{name}]")
+        else:
+            self.save_list.insert("end", "  " + self.t("saves_empty"))
+        files = sorted(save_dir.glob("data0000_*.bin")) if save_dir.is_dir() else []
+        if files:
+            self.save_list.insert("end", "")
+            for f in files:
+                try:
+                    mb = f.stat().st_size / (1024 * 1024)
+                except OSError:
+                    mb = 0.0
+                self.save_list.insert("end", f"  {f.name}  —  {mb:.1f} MB")
+
+    def _game_running(self):
+        return bool(self.proc and self.proc.poll() is None)
+
+    def _play(self):
+        if self.task_proc:
+            self.msg_var.set(self.t("starting_msg"))
+            return
+        if self._game_running():
+            bring_to_front(self.proc.pid)
+            self.msg_var.set(self.t("running_msg"))
+            return
+        self._collect_state()
+        if self.state["native_res"]:
+            self.state["render_scale"], _ = screen_scale()
+            self.v_render.set(str(self.state["render_scale"]))
+        self.msg_var.set(self.t("starting_msg"))
+        try:
+            self.proc, self.logf, _cmd = launch_game(self.paths, self.state, self.cfg)
+        except Exception as e:
+            self.proc = self.logf = None
+            log(f"play falhou: {e}")
+            messagebox.showerror(self.t("error"), str(e))
+            return
+        self.wd_fired = False
+        self.no_window_since = None
+        self.hung_since = None
+        self.shutdown_until = None
+        self.msg_var.set(self.t("status_running").format(pid=self.proc.pid))
+        self._update_status()
+        self._update_wd_label()
+
+    def _run_task(self, kind, script, args, log_name):
+        if not self.paths.get("nativ"):
+            messagebox.showerror(self.t("error"), self.t("status_no_nativ"))
+            return
+        if self.task_proc:
+            return
+        py = self.paths["nativ"] / "python" / "python.exe"
+        if not py.is_file():
+            py = Path(sys.executable)
+        log_path = PORT_DIR / log_name
+        logf = open(log_path, "wb")
+        try:
+            self.task_proc = subprocess.Popen([str(py), str(script)] + args, cwd=str(PORT_DIR), stdout=logf,
+                                              stderr=subprocess.STDOUT, creationflags=NO_WINDOW)
+        except Exception as e:
+            logf.close()
+            messagebox.showerror(self.t("error"), str(e))
+            return
+        self.task_logf = logf
+        self.task_kind = kind
+        self.msg_var.set(self.t("preparing") if kind == "prepare" else self.t("upscaling"))
+        self._update_status()
+
+    def _prepare(self):
+        if self._game_running():
+            messagebox.showinfo(self.t("info"), self.t("saves_running"))
+            return
+        self._run_task("prepare", PORT_DIR / "preparar.py", ["--nativ", str(self.paths["nativ"])], "preparar_launcher.log")
+
+    def _upscale(self):
+        self._run_task("textures", PORT_DIR / "ampliar_texturas.py", ["--nativ", str(self.paths["nativ"])], "ampliar_launcher.log")
+
+    def _open_textures(self):
+        try:
+            self.paths["textures"].mkdir(parents=True, exist_ok=True)
+            os.startfile(str(self.paths["textures"]))
+        except Exception as e:
+            messagebox.showerror(self.t("error"), str(e))
+
+    def _open_saves(self):
+        try:
+            self.paths["saves"].mkdir(parents=True, exist_ok=True)
+            os.startfile(str(self.paths["saves"]))
+        except Exception as e:
+            messagebox.showerror(self.t("error"), str(e))
+
+    def _save_backup(self):
+        try:
+            if not self.paths["saves"].is_dir() or not any(self.paths["saves"].iterdir()):
+                raise RuntimeError(self.t("saves_empty"))
+            dest = BACKUP_DIR / f"PCSB00098_saves_{datetime.now():%Y%m%d-%H%M%S}.zip"
+            zip_saves(self.paths["saves"], dest)
+            messagebox.showinfo(self.t("ok"), f"{dest}")
+        except Exception as e:
+            messagebox.showerror(self.t("error"), str(e))
+
+    def _save_restore(self):
+        if self._game_running():
+            messagebox.showwarning(self.t("info"), self.t("saves_running")); return
+        f = filedialog.askopenfilename(title=self.t("saves_restore"), filetypes=[("ZIP", "*.zip"), ("Todos", "*.*")])
+        if not f:
+            return
+        if not messagebox.askyesno(self.t("saves_restore"), self.t("saves_confirm_restore")):
+            return
+        try:
+            n = restore_saves(self.paths["saves"], f)
+            self._refresh_saves()
+            messagebox.showinfo(self.t("ok"), f"{n} arquivo(s)")
+        except Exception as e:
+            messagebox.showerror(self.t("error"), str(e))
+
+    def _save_export(self):
+        if not self.paths["saves"].is_dir():
+            messagebox.showwarning(self.t("info"), self.t("saves_empty")); return
+        d = filedialog.askdirectory(title=self.t("saves_export"))
+        if not d:
+            return
+        try:
+            dest = export_saves(self.paths["saves"], d)
+            messagebox.showinfo(self.t("ok"), str(dest))
+        except Exception as e:
+            messagebox.showerror(self.t("error"), str(e))
+
+    def _save_import(self):
+        if self._game_running():
+            messagebox.showwarning(self.t("info"), self.t("saves_running")); return
+        f = filedialog.askopenfilename(title=self.t("saves_import"), filetypes=[("ZIP", "*.zip"), ("Todos", "*.*")])
+        if not f:
+            return
+        if not messagebox.askyesno(self.t("saves_import"), self.t("saves_confirm_import")):
+            return
+        try:
+            n = restore_saves(self.paths["saves"], f)
+            self._refresh_saves()
+            messagebox.showinfo(self.t("ok"), f"{n} arquivo(s)")
+        except Exception as e:
+            messagebox.showerror(self.t("error"), str(e))
+
+    def _update_wd_label(self):
+        if not hasattr(self, "wd_status_var"):
+            return
+        try:
+            self._collect_state()
+        except Exception:
+            pass
+        now = time.time()
+        if self.shutdown_until:
+            self.wd_status_var.set(self.t("wd_fired").format(s=max(0, int(round(self.shutdown_until - now)))))
+        elif self.wd_fired:
+            self.wd_status_var.set(self.t("wd_dry").format(s=0))
+        elif not self.state["watchdog_enabled"]:
+            self.wd_status_var.set(self.t("wd_off"))
+        elif not self._game_running():
+            self.wd_status_var.set(self.t("wd_waiting"))
+        elif self.hung_since:
+            self.wd_status_var.set(self.t("wd_hung").format(s=int(now - self.hung_since), m=self.state["watchdog_minutes"]))
+        elif self.no_window_since:
+            self.wd_status_var.set(self.t("wd_no_window").format(s=int(now - self.no_window_since), m=self.state["watchdog_minutes"]))
+        else:
+            self.wd_status_var.set(self.t("wd_ok"))
+
+    def _watchdog_tick(self):
+        if not self.state["watchdog_enabled"]:
+            self.no_window_since = self.hung_since = None
+            return
+        if self.wd_fired or not self._game_running():
+            return
+        visible, hung = window_state(self.proc.pid)
+        now = time.time()
+        limit = max(0.05, float(self.state["watchdog_minutes"])) * 60.0
+        if visible:
+            self.no_window_since = None
+        elif self.no_window_since is None:
+            self.no_window_since = now
+        if hung:
+            if self.hung_since is None:
+                self.hung_since = now
+        else:
+            self.hung_since = None
+        if self.no_window_since and now - self.no_window_since >= limit:
+            self._trigger_watchdog("no_window", now - self.no_window_since)
+        elif self.hung_since and now - self.hung_since >= limit:
+            self._trigger_watchdog("hung", now - self.hung_since)
+
+    def _trigger_watchdog(self, reason, elapsed):
+        self.wd_fired = True
+        mins = self.state["watchdog_minutes"]
+        if DRY_RUN or os.environ.get("DISGAEA3_WATCHDOG_NOOP") == "1":
+            log(f"watchdog dry-run reason={reason} elapsed={elapsed:.1f}s limit={mins}min pid={self.proc.pid}")
+            self.msg_var.set(self.t("wd_dry").format(s=int(elapsed)))
+            self._update_wd_label()
+            return
+        comment = f"Disgaea 3 sem resposta por {mins} min. Desligamento em 60s. Cancele no launcher ou com shutdown /a."
+        try:
+            r = subprocess.run(["shutdown", "/s", "/t", "60", "/c", comment], capture_output=True, text=True, creationflags=NO_WINDOW)
+            if r.returncode == 0:
+                self.shutdown_until = time.time() + 60
+                log(f"watchdog shutdown scheduled reason={reason} elapsed={elapsed:.1f}s limit={mins}min pid={self.proc.pid}")
+                self.msg_var.set(self.t("wd_fired").format(s=60))
+            else:
+                log(f"watchdog shutdown falhou rc={r.returncode} {r.stderr.strip()}")
+                self.msg_var.set(r.stderr.strip() or f"shutdown rc={r.returncode}")
+        except Exception as e:
+            log(f"watchdog shutdown erro: {e}")
+            self.msg_var.set(str(e))
+        self._update_wd_label()
+
+    def _cancel_shutdown(self):
+        if not self.shutdown_until and not self.wd_fired:
+            self.msg_var.set(self.t("wd_off"))
+            return
+        if self.shutdown_until and not DRY_RUN and os.environ.get("DISGAEA3_WATCHDOG_NOOP") != "1":
+            try:
+                subprocess.run(["shutdown", "/a"], capture_output=True, text=True, creationflags=NO_WINDOW)
+            except Exception as e:
+                log(f"watchdog cancel erro: {e}")
+        log("watchdog cancelado")
+        self.shutdown_until = None
+        self.wd_fired = False
+        self.no_window_since = None
+        self.hung_since = None
+        self.msg_var.set(self.t("wd_waiting") if self.state["watchdog_enabled"] else self.t("wd_off"))
+        self._update_wd_label()
+
+    def _poll(self):
+        try:
+            if self.task_proc and self.task_proc.poll() is not None:
+                rc, kind = self.task_proc.returncode, self.task_kind
+                self.task_proc = None
+                try:
+                    self.task_logf.close()
+                except Exception:
+                    pass
+                self.task_kind = None
+                if kind == "prepare":
+                    self.paths = resolve_paths()
+                if rc == 0:
+                    self.msg_var.set(self.t("task_prepare_done") if kind == "prepare" else self.t("task_textures_done"))
+                else:
+                    lname = "preparar_launcher.log" if kind == "prepare" else "ampliar_launcher.log"
+                    self.msg_var.set(self.t("task_failed").format(code=rc, log=str(PORT_DIR / lname)))
+                self._update_status()
+                if hasattr(self, "lbl_sharpen"):
+                    pass
+            if self.proc and self.proc.poll() is not None:
+                rc = self.proc.returncode
+                try:
+                    self.logf.close()
+                except Exception:
+                    pass
+                self.proc = self.logf = None
+                self.no_window_since = self.hung_since = None
+                log(f"game exited rc={rc}")
+                self.msg_var.set(f"Jogo encerrado (código {rc}).")
+                self._update_status()
+            if self._game_running():
+                self._collect_state()
+                self._watchdog_tick()
+            self._update_wd_label()
+        finally:
+            self.after(1200, self._poll)
+
+    def _on_close(self):
+        if self.shutdown_until:
+            if messagebox.askyesno(self.t("wd_cancel"), self.t("wd_fired").format(s=max(0, int(self.shutdown_until - time.time()))) + "\n\nCancelar?"):
+                self._cancel_shutdown()
+            else:
+                return
+        if self.task_proc:
+            if messagebox.askyesno(self.t("info"), "Tarefa em andamento. Fechar mesmo assim?"):
+                try:
+                    self.task_proc.terminate()
+                except Exception:
+                    pass
+            else:
+                return
+        if self._game_running() and self.state.get("watchdog_enabled"):
+            if not messagebox.askyesno(self.t("info"), "O jogo continuará aberto, mas o watchdog será desativado. Fechar o launcher?"):
+                return
+        self.destroy()
+
+
+def enable_dpi():
+    if os.name != "nt":
+        return
+    try:
+        ctypes.windll.shcore.SetProcessDpiAwareness(2)
+    except Exception:
+        try:
+            ctypes.windll.user32.SetProcessDPIAware()
+        except Exception:
+            pass
+
+
+def selftest():
+    print("[selftest] iniciando")
+    td = Path(tempfile.mkdtemp(prefix="d3launcher_"))
+    try:
+        ini = td / "s.ini"
+        write_ini(ini, {"a": "1", "b": "dois"})
+        write_ini(ini, {"a": "2", "c": "3"})
+        vals = read_ini(ini)
+        assert vals == {"a": "2", "b": "dois", "c": "3"}, vals
+        print("[selftest] ini ok")
+        sd = td / "savedata0"; sd.mkdir()
+        (sd / "data0000_0.bin").write_bytes(b"abc" * 100)
+        (sd / ".slot0").write_text("Ch.1 Teste  Play Time00:01:02", encoding="utf-8")
+        z = zip_saves(sd, td / "b.zip")
+        assert len(_read_save_zip(z)) == 2
+        rows = save_summaries(sd)
+        assert rows and "Ch.1" in rows[0][1], rows
+        (sd / "data0000_0.bin").write_bytes(b"changed")
+        restore_saves(sd, z)
+        assert (sd / "data0000_0.bin").read_bytes() == b"abc" * 100
+        imp = td / "import"; imp.mkdir()
+        (imp / "data0000_0.bin").write_bytes(b"imported")
+        (imp / ".slot0").write_bytes(b"slot")
+        import_save_folder(sd, imp)
+        assert (sd / "data0000_0.bin").read_bytes() == b"imported"
+        ex = export_saves(sd, td / "export")
+        assert (ex / "data0000_0.bin").read_bytes() == b"imported"
+        print("[selftest] saves ok")
+        if os.name == "nt":
+            p = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(8)"], creationflags=NO_WINDOW)
+            try:
+                time.sleep(0.8)
+                visible, hung = window_state(p.pid)
+                print(f"[selftest] janela do processo sem janela: visible={visible} hung={hung}")
+                assert visible is False
+            finally:
+                p.terminate(); p.wait(timeout=5)
+        paths = resolve_paths(); cfg = load_config(); st = load_state(paths, cfg)
+        print("[selftest] nativ:", paths["nativ"])
+        print("[selftest] library:", paths["lib"])
+        print("[selftest] instalado:", is_installed(paths))
+        if paths.get("nativ"):
+            entry = resolve_entry(paths, cfg)
+            env = game_env(paths, st, entry)
+            print(f"[selftest] entry={entry} skip={env.get('RECOMP_SKIP_MOVIES')} modules={len(env.get('RECOMP_MODULES','').split(','))}")
+        print("[selftest] OK")
+    finally:
+        shutil.rmtree(td, ignore_errors=True)
+
+
+def main():
+    args = sys.argv[1:]
+    if "--selftest" in args:
+        selftest()
+        return
+    paths = resolve_paths()
+    cfg = load_config()
+    if "--print-paths" in args:
+        print(json.dumps({k: (str(v) if v is not None else None) for k, v in paths.items()}, ensure_ascii=False, indent=2))
+        return
+    if "--launch" in args:
+        if not is_installed(paths):
+            print(json.dumps({"error": "instalacao_ausente"}), file=sys.stderr)
+            sys.exit(2)
+        state = load_state(paths, cfg)
+        proc, logf, cmd = launch_game(paths, state, cfg)
+        logf.close()
+        print(json.dumps({"pid": proc.pid, "cmd": cmd, "skip_movies": state.get("skip_movies"),
+                          "render_scale": state.get("render_scale")}, ensure_ascii=False))
+        return
+    enable_dpi()
+    app = Launcher()
+    app.mainloop()
+
+
+if __name__ == "__main__":
+    main()
