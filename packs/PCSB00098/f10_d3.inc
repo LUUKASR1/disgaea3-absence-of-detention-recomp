@@ -38,6 +38,22 @@ static void d3_game_rows(void) {
 	ui::row(t("Texturas HD", "HD textures", "Texturas HD"),
 		t("Usa os PNGs ampliados da pasta texturas/hd; liga e desliga na hora.", "Uses the upscaled PNGs in texturas/hd; toggles live.", "Usa los PNG ampliados de texturas/hd; se activa y desactiva al instante."));
 	{ bool on = settings_int("hd_textures", 1) != 0; if (ui::toggle("d3hd", &on)) { settings_set_int("hd_textures", on ? 1 : 0); settings_save(); } }
+	ui::row(t("Pixels perfeitos (originais)", "Pixel-perfect (originals)", "Pixeles perfectos (originales)"),
+		t("Texturas originais sem suavizacao (nearest, sem bilinear, mip suave nem anisotropico); desliga as HD enquanto estiver ligado. Aplica na proxima cena.", "Original textures with no smoothing (nearest, no bilinear, smooth mips or anisotropy); turns HD off while on. Applies on the next scene.", "Texturas originales sin suavizado (nearest, sin bilinear, mip suave ni anisotropico); apaga las HD mientras esta activo. Se aplica en la proxima escena."));
+	{ bool on = settings_int("tex_nearest", 0) != 0; if (ui::toggle("d3nearest", &on)) { settings_set_int("tex_nearest", on ? 1 : 0); settings_save(); } }
+	ui::row(t("Filtro de imagem", "Picture filter", "Filtro de imagen"),
+		t("Filtro aplicado ao quadro final; nao afeta o menu F10.", "Filter applied to the final frame; does not affect the F10 menu.", "Filtro aplicado al cuadro final; no afecta al menu F10."));
+	{
+		static const char *const fpt[] = {"Desligado##d3f", "CRT##d3f", "Scanlines##d3f", "Grade LCD##d3f", "Vivido##d3f", "Quente##d3f", "Frio##d3f", "Sepia##d3f", "Preto e branco##d3f", "Vinheta##d3f"};
+		static const char *const fen[] = {"Off##d3f", "CRT##d3f", "Scanlines##d3f", "LCD grid##d3f", "Vivid##d3f", "Warm##d3f", "Cool##d3f", "Sepia##d3f", "Black & white##d3f", "Vignette##d3f"};
+		static const char *const fes[] = {"Apagado##d3f", "CRT##d3f", "Scanlines##d3f", "Cuadricula LCD##d3f", "Vivo##d3f", "Calido##d3f", "Frio##d3f", "Sepia##d3f", "Blanco y negro##d3f", "Vineta##d3f"};
+		const char *const *fn = is_es ? fes : is_en ? fen : fpt;
+		int v = settings_int("d3_filter", 0); if (v < 0) v = 0; if (v > 9) v = 9;
+		if (ui::choice("##d3filter", fn, 10, &v)) { settings_set_int("d3_filter", v); settings_save(); }
+	}
+	ui::row(t("Intensidade do filtro", "Filter strength", "Intensidad del filtro"),
+		t("Quanto o filtro aparece, de 0% a 100%.", "How strongly the filter shows, from 0% to 100%.", "Cuanto se nota el filtro, de 0% a 100%."));
+	{ float pct = (float)settings_float("filter_strength", 0.6) * 100.0f; ImGui::SetNextItemWidth(-FLT_MIN); const bool off = settings_int("d3_filter", 0) == 0; ImGui::BeginDisabled(off); const bool ch = ImGui::SliderFloat("##d3fstr", &pct, 0.0f, 100.0f, "%.0f%%"); ImGui::EndDisabled(); if (ch) { settings_set_float("filter_strength", pct / 100.0); settings_save(); } }
 	ui::row(t("FSR 3.1 (experimental)", "FSR 3.1 (experimental)", "FSR 3.1 (experimental)"),
 		t("Anti-aliasing temporal do Nativ. Tambem pode ser alternado com F4.", "Nativ's temporal anti-aliasing. Also toggled with F4.", "Anti-aliasing temporal de Nativ. Tambien se alterna con F4."));
 	{ bool on = settings_int("fsr", 0) != 0; if (ui::toggle("d3fsr", &on)) { settings_set_int("fsr", on ? 1 : 0); if (on) settings_set_int("post_aa", 0); settings_save(); } }

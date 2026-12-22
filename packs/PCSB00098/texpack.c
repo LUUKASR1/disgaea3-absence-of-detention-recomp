@@ -126,7 +126,7 @@ static void *worker(void *arg) {
 	return 0;
 }
 
-static int api_enabled(void) { static int e = -2; if (e == -2) { const char *v = getenv("RECOMP_HD_TEXTURES"); e = v ? atoi(v) != 0 : -1; } return nitems && (e >= 0 ? e : settings_int("hd_textures", 1)); }
+static int api_enabled(void) { static int e = -2; if (e == -2) { const char *v = getenv("RECOMP_HD_TEXTURES"); e = v ? atoi(v) != 0 : -1; } if (settings_int("tex_nearest", 0)) return 0;   /* pixels perfeitos: texturas originais, sem HD */ return nitems && (e >= 0 ? e : settings_int("hd_textures", 1)); }
 static int api_want(uint64_t key) {
 	Item *it = find(key); if (!it) return 0;
 	pthread_mutex_lock(&m);

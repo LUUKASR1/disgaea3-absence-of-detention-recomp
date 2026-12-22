@@ -3,14 +3,14 @@
 Port sobre o [Project Nativ](https://github.com/TheLostPantheon/nativ) v0.1.6 para o dump europeu **PCSB00098 1.01**.
 Repositório **privado por enquanto**.
 
-A documentação completa (instalação, launcher, F10, 60 fps, widescreen, 21:9, FSR 3.1, texturas HD com Real-ESRGAN, resolução interna 6×, saves, watchdog, cheats em memória, estado validado e licenças) está em [LEIA-ME.md](LEIA-ME.md).
+A documentação completa (instalação, launcher, F10, 60 fps, widescreen, 21:9, FSR 3.1, texturas HD com Real-ESRGAN, filtros de imagem, pixels perfeitos, resolução interna 6×, saves, watchdog, cheats em memória, estado validado e licenças) está em [LEIA-ME.md](LEIA-ME.md).
 
 ## O que tem aqui
 
 - `preparar.py` / `Preparar Disgaea 3.bat`: aplica os patches do port no Project Nativ e instala o pack do jogo.
-- `packs/PCSB00098/`: pack do jogo (`pack.toml`, `hooks.c` com widescreen, vídeos e cheats, `texpack.c/.h` das texturas HD e `f10_d3.inc` com a seção do port em PT/EN/ES).
+- `packs/PCSB00098/`: pack do jogo (`pack.toml`, `hooks.c` com widescreen, vídeos e cheats, `texpack.c/.h` das texturas HD, `d3_fx.c` + `shaders/` dos filtros de imagem pós-render (MSL e SPIR-V) e `f10_d3.inc` com a seção do port em PT/EN/ES: texturas HD, pixels perfeitos, filtros e intensidade, cheats).
 - `iniciar.py` / `Iniciar Disgaea 3.bat`: launcher e watchdog.
-- `ampliar_texturas.py` / `Ampliar Texturas HD.bat`: amplia as texturas originais salvas pelo jogo (Real-ESRGAN ou Lanczos).
+- `ampliar_texturas.py` / `Ampliar Texturas HD.bat`: amplia as texturas originais salvas pelo jogo (Real-ESRGAN `x4plus`/`x4plus-anime` escolhido pelo ruído, 8×/4×/2×, duas passadas + unsharp, ou Lanczos).
 - `ferramentas/realesrgan/`: Real-ESRGAN ncnn Vulkan 0.2.5.0 e modelos `x4plus`/`x4plus-anime` (BSD-3-Clause, veja `LICENCA.txt`).
 - `LEIA-ME.md`: manual e estado validado.
 
