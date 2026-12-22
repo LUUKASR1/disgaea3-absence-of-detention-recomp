@@ -10,7 +10,7 @@ A documentação completa (instalação, launcher em PT-BR/EN/ES/JA, F10 em 4 id
 - `preparar.py` / `Preparar Disgaea 3.bat`: aplica os patches do port no Project Nativ e instala o pack do jogo.
 - `packs/PCSB00098/`: pack do jogo (`pack.toml`, `hooks.c` com widescreen, vídeos e cheats, `texpack.c/.h` das texturas HD, `d3_fx.c` + `shaders/` dos filtros de imagem pós-render (MSL e SPIR-V) e `f10_d3.inc` com a seção do port em **PT-BR/EN/ES/JA**: idioma, 30/60 fps, monitor e FPS, resolução nativa, widescreen/HUD, texturas HD, pixels perfeitos, filtros e cheats).
 - `iniciar.py` / `Iniciar Disgaea 3.bat`: launcher e watchdog.
-- `ampliar_texturas.py` / `Ampliar Texturas HD.bat`: amplia as texturas originais salvas pelo jogo (Real-ESRGAN `x4plus`/`x4plus-anime` escolhido pelo ruído, 8×/4×/2×, duas passadas + unsharp; a fonte/atlas de glifos `84a15e50` usa Lanczos 8× + contraste no alfa para as letras ficarem legíveis; o logo `6f86b5f3` é preservado como remaster manual a partir da arte oficial, com copyright refeito em HD).
+- `ampliar_texturas.py` / `Ampliar Texturas HD.bat`: amplia as texturas originais salvas pelo jogo (Real-ESRGAN `x4plus`/`x4plus-anime` escolhido pelo ruído, 8×/4×/2×, duas passadas + unsharp; a fonte/atlas de glifos `84a15e50` usa Lanczos 8× + contraste no alfa para as letras ficarem legíveis; o logo `6f86b5f3` é preservado como remaster manual a partir da arte oficial, com o subtítulo Absence of Detention refeito no mesmo estilo e copyright refeito em HD).
 - `ferramentas/realesrgan/`: Real-ESRGAN ncnn Vulkan 0.2.5.0 e modelos `x4plus`/`x4plus-anime` (BSD-3-Clause, veja `LICENCA.txt`).
 - `LEIA-ME.md`: manual e estado validado.
 
