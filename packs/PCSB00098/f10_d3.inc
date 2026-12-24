@@ -98,7 +98,7 @@ static bool d3_toggle(const char *id, bool *on, const char *off, const char *on_
 static void d3_game_rows(void) {
 	const char *flag = std::getenv("RECOMP_D3_PAGE");
 	if (!flag || std::strcmp(flag, "1")) return;
-	char lang[16]; settings_str("ui_lang", "pt-BR", lang, sizeof lang);
+	char lang[16]; settings_str("ui_lang", "en", lang, sizeof lang);
 	const int is_es = !std::strncmp(lang, "es", 2), is_en = !std::strncmp(lang, "en", 2), is_ja = !std::strncmp(lang, "ja", 2);
 	auto t = [is_es, is_en, is_ja](const char *pt, const char *en, const char *es) { return is_ja ? d3_ja(en) : is_es ? es : is_en ? en : pt; };
 	const char *const off_lbl = t("Desligado", "Off", "Apagado"), *const on_lbl = t("Ligado", "On", "Activado");

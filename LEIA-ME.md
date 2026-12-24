@@ -18,7 +18,7 @@ Quando a fonte é ISO, ZIP ou VPK, o `preparar.py` extrai só o necessário (`Da
 
 O `Disgaea3Launcher.exe` na raiz do port é o `iniciar.py` compilado com PyInstaller em um único arquivo, com ícone do Mao e metadados de versão (10,3 MB). Basta clicar nele: ele descobre o port pela própria pasta e usa os assets embutidos quando necessário. Para **Preparar / Recompilar** e **Ampliar Texturas**, o launcher chama um Python externo — o do Project Nativ ao lado, o do PATH ou o `py` do Windows. `build_launcher.py` recompila o `.exe` (`python -m pip install pyinstaller` e `python build_launcher.py`); o `.bat` prefere o `.exe` e só cai para `pythonw` se ele não existir.
 
-Interface em **PT-BR, inglês, espanhol e japonês** (o idioma escolhido também vale para a seção do port no F10; em japonês o launcher usa Yu Gothic UI/MS Gothic/Meiryo).
+Interface em **inglês (padrão), PT-BR, espanhol e japonês** (o idioma escolhido também vale para a seção do port no F10; em japonês o launcher usa Yu Gothic UI/MS Gothic/Meiryo). No topo da janela há seletores diretos para alternar separadamente o idioma do **Launcher** e o **Texto do jogo** (também disponíveis na aba **Jogo e idiomas**).
 
 - **Jogar**: inicia o `game_host.exe` direto, sem janela de console. Fechar o launcher não fecha o jogo.
 - **Preparar / Recompilar**: executa o `preparar.py` — usa o dump em pastas ou uma ISO/ZIP/VPK ao lado do port. Para escolher um arquivo específico, arraste-o sobre `Preparar Disgaea 3.bat` (ou use `--dump`).
@@ -80,10 +80,10 @@ O restante do F10 é o menu base do Nativ (em inglês).
 
 ## Idiomas (PT-BR / EN / ES / JA)
 
-- A interface do launcher e da seção do port no F10 está em **PT-BR, EN, ES e JA** (100 chaves no launcher, com fallback EN).
+- A interface do launcher e da seção do port no F10 está em **EN (padrão), PT-BR, ES e JA** (103 chaves no launcher, com fallback EN).
 - O dump europeu (PCSB00098 1.01) só traz texto de jogo em inglês (`LANGUAGES = "english_us"`); o dump original não é alterado.
 - **Tradução PT-BR do texto do jogo**: gerada a partir do port de PS3 (`disgaea3-absence-of-justice-recomp`). `traduzir.py` compila os mapas (`traducao/mapas.json`), aplica nos arquivos `talk.dat`/`script.dat` e nas tabelas/fonte e grava `START_pt.dat` (~53,7 MB) em `<biblioteca>\traducao\START_pt.dat`, fora do dump. `preparar.py` gera/atualiza e instala automaticamente quando os fontes do port PS3 estão presentes.
-- Escolha em **launcher > Jogo e idiomas > Texto do jogo** ou **F10 > Game > Texto do jogo**: English (USA) ou Português (Brasil). Aplicado na próxima inicialização; o launcher usa `RECOMP_D3_START` e, sem essa variável, o runtime do Nativ também resolve `Data/START.dat` para o override quando `game_text` está em `pt-BR`. Se o arquivo PT-BR faltar, cai para inglês.
+- Escolha no topo do launcher, em **launcher > Jogo e idiomas > Texto do jogo** ou **F10 > Game > Texto do jogo**: **English (USA)** (padrão) ou **Português (Brasil)**. Aplicado na próxima inicialização; o launcher grava em `settings.ini` e usa `RECOMP_D3_START`, e sem essa variável o runtime do Nativ também resolve `Data/START.dat` para o override quando `game_text` está em `pt-BR`. Se o arquivo PT-BR faltar, cai para inglês.
 - A fonte/atlas PT-BR fica em `traducao/fontes/`; os mapas de tradução ficam em `traducao/mapas.json`.
 
 ### Acentos do texto em português

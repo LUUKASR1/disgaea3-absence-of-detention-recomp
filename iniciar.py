@@ -177,16 +177,32 @@ def resolve_paths(nativ=None):
     }
 
 
+def default_ui_lang():
+    return "en"
+
+
+def norm_ui_lang(value):
+    t = str(value or "").strip().lower().replace("_", "-")
+    if t in ("pt-br", "ptbr", "pt", "portugues", "português"):
+        return "pt-BR"
+    if t.startswith("en"):
+        return "en"
+    if t.startswith("es"):
+        return "es"
+    if t.startswith("ja") or t.startswith("jp"):
+        return "ja"
+    return None
+
+
 def load_config():
-    cfg = {"ui_lang": "pt-BR", "watchdog_enabled": True, "watchdog_minutes": 20, "native_res": False}
+    cfg = {"ui_lang": default_ui_lang(), "watchdog_enabled": True, "watchdog_minutes": 20, "native_res": False}
     try:
         data = json.loads(CONFIG_PATH.read_text(encoding="utf-8"))
         if isinstance(data, dict):
             cfg.update(data)
     except (OSError, ValueError):
         pass
-    if cfg.get("ui_lang") not in ("pt-BR", "en", "es", "ja"):
-        cfg["ui_lang"] = "pt-BR"
+    cfg["ui_lang"] = norm_ui_lang(cfg.get("ui_lang")) or default_ui_lang()
     return cfg
 
 
@@ -235,6 +251,13 @@ def norm_game_text(value):
     return "pt-BR" if t in ("pt-br", "ptbr", "pt", "portugues", "português") else "en"
 
 
+def _mtime(path):
+    try:
+        return Path(path).stat().st_mtime
+    except OSError:
+        return -1.0
+
+
 def load_state(paths, cfg):
     sh, gm = read_ini(paths["shared"]), read_ini(paths["settings"])
     def b(d, k, default):
@@ -244,8 +267,16 @@ def load_state(paths, cfg):
         frv = int(str(sh.get("frame_rate", "60")).strip())
     except ValueError:
         frv = 60
+    ini_newer = _mtime(paths["settings"]) > _mtime(CONFIG_PATH)
+    ini_ui = norm_ui_lang(gm.get("ui_lang") or sh.get("ui_lang"))
+    cfg_ui = norm_ui_lang(cfg.get("ui_lang"))
+    ui_lang = (ini_ui if (ini_newer or not CONFIG_PATH.is_file()) and ini_ui else None) or cfg_ui or ini_ui or default_ui_lang()
+    if CONFIG_PATH.is_file() and not ini_newer and cfg.get("game_text"):
+        game_text = norm_game_text(cfg.get("game_text"))
+    else:
+        game_text = norm_game_text(gm.get("game_text", sh.get("game_text", cfg.get("game_text", "en"))))
     return {
-        "ui_lang": cfg.get("ui_lang", "pt-BR"),
+        "ui_lang": ui_lang,
         "native_res": bool(cfg.get("native_res", False)),
         "render_scale": int(sh.get("render_scale", scale)) if str(sh.get("render_scale", scale)).isdigit() else scale,
         "aspect_ratio": sh.get("aspect_ratio", "native"),
@@ -262,7 +293,7 @@ def load_state(paths, cfg):
         "sharpen": max(0.0, min(1.0, float(sh.get("sharpen", "0.35") or 0.35))),
         "frame_rate": 60 if frv >= 60 else 30,
         "skip_movies": b(gm, "skip_movies", True),
-        "game_text": norm_game_text(gm.get("game_text", sh.get("game_text", cfg.get("game_text", "en")))),
+        "game_text": game_text,
         "watchdog_enabled": bool(cfg.get("watchdog_enabled", True)),
         "watchdog_minutes": int(cfg.get("watchdog_minutes", 20)) if str(cfg.get("watchdog_minutes", 20)).isdigit() else 20,
     }
@@ -634,7 +665,9 @@ T = {
 
 
 T.update({
-    "lang_label": ("Idioma / Language", "Idioma / Language", "Idioma / Language"),
+    "lang_label": ("Launcher", "Launcher", "Lanzador"),
+    "lang_saved": ("Idioma do launcher alterado para {lang}.", "Launcher language changed to {lang}.", "Idioma del lanzador cambiado a {lang}."),
+    "game_text_saved": ("Texto do jogo alterado para {lang} (vale ao iniciar o jogo).", "Game text changed to {lang} (applies on next game launch).", "Texto del juego cambiado a {lang} (se aplica al iniciar el juego)."),
     "g_framerate": ("Taxa de quadros", "Frame rate", "Tasa de fotogramas"),
     "g_refresh_info": ("Monitor: {hz} Hz detectado — a apresentação acompanha essa taxa automaticamente.",
                        "Monitor: {hz} Hz detected — presentation follows this rate automatically.",
@@ -749,7 +782,9 @@ T_JA = {
     "task_prepare_done": "準備が完了しました。",
     "task_textures_done": "テクスチャを拡大しました。",
     "task_failed": "タスクが失敗しました (コード {code})。{log} を確認してください。",
-    "lang_label": "言語 / Language",
+    "lang_label": "ランチャー",
+    "lang_saved": "ランチャーの言語を {lang} に変更しました。",
+    "game_text_saved": "ゲーム内テキストを {lang} に変更しました (次回起動時に反映)。",
     "g_framerate": "フレームレート",
     "g_refresh_info": "モニター: {hz} Hz を検出 — 表示はこのリフレッシュレートに自動追従します。",
     "game_f10_hint": "F10 > Game でネイティブ／内部解像度 (1×〜6×)、30/60 fps、モニターのリフレッシュレート、ワイドスクリーン、HUD、テクスチャモード (HD / ピクセルパーフェクト / オリジナル)、FSR、フィルター、テクスチャ保存、オープニング スキップ、言語、チートを変更できます。F10 のその他の部分は Nativ 標準の英語メニューです。",
@@ -768,7 +803,7 @@ class Launcher(tk.Tk):
     FG, MUTED, ACCENT, ACCENT2, GOLD, CYAN, DANGER = (
         "#f1f5f9", "#a39bc4", "#e11d48", "#fb7185", "#f5b041", "#38bdf8", "#f43f5e"
     )
-    LANG_LABELS = {"pt-BR": "Português (Brasil)", "en": "English", "es": "Español", "ja": "日本語"}
+    LANG_LABELS = {"en": "English", "pt-BR": "Português (Brasil)", "es": "Español", "ja": "日本語"}
     GAME_TEXT_LABELS = {"en": "English (USA)", "pt-BR": "Português (Brasil)"}
     FONT = "Segoe UI"
 
@@ -967,21 +1002,70 @@ class Launcher(tk.Tk):
             s["watchdog_minutes"] = 20
         return s
 
-    def _lang_changed(self, _event=None):
-        self._collect_state()
-        lang = next((k for k, v in self.LANG_LABELS.items() if v == self.v_lang.get()), "pt-BR")
-        if lang == self.state.get("ui_lang"):
-            return
-        self.state["ui_lang"] = lang
-        self.cfg["ui_lang"] = lang
+    def _persist_lang(self, ui_lang=None, game_text=None):
+        if ui_lang is not None:
+            self.cfg["ui_lang"] = ui_lang
+        if game_text is not None:
+            self.cfg["game_text"] = game_text
         save_config(self.cfg)
-        try:
-            write_ini(self.paths["settings"], {"ui_lang": lang})
-        except OSError:
-            pass
+        if self.paths.get("nativ"):
+            try:
+                if ui_lang is not None:
+                    write_ini(self.paths["settings"], {"ui_lang": ui_lang})
+                    write_ini(self.paths["shared"], {"ui_lang": ui_lang})
+                if game_text is not None:
+                    write_ini(self.paths["settings"], {"game_text": game_text})
+            except OSError:
+                pass
+
+    def _lang_changed(self, _event=None):
+        prev = self.state.get("ui_lang")
+        self._collect_state()
+        lang = self.state.get("ui_lang")
+        if not lang or lang == prev:
+            return
+        self._persist_lang(ui_lang=lang)
         self._pick_font()
         self._style()
+        self._vars()
         self._build()
+        self.msg_var.set(self.t("lang_saved").format(lang=self.LANG_LABELS.get(lang, lang)))
+
+    def _game_text_changed(self, _event=None):
+        prev = self.state.get("game_text")
+        self._collect_state()
+        gt = norm_game_text(self.state.get("game_text"))
+        if gt == prev:
+            return
+        self.state["game_text"] = gt
+        self._persist_lang(game_text=gt)
+        if hasattr(self, "msg_var"):
+            self.msg_var.set(self.t("game_text_saved").format(lang=self.GAME_TEXT_LABELS.get(gt, gt)))
+
+    def _sync_from_ini(self):
+        if not self.paths.get("settings"):
+            return
+        gm = read_ini(self.paths["settings"])
+        ui = norm_ui_lang(gm.get("ui_lang"))
+        gt = norm_game_text(gm["game_text"]) if "game_text" in gm else None
+        changed_ui = bool(ui and ui != self.state.get("ui_lang"))
+        changed_gt = bool(gt and gt != self.state.get("game_text"))
+        if not changed_ui and not changed_gt:
+            return
+        if changed_ui:
+            self.state["ui_lang"] = ui
+            self.cfg["ui_lang"] = ui
+        if changed_gt:
+            self.state["game_text"] = gt
+            self.cfg["game_text"] = gt
+            if hasattr(self, "v_game_text"):
+                self.v_game_text.set(self.GAME_TEXT_LABELS.get(gt, self.GAME_TEXT_LABELS["en"]))
+        save_config(self.cfg)
+        if changed_ui:
+            self._pick_font()
+            self._style()
+            self._vars()
+            self._build()
 
     def _redraw_hero(self, _event=None):
         c = self.hero
@@ -1037,13 +1121,17 @@ class Launcher(tk.Tk):
         self.hero.pack(fill="x")
         self.hero.bind("<Configure>", self._redraw_hero)
 
-        # Caixa de idioma flutuando no canto superior esquerdo/direito sobre fundo escuro garantido
+        # Caixa de idioma flutuando no canto superior direito (Launcher + Texto do jogo)
         cf = tk.Frame(hero_wrap, bg="#141026", highlightbackground=self.BORDER, highlightthickness=1, padx=8, pady=5)
         cf.place(relx=1.0, x=-14, y=12, anchor="ne")
-        tk.Label(cf, text=self.t("lang_label"), bg="#141026", fg=self.GOLD, font=(self.FONT, 8, "bold")).pack(anchor="e")
-        cb = ttk.Combobox(cf, textvariable=self.v_lang, values=list(self.LANG_LABELS.values()), state="readonly", width=18)
-        cb.pack(pady=(2, 0))
+        tk.Label(cf, text=self.t("lang_label"), bg="#141026", fg=self.GOLD, font=(self.FONT, 8, "bold")).grid(row=0, column=0, sticky="w", padx=(0, 8))
+        cb = ttk.Combobox(cf, textvariable=self.v_lang, values=list(self.LANG_LABELS.values()), state="readonly", width=17)
+        cb.grid(row=1, column=0, pady=(2, 0), padx=(0, 8))
         cb.bind("<<ComboboxSelected>>", self._lang_changed)
+        tk.Label(cf, text=self.t("game_text_label"), bg="#141026", fg=self.GOLD, font=(self.FONT, 8, "bold")).grid(row=0, column=1, sticky="w")
+        gcb_top = ttk.Combobox(cf, textvariable=self.v_game_text, values=list(self.GAME_TEXT_LABELS.values()), state="readonly", width=17)
+        gcb_top.grid(row=1, column=1, pady=(2, 0))
+        gcb_top.bind("<<ComboboxSelected>>", self._game_text_changed)
 
         bar = tk.Frame(self, bg="#141026", padx=20, pady=12, highlightbackground=self.BORDER, highlightthickness=1)
         bar.pack(fill="x", padx=18, pady=(10, 4))
@@ -1206,6 +1294,7 @@ class Launcher(tk.Tk):
         tk.Label(c2, text=self.t("game_text_label"), bg=self.PANEL, fg=self.FG, justify="left", wraplength=410).pack(anchor="w", pady=(6, 0))
         gcb = ttk.Combobox(c2, textvariable=self.v_game_text, values=list(self.GAME_TEXT_LABELS.values()), state="readonly", width=24)
         gcb.pack(anchor="w", pady=(5, 8))
+        gcb.bind("<<ComboboxSelected>>", self._game_text_changed)
         self._hint(c2, self.t("game_text")).pack(anchor="w")
 
         c3 = self._card(right, self.t("game_f10_card")); c3.pack(fill="x", pady=(0, 10))
@@ -1519,6 +1608,7 @@ class Launcher(tk.Tk):
                 self.no_window_since = self.hung_since = None
                 log(f"game exited rc={rc}")
                 self.msg_var.set(self.t("game_exited").format(code=rc))
+                self._sync_from_ini()
                 self._update_status()
             if self._game_running():
                 self._collect_state()
