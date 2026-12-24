@@ -65,7 +65,7 @@ CORRECOES = [
      '\tuint8_t sx, sy; uint8_t hd, hdmode; uint64_t hdkey; int hdbytes; } TexEntry;'),
     ('runtime/gfx/gfx_gpu.c',
      'static void upload_texture(TexEntry *e, const GfxTexture *t) {\n',
-     '/* ---- texturas HD / Pixel Perfeito (texpack.h): a API que o pack do jogo registra; hd: 0 nao ha, 1 pedida, 2 no lugar da original */\ntypedef struct { int (*enabled)(void); int (*want)(uint64_t); uint8_t *(*take)(uint64_t, int *, int *, int *, int *); int (*dumping)(uint64_t, uint32_t); void (*dump)(uint64_t, uint32_t, int, int, int, int, uint8_t *); } TexpackApi;\nconst TexpackApi *texpack_api;\nstatic void texpack_uploading(TexEntry *e, const GfxTexture *t) {   /* antes de cada envio: o conteudo mudou */\n\tif (e->hd == 2 && e->tex) { batch_retire(e->tex, "texture released"); SDL_ReleaseGPUTexture(gpu(), e->tex); e->tex = 0; e->bc = 0; tex_release_samplers(e); }\n\te->hd = 0; e->hdmode = 0; e->hdkey = 0; e->hdbytes = 0;\n\tconst uint32_t b = t->format >> 24;\n\tif (!texpack_api || ((t->u_mode >> 4) & 3) == 3 || tex_wide(t->format) || (b >= 0x90 && b <= 0x92) || t->width < 8 || t->height < 8) return;   /* (cubos, dados e video nao) */\n\te->hdkey = hash_bytes((uint64_t[4]){ hash_bytes(G(t->data), e->span), e->phash, t->format, (uint64_t)t->width << 32 | t->height }, 32);\n\tif (texpack_api->dumping(e->hdkey, t->data)) {\n\t\tuint8_t *px = malloc(4u * t->width * t->height);\n\t\tif (px) { GfxTexture l0; gfx_texture_level(t, 0, &l0); gfx_decode_texture_rgba8(&l0, px); texpack_api->dump(e->hdkey, t->format, t->width, t->height, t->u_mode, t->v_mode, px); }\n\t}\n\tconst int mode = texpack_api->enabled();\n\te->hdmode = (uint8_t)mode;\n\tif (mode && texpack_api->want(e->hdkey)) e->hd = 1;\n}\nstatic void upload_texture(TexEntry *e, const GfxTexture *t) {\n\ttexpack_uploading(e, t);\n'),
+     '/* ---- texturas HD / Pixel Perfeito (texpack.h): a API que o pack do jogo registra; hd: 0 nao ha, 1 pedida, 2 no lugar da original */\ntypedef struct { int (*enabled)(void); int (*want)(uint64_t); uint8_t *(*take)(uint64_t, int *, int *, int *, int *); int (*dumping)(uint64_t, uint32_t); void (*dump)(uint64_t, uint32_t, int, int, int, int, uint8_t *); int (*want_match)(uint64_t, uint32_t, int, int); void (*match)(uint64_t, int, int, uint8_t *); } TexpackApi;\nconst TexpackApi *texpack_api;\nstatic void texpack_uploading(TexEntry *e, const GfxTexture *t) {   /* antes de cada envio: o conteudo mudou */\n\tif (e->hd == 2 && e->tex) { batch_retire(e->tex, "texture released"); SDL_ReleaseGPUTexture(gpu(), e->tex); e->tex = 0; e->bc = 0; tex_release_samplers(e); }\n\te->hd = 0; e->hdmode = 0; e->hdkey = 0; e->hdbytes = 0;\n\tconst uint32_t b = t->format >> 24;\n\tif (!texpack_api || ((t->u_mode >> 4) & 3) == 3 || tex_wide(t->format) || (b >= 0x90 && b <= 0x92) || t->width < 8 || t->height < 8) return;   /* (cubos, dados e video nao) */\n\te->hdkey = hash_bytes((uint64_t[4]){ hash_bytes(G(t->data), e->span), e->phash, t->format, (uint64_t)t->width << 32 | t->height }, 32);\n\tconst int want_dump = texpack_api->dumping(e->hdkey, t->data);\n\tconst int mode = texpack_api->enabled();\n\te->hdmode = (uint8_t)mode;\n\tif (mode && texpack_api->want(e->hdkey)) e->hd = 1;\n\tconst int want_v3k = mode == 1 && !e->hd && texpack_api->want_match && texpack_api->want_match(e->hdkey, t->data, t->width, t->height);\n\tif (want_dump || want_v3k) {\n\t\tuint8_t *px = malloc(4u * t->width * t->height);\n\t\tif (px) {\n\t\t\tGfxTexture l0; gfx_texture_level(t, 0, &l0); gfx_decode_texture_rgba8(&l0, px);\n\t\t\tif (want_dump && want_v3k) {\n\t\t\t\tuint8_t *px2 = malloc(4u * t->width * t->height);\n\t\t\t\tif (px2) { memcpy(px2, px, 4u * t->width * t->height); texpack_api->match(e->hdkey, t->width, t->height, px2); e->hd = 1; }\n\t\t\t\ttexpack_api->dump(e->hdkey, t->format, t->width, t->height, t->u_mode, t->v_mode, px);\n\t\t\t} else if (want_dump) {\n\t\t\t\ttexpack_api->dump(e->hdkey, t->format, t->width, t->height, t->u_mode, t->v_mode, px);\n\t\t\t} else {\n\t\t\t\ttexpack_api->match(e->hdkey, t->width, t->height, px);\n\t\t\t\te->hd = 1;\n\t\t\t}\n\t\t}\n\t}\n}\nstatic void upload_texture(TexEntry *e, const GfxTexture *t) {\n\ttexpack_uploading(e, t);\n'),
     ('runtime/gfx/gfx_gpu.c',
      '\tconst uint64_t b = e->tex ? (e->bc ? px : px * (tex_wide(e->format) ? 16 : 4)) * 4 / 3 : 0;\n',
      '\tconst uint64_t b = e->hd == 2 ? (uint64_t)(uint32_t)e->hdbytes : e->tex ? (e->bc ? px : px * (tex_wide(e->format) ? 16 : 4)) * 4 / 3 : 0;\n'),
@@ -74,7 +74,7 @@ CORRECOES = [
      'static TexEntry *get_texture_original(const GfxTexture *t) {\n'),
     ('runtime/gfx/gfx_gpu.c',
      '/* ---------------------------------------------------------------- render targets */\n',
-     'static TexEntry *get_texture(const GfxTexture *t) {\n\tTexEntry *e = get_texture_original(t);\n\tif (!e || !texpack_api || !e->hdkey) return e;\n\tconst int mode = texpack_api->enabled();\n\tif (e->hd == 2 && e->hdmode != mode) { upload_texture(e, t); tex_account(e); return e; }   /* mudou modo no F10: volta a original ou recarrega */\n\tif (e->hd == 1 && e->hdmode != mode) e->hd = 0;\n\tif (e->hd == 0 && mode && e->hdmode != mode) {   /* ligado ou trocado no F10 com a textura ja na placa */\n\t\te->hdmode = (uint8_t)mode;\n\t\tif (texpack_api->want(e->hdkey)) e->hd = 1;\n\t}\n\tif (e->hd != 1 || !mode) return e;\n\tint w, h, levels, gone; uint8_t *px = texpack_api->take(e->hdkey, &w, &h, &levels, &gone);\n\tif (!px) { if (gone) e->hd = 0; return e; }\n\tuint64_t total = 0; for (int l = 0, a = w, b = h; l < levels; l++, a = a > 1 ? a / 2 : 1, b = b > 1 ? b / 2 : 1) total += (uint64_t)a * b * 4;\n\tSDL_GPUTextureCreateInfo tci = { .type = SDL_GPU_TEXTURETYPE_2D, .format = SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM, .usage = SDL_GPU_TEXTUREUSAGE_SAMPLER, .width = (Uint32)w, .height = (Uint32)h, .layer_count_or_depth = 1, .num_levels = (Uint32)levels, .sample_count = SDL_GPU_SAMPLECOUNT_1 };\n\tSDL_GPUTexture *tex = SDL_CreateGPUTexture(gpu(), &tci);\n\tuint32_t base = 0; uint8_t *map = tex ? tring_begin((uint32_t)total, &base) : 0; SDL_GPUTransferBuffer *xb = 0;\n\tif (tex && !map) {\n\t\tSDL_GPUTransferBufferCreateInfo xci = { .usage = SDL_GPU_TRANSFERBUFFERUSAGE_UPLOAD, .size = (Uint32)total }; base = 0;\n\t\tif ((xb = SDL_CreateGPUTransferBuffer(gpu(), &xci)) && !(map = SDL_MapGPUTransferBuffer(gpu(), xb, false))) { SDL_ReleaseGPUTransferBuffer(gpu(), xb); xb = 0; }\n\t}\n\tif (!map) { if (tex) SDL_ReleaseGPUTexture(gpu(), tex); free(px); e->hd = 0; return e; }\n\tmemcpy(map + base, px, total); free(px);\n\tif (xb) SDL_UnmapGPUTransferBuffer(gpu(), xb);\n\tSDL_GPUCommandBuffer *cmd = SDL_AcquireGPUCommandBuffer(gpu()); SDL_GPUCopyPass *cp = SDL_BeginGPUCopyPass(cmd);\n\tuint64_t off = base;\n\tfor (int l = 0, a = w, b = h; l < levels; l++, a = a > 1 ? a / 2 : 1, b = b > 1 ? b / 2 : 1) {\n\t\tSDL_GPUTextureTransferInfo src = { .transfer_buffer = xb ? xb : tring, .offset = (Uint32)off, .pixels_per_row = (Uint32)a, .rows_per_layer = (Uint32)b };\n\t\tSDL_GPUTextureRegion dst = { .texture = tex, .mip_level = (Uint32)l, .w = (Uint32)a, .h = (Uint32)b, .d = 1 };\n\t\tSDL_UploadToGPUTexture(cp, &src, &dst, false); off += (uint64_t)a * b * 4;\n\t}\n\tSDL_EndGPUCopyPass(cp);\n\tif (xb) { SDL_SubmitGPUCommandBuffer(cmd); SDL_ReleaseGPUTransferBuffer(gpu(), xb); } else tring_end(cmd, base, base + (uint32_t)total);\n\tif (e->tex) { batch_retire(e->tex, "texture released"); SDL_ReleaseGPUTexture(gpu(), e->tex); }\n\ttex_release_samplers(e);\n\te->tex = tex; e->bc = 0; e->levels = levels; e->hd = 2; e->hdmode = (uint8_t)mode; e->hdbytes = (int)total; tex_account(e);\n\treturn e;\n}\n\n/* ---------------------------------------------------------------- render targets */\n'),
+     'static TexEntry *get_texture(const GfxTexture *t) {\n\tTexEntry *e = get_texture_original(t);\n\tif (!e || !texpack_api || !e->hdkey) return e;\n\tconst int mode = texpack_api->enabled();\n\tif (e->hd == 2 && e->hdmode != mode) { upload_texture(e, t); tex_account(e); return e; }   /* mudou modo no F10: volta a original ou recarrega */\n\tif (e->hd == 1 && e->hdmode != mode) e->hd = 0;\n\tif (e->hd == 0 && mode && e->hdmode != mode) {   /* ligado ou trocado no F10 com a textura ja na placa */\n\t\te->hdmode = (uint8_t)mode;\n\t\tif (texpack_api->want(e->hdkey)) e->hd = 1;\n\t\telse if (mode == 1 && texpack_api->want_match && texpack_api->want_match(e->hdkey, t->data, t->width, t->height)) {\n\t\t\tuint8_t *px = malloc(4u * t->width * t->height);\n\t\t\tif (px) { GfxTexture l0; gfx_texture_level(t, 0, &l0); gfx_decode_texture_rgba8(&l0, px); texpack_api->match(e->hdkey, t->width, t->height, px); e->hd = 1; }\n\t\t}\n\t}\n\tif (e->hd != 1 || !mode) return e;\n\tint w, h, levels, gone; uint8_t *px = texpack_api->take(e->hdkey, &w, &h, &levels, &gone);\n\tif (!px) { if (gone) e->hd = 0; return e; }\n\tuint64_t total = 0; for (int l = 0, a = w, b = h; l < levels; l++, a = a > 1 ? a / 2 : 1, b = b > 1 ? b / 2 : 1) total += (uint64_t)a * b * 4;\n\tSDL_GPUTextureCreateInfo tci = { .type = SDL_GPU_TEXTURETYPE_2D, .format = SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM, .usage = SDL_GPU_TEXTUREUSAGE_SAMPLER, .width = (Uint32)w, .height = (Uint32)h, .layer_count_or_depth = 1, .num_levels = (Uint32)levels, .sample_count = SDL_GPU_SAMPLECOUNT_1 };\n\tSDL_GPUTexture *tex = SDL_CreateGPUTexture(gpu(), &tci);\n\tuint32_t base = 0; uint8_t *map = tex ? tring_begin((uint32_t)total, &base) : 0; SDL_GPUTransferBuffer *xb = 0;\n\tif (tex && !map) {\n\t\tSDL_GPUTransferBufferCreateInfo xci = { .usage = SDL_GPU_TRANSFERBUFFERUSAGE_UPLOAD, .size = (Uint32)total }; base = 0;\n\t\tif ((xb = SDL_CreateGPUTransferBuffer(gpu(), &xci)) && !(map = SDL_MapGPUTransferBuffer(gpu(), xb, false))) { SDL_ReleaseGPUTransferBuffer(gpu(), xb); xb = 0; }\n\t}\n\tif (!map) { if (tex) SDL_ReleaseGPUTexture(gpu(), tex); free(px); e->hd = 0; return e; }\n\tmemcpy(map + base, px, total); free(px);\n\tif (xb) SDL_UnmapGPUTransferBuffer(gpu(), xb);\n\tSDL_GPUCommandBuffer *cmd = SDL_AcquireGPUCommandBuffer(gpu()); SDL_GPUCopyPass *cp = SDL_BeginGPUCopyPass(cmd);\n\tuint64_t off = base;\n\tfor (int l = 0, a = w, b = h; l < levels; l++, a = a > 1 ? a / 2 : 1, b = b > 1 ? b / 2 : 1) {\n\t\tSDL_GPUTextureTransferInfo src = { .transfer_buffer = xb ? xb : tring, .offset = (Uint32)off, .pixels_per_row = (Uint32)a, .rows_per_layer = (Uint32)b };\n\t\tSDL_GPUTextureRegion dst = { .texture = tex, .mip_level = (Uint32)l, .w = (Uint32)a, .h = (Uint32)b, .d = 1 };\n\t\tSDL_UploadToGPUTexture(cp, &src, &dst, false); off += (uint64_t)a * b * 4;\n\t}\n\tSDL_EndGPUCopyPass(cp);\n\tif (xb) { SDL_SubmitGPUCommandBuffer(cmd); SDL_ReleaseGPUTransferBuffer(gpu(), xb); } else tring_end(cmd, base, base + (uint32_t)total);\n\tif (e->tex) { batch_retire(e->tex, "texture released"); SDL_ReleaseGPUTexture(gpu(), e->tex); }\n\ttex_release_samplers(e);\n\te->tex = tex; e->bc = 0; e->levels = levels; e->hd = 2; e->hdmode = (uint8_t)mode; e->hdbytes = (int)total; tex_account(e);\n\treturn e;\n}\n\n/* ---------------------------------------------------------------- render targets */\n'),
     ('runtime/ui/overlay.cpp',
      '\tui::row("Texture filtering", "Keeps textures crisp when seen at an angle.");\n',
      '\tif (texpack_api) {\n\t\tui::row("HD textures", "Uses the upscaled textures in the game\'s texturas/hd folder.");\n\t\t{ bool on = settings_int("hd_textures", 1) != 0; if (ui::toggle("hdtex", &on)) { settings_set_int("hd_textures", on ? 1 : 0); settings_save(); } }\n\t\tui::row("Save original textures", "Writes each texture the game shows as a PNG, to be upscaled. Turn it off once you are done.");\n\t\t{ bool on = settings_int("texture_dump", 0) != 0; if (ui::toggle("texdump", &on)) { settings_set_int("texture_dump", on ? 1 : 0); settings_save(); } }\n\t}\n\tui::row("Texture filtering", "Keeps textures crisp when seen at an angle.");\n'),
@@ -335,8 +335,27 @@ def corrige_overlay_d3(nativ):
     diz("Correcao F10 Disgaea 3 aplicada")
 
 
+def _atualiza_texpack_gpu(nativ):
+    """Atualiza o bloco TexpackApi anterior em runtime/gfx/gfx_gpu.c para incluir o casamento nativo Vita3K."""
+    p = os.path.join(nativ, "runtime", "gfx", "gfx_gpu.c")
+    with open(p, encoding="utf-8", newline="") as f: t = f.read()
+    old_api = 'typedef struct { int (*enabled)(void); int (*want)(uint64_t); uint8_t *(*take)(uint64_t, int *, int *, int *, int *); int (*dumping)(uint64_t, uint32_t); void (*dump)(uint64_t, uint32_t, int, int, int, int, uint8_t *); } TexpackApi;'
+    new_api = 'typedef struct { int (*enabled)(void); int (*want)(uint64_t); uint8_t *(*take)(uint64_t, int *, int *, int *, int *); int (*dumping)(uint64_t, uint32_t); void (*dump)(uint64_t, uint32_t, int, int, int, int, uint8_t *); int (*want_match)(uint64_t, uint32_t, int, int); void (*match)(uint64_t, int, int, uint8_t *); } TexpackApi;'
+    old_up = '\tif (texpack_api->dumping(e->hdkey, t->data)) {\n\t\tuint8_t *px = malloc(4u * t->width * t->height);\n\t\tif (px) { GfxTexture l0; gfx_texture_level(t, 0, &l0); gfx_decode_texture_rgba8(&l0, px); texpack_api->dump(e->hdkey, t->format, t->width, t->height, t->u_mode, t->v_mode, px); }\n\t}\n\tconst int mode = texpack_api->enabled();\n\te->hdmode = (uint8_t)mode;\n\tif (mode && texpack_api->want(e->hdkey)) e->hd = 1;'
+    new_up = '\tconst int want_dump = texpack_api->dumping(e->hdkey, t->data);\n\tconst int mode = texpack_api->enabled();\n\te->hdmode = (uint8_t)mode;\n\tif (mode && texpack_api->want(e->hdkey)) e->hd = 1;\n\tconst int want_v3k = mode == 1 && !e->hd && texpack_api->want_match && texpack_api->want_match(e->hdkey, t->data, t->width, t->height);\n\tif (want_dump || want_v3k) {\n\t\tuint8_t *px = malloc(4u * t->width * t->height);\n\t\tif (px) {\n\t\t\tGfxTexture l0; gfx_texture_level(t, 0, &l0); gfx_decode_texture_rgba8(&l0, px);\n\t\t\tif (want_dump && want_v3k) {\n\t\t\t\tuint8_t *px2 = malloc(4u * t->width * t->height);\n\t\t\t\tif (px2) { memcpy(px2, px, 4u * t->width * t->height); texpack_api->match(e->hdkey, t->width, t->height, px2); e->hd = 1; }\n\t\t\t\ttexpack_api->dump(e->hdkey, t->format, t->width, t->height, t->u_mode, t->v_mode, px);\n\t\t\t} else if (want_dump) {\n\t\t\t\ttexpack_api->dump(e->hdkey, t->format, t->width, t->height, t->u_mode, t->v_mode, px);\n\t\t\t} else {\n\t\t\t\ttexpack_api->match(e->hdkey, t->width, t->height, px);\n\t\t\t\te->hd = 1;\n\t\t\t}\n\t\t}\n\t}'
+    old_get = '\t\te->hdmode = (uint8_t)mode;\n\t\tif (texpack_api->want(e->hdkey)) e->hd = 1;\n\t}'
+    new_get = '\t\te->hdmode = (uint8_t)mode;\n\t\tif (texpack_api->want(e->hdkey)) e->hd = 1;\n\t\telse if (mode == 1 && texpack_api->want_match && texpack_api->want_match(e->hdkey, t->data, t->width, t->height)) {\n\t\t\tuint8_t *px = malloc(4u * t->width * t->height);\n\t\t\tif (px) { GfxTexture l0; gfx_texture_level(t, 0, &l0); gfx_decode_texture_rgba8(&l0, px); texpack_api->match(e->hdkey, t->width, t->height, px); e->hd = 1; }\n\t\t}\n\t}'
+    nt = t
+    if old_api in nt: nt = nt.replace(old_api, new_api, 1)
+    if old_up in nt: nt = nt.replace(old_up, new_up, 1)
+    if old_get in nt: nt = nt.replace(old_get, new_get, 1)
+    if nt != t:
+        with open(p, "w", encoding="utf-8", newline="") as f: f.write(nt)
+
+
 def corrige(nativ):
     """aplica CORRECOES; rodar de novo nao muda nada"""
+    _atualiza_texpack_gpu(nativ)
     novas = 0
     for rel, velho, novo in CORRECOES:
         p = os.path.join(nativ, *rel.split("/"))
@@ -387,6 +406,26 @@ def prepara_traducao(jogo, w):
     diz("Gerando traducao PT-BR (START_pt.dat)...")
     for linha in traduzir.gerar(start, saida, os.path.join(AQUI, "traducao", "mapas.json"), lzs, ffm):
         diz("  " + linha)
+
+
+def prepara_texturas_vita3k(jogo, w):
+    """Instala automaticamente o pack de texturas do Vita3K quando presente (substituindo hd/, preservando a fonte PT-BR)."""
+    idx = os.path.join(w, "texturas", "vita3k", "index.bin")
+    if os.path.isfile(idx):
+        return
+    try:
+        import vita3k_pack
+    except Exception as e:
+        diz("Aviso Vita3K:", e)
+        return
+    origem = vita3k_pack.acha_pack_padrao()
+    if not origem:
+        return
+    diz("Instalando pack de texturas Vita3K de", origem)
+    try:
+        vita3k_pack.instalar(origem, os.path.join(w, "texturas"), vita_data=os.path.join(jogo, "Data"), substituir=True, log=diz)
+    except Exception as e:
+        diz("Aviso: falha ao instalar pack Vita3K:", e)
 
 
 def grava(path, dados):
@@ -453,6 +492,7 @@ def main():
         diz("O jogo ja esta importado: so vou atualizar")
         shutil.copytree(os.path.join(AQUI, "packs", TITLE), os.path.join(nativ, "packs", TITLE), dirs_exist_ok=True)
         prepara_traducao(jogo, w)
+        prepara_texturas_vita3k(jogo, w)
         for etapa in ("ready", "build"):
             diz("==", etapa)
             if roda(vr + [etapa, TITLE]): fim(f"a etapa {etapa} falhou (veja acima)")
@@ -475,6 +515,7 @@ def main():
 
     if roda(vr + ["import", TITLE]): fim("a importacao falhou (veja acima)")
     prepara_traducao(jogo, w)
+    prepara_texturas_vita3k(jogo, w)
     if a.so_preparar: diz("Pronto. Falta: analyze, recompile e build."); return
     fw = os.path.join(lib, "firmware")
     if not (os.path.isdir(fw) and any(os.path.isfile(os.path.join(fw, v, "os0", "us", "libgxm_es4.suprx.elf")) for v in os.listdir(fw))):

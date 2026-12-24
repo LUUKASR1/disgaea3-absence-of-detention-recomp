@@ -117,6 +117,14 @@ O `cenarios_ps3.py` casa as texturas de UI/wbg (`START.dat > texture.lzs`, 12 te
 
 Uso: `python cenarios_ps3.py --nativ <ProjectNativ> --ps3 "<Data do PS3, pasta do jogo (PS3_GAME) ou ISO do disco>"` (`--motor lanczos|realesrgan|auto`, `--limite N`, `--refazer`, `--dry-run`, `--pixel-perfeito`).
 
+### Pack de texturas do Vita3K (`vita3k_pack.py` / `vita3k_pack.zip`)
+
+O port também carrega packs de texturas do **Vita3K** (`texturas/vita3k/`), preservando a fonte PT-BR em `texturas/hd/`:
+
+- **Pelo launcher**: em **Gráficos > Importar pack (.zip)**, selecione `vita3k_pack.zip` (disponível na página de Releases) ou um `.zip` bruto do Vita3K.
+- **Automático ao preparar**: se `vita3k_pack.zip` (ou a pasta `texturas_vita3k`) estiver dentro da pasta `port`, `preparar.py` instala o pack automaticamente.
+- **Pela linha de comando**: `python vita3k_pack.py --origem <pasta_PCSB00098 | arquivo.zip> --nativ <ProjectNativ>` (gera `index.bin` e `map.txt` iniciais e casa o restante dinamicamente em jogo via `texpack.c`).
+
 ## Saves
 
 - O save do port fica em `recomp\fs\savedata0` (`data0000_*.bin`, `.slot0`) — é o formato `savedata0` do Nativ.

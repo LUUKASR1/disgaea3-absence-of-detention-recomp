@@ -8,5 +8,7 @@ typedef struct {
 	uint8_t *(*take)(uint64_t key, int *w, int *h, int *levels, int *gone);   /* pronta: RGBA8 com todos os mips, de quem chama (free); 0: ainda nao; *gone: nao vira */
 	int (*dumping)(uint64_t key, uint32_t addr); /* salvar esta textura? (uma vez cada) */
 	void (*dump)(uint64_t key, uint32_t format, int w, int h, int u_mode, int v_mode, uint8_t *rgba);   /* fica com rgba */
+	int (*want_match)(uint64_t key, uint32_t addr, int w, int h); /* tentar casar com o pack Vita3K? */
+	void (*match)(uint64_t key, int w, int h, uint8_t *rgba);     /* fica com rgba (RGBA8 de l0) */
 } TexpackApi;
 extern const TexpackApi *texpack_api;   /* gfx_gpu.c */

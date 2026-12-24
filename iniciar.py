@@ -171,6 +171,7 @@ def resolve_paths(nativ=None):
         "saves": recomp / "fs" / "savedata0",
         "textures": base / "texturas", "orig": base / "texturas" / "originais",
         "hd": base / "texturas" / "hd", "pixel_perfeito": base / "texturas" / "pixel_perfeito",
+        "vita3k": base / "texturas" / "vita3k",
         "session": recomp / "session.log",
         "prev": recomp / "session.prev.log",
         "start_pt": base / "traducao" / "START_pt.dat",
@@ -570,6 +571,7 @@ T = {
     "prepare": ("Preparar / Recompilar", "Prepare / Rebuild", "Preparar / Recompilar"),
     "preparing": ("Preparando...", "Preparing...", "Preparando..."),
     "upscaling": ("Ampliando texturas...", "Upscaling textures...", "Ampliando texturas..."),
+    "importing_tex": ("Importando pack de texturas...", "Importing texture pack...", "Importando pack de texturas..."),
     "status_no_nativ": ("Project Nativ não encontrado ao lado da pasta port.", "Project Nativ was not found beside the port folder.", "No se encontró Project Nativ junto a la carpeta port."),
     "status_no_python": ("Python externo não encontrado. Extraia o Project Nativ ao lado da pasta port ou instale o Python 3.", "External Python not found. Extract Project Nativ next to the port folder or install Python 3.", "No se encontró Python externo. Extrae Project Nativ junto a la carpeta port o instala Python 3."),
     "status_not_ready": ("Jogo ainda não preparado. Clique em Preparar / Recompilar.", "Game is not prepared yet. Click Prepare / Rebuild.", "El juego aún no está preparado. Pulsa Preparar / Recompilar."),
@@ -613,6 +615,13 @@ T = {
     "g_fullscreen": ("Tela cheia", "Fullscreen", "Pantalla completa"),
     "g_sharpen": ("Nitidez", "Sharpening", "Nitidez"),
     "g_upscale": ("Ampliar texturas HD agora", "Upscale HD textures now", "Ampliar texturas HD ahora"),
+    "g_import_zip": ("Importar pack (.zip)", "Import pack (.zip)", "Importar pack (.zip)"),
+    "g_import_confirm": ("Substituir as texturas HD atuais por este pack (.zip)?\n(A fonte PT-BR é preservada.)",
+                         "Replace current HD textures with this pack (.zip)?\n(The PT-BR font is preserved.)",
+                         "¿Reemplazar las texturas HD actuales por este pack (.zip)?\n(La fuente PT-BR se conserva.)"),
+    "tex_running": ("Feche o jogo antes de importar um pack de texturas.",
+                    "Close the game before importing a texture pack.",
+                    "Cierra el juego antes de importar un pack de texturas."),
     "g_open_tex": ("Abrir pasta de texturas", "Open textures folder", "Abrir carpeta de texturas"),
     "g_tex_info": ("HD: {hd} — Pixel perfeito: {pp} — originais: {orig} — motor: Real-ESRGAN se instalado; senão Lanczos.",
                    "HD: {hd} — Pixel-perfect: {pp} — originals: {orig} — engine: Real-ESRGAN if installed, otherwise Lanczos.",
@@ -660,6 +669,7 @@ T = {
     "starting_msg": ("Iniciando o jogo...", "Starting the game...", "Iniciando el juego..."),
     "task_prepare_done": ("Preparação concluída.", "Preparation finished.", "Preparación terminada."),
     "task_textures_done": ("Texturas ampliadas.", "Textures upscaled.", "Texturas ampliadas."),
+    "task_vita3k_done": ("Pack de texturas importado.", "Texture pack imported.", "Pack de texturas importado."),
     "task_failed": ("A tarefa terminou com erro (código {code}). Veja {log}.", "Task failed (code {code}). See {log}.", "La tarea falló (código {code}). Mira {log}."),
 }
 
@@ -695,6 +705,7 @@ T_JA = {
     "prepare": "準備 / 再ビルド",
     "preparing": "準備中...",
     "upscaling": "テクスチャを拡大中...",
+    "importing_tex": "テクスチャパックを読込中...",
     "status_no_nativ": "ポートフォルダーの隣に Project Nativ が見つかりません。",
     "status_no_python": "外部 Python が見つかりません。ポートフォルダーの隣に Project Nativ を展開するか、Python 3 をインストールしてください。",
     "status_not_ready": "ゲームの準備がまだ完了していません。「準備 / 再ビルド」をクリックしてください。",
@@ -736,6 +747,9 @@ T_JA = {
     "g_fullscreen": "フルスクリーン",
     "g_sharpen": "シャープネス",
     "g_upscale": "今すぐHDテクスチャを拡大",
+    "g_import_zip": "パック読込 (.zip)",
+    "g_import_confirm": "現在のHDテクスチャをこのパック (.zip) で置き換えますか？\n(PT-BR フォントは保持されます。)",
+    "tex_running": "テクスチャパックをインポートする前にゲームを閉じてください。",
     "g_open_tex": "テクスチャフォルダーを開く",
     "g_tex_info": "HD: {hd} — ピクセルパーフェクト: {pp} — 元画像: {orig} — エンジン: Real-ESRGAN があれば使用、なければ Lanczos。",
     "game_open_card": "オープニングと動画",
@@ -781,6 +795,7 @@ T_JA = {
     "starting_msg": "ゲームを起動中...",
     "task_prepare_done": "準備が完了しました。",
     "task_textures_done": "テクスチャを拡大しました。",
+    "task_vita3k_done": "テクスチャパックをインポートしました。",
     "task_failed": "タスクが失敗しました (コード {code})。{log} を確認してください。",
     "lang_label": "ランチャー",
     "lang_saved": "ランチャーの言語を {lang} に変更しました。",
@@ -1179,11 +1194,13 @@ class Launcher(tk.Tk):
         elif not is_installed(self.paths):
             txt, dot = self.t("status_not_ready"), self.GOLD
         else:
-            hd = sum(1 for _ in self.paths["hd"].glob("*.png")) if self.paths["hd"].is_dir() else 0
+            hd = self._hd_count()
             pp = sum(1 for _ in self.paths["pixel_perfeito"].glob("*.png")) if self.paths["pixel_perfeito"].is_dir() else 0
             orig = sum(1 for _ in self.paths["orig"].glob("*.png")) if self.paths["orig"].is_dir() else 0
             txt, dot = self.t("status_ready").format(hd=hd, pp=pp, orig=orig), ("#38bdf8" if self._game_running() else "#22c55e")
         self.lbl_status.configure(text=txt)
+        if hasattr(self, "lbl_tex_info"):
+            self.lbl_tex_info.configure(text=self._tex_info())
         if hasattr(self, "lbl_dot"):
             self.lbl_dot.configure(fg=dot)
         if hasattr(self, "btn_play"):
@@ -1250,11 +1267,21 @@ class Launcher(tk.Tk):
                   command=lambda v: self.lbl_sharpen.configure(text=f"{float(v):.0f}%")).pack(side="left", fill="x", expand=True)
         br = tk.Frame(c2, bg=self.PANEL); br.pack(fill="x", pady=(12, 0))
         ttk.Button(br, text=self.t("g_upscale"), command=self._upscale).pack(side="left")
-        ttk.Button(br, text=self.t("g_open_tex"), command=self._open_textures).pack(side="left", padx=(8, 0))
-        self._hint(c2, self._tex_info()).pack(anchor="w", pady=(8, 0))
+        ttk.Button(br, text=self.t("g_import_zip"), command=self._import_tex_zip).pack(side="left", padx=(8, 0))
+        br2 = tk.Frame(c2, bg=self.PANEL); br2.pack(fill="x", pady=(6, 0))
+        ttk.Button(br2, text=self.t("g_open_tex"), command=self._open_textures).pack(side="left")
+        self.lbl_tex_info = self._hint(c2, self._tex_info())
+        self.lbl_tex_info.pack(anchor="w", pady=(8, 0))
+
+    def _hd_count(self):
+        hd = sum(1 for _ in self.paths["hd"].glob("*.png")) if self.paths["hd"].is_dir() else 0
+        v3k_dir = self.paths.get("vita3k")
+        if v3k_dir and (v3k_dir / "index.bin").is_file():
+            hd += sum(1 for _ in v3k_dir.glob("*.png"))
+        return hd
 
     def _tex_info(self):
-        hd = sum(1 for _ in self.paths["hd"].glob("*.png")) if self.paths["hd"].is_dir() else 0
+        hd = self._hd_count()
         pp = sum(1 for _ in self.paths["pixel_perfeito"].glob("*.png")) if self.paths["pixel_perfeito"].is_dir() else 0
         orig = sum(1 for _ in self.paths["orig"].glob("*.png")) if self.paths["orig"].is_dir() else 0
         return self.t("g_tex_info").format(hd=hd, pp=pp, orig=orig)
@@ -1414,7 +1441,7 @@ class Launcher(tk.Tk):
             return
         self.task_logf = logf
         self.task_kind = kind
-        self.msg_var.set(self.t("preparing") if kind == "prepare" else self.t("upscaling"))
+        self.msg_var.set(self.t("preparing") if kind == "prepare" else self.t("importing_tex") if kind == "vita3k" else self.t("upscaling"))
         self._update_status()
 
     def _prepare(self):
@@ -1425,6 +1452,20 @@ class Launcher(tk.Tk):
 
     def _upscale(self):
         self._run_task("textures", PORT_DIR / "ampliar_texturas.py", ["--nativ", str(self.paths["nativ"])], "ampliar_launcher.log")
+
+    def _import_tex_zip(self):
+        if self._game_running():
+            messagebox.showwarning(self.t("info"), self.t("tex_running")); return
+        f = filedialog.askopenfilename(title=self.t("g_import_zip"), filetypes=[("ZIP", "*.zip"), (self.t("all_files"), "*.*")])
+        if not f:
+            return
+        if not messagebox.askyesno(self.t("g_import_zip"), self.t("g_import_confirm")):
+            return
+        args = ["--origem", f, "--pasta", str(self.paths["textures"])]
+        vdata = self.paths["app0"] / "Data"
+        if vdata.is_dir():
+            args += ["--vita-data", str(vdata)]
+        self._run_task("vita3k", PORT_DIR / "vita3k_pack.py", args, "vita3k_launcher.log")
 
     def _open_textures(self):
         try:
@@ -1591,9 +1632,9 @@ class Launcher(tk.Tk):
                 if kind == "prepare":
                     self.paths = resolve_paths()
                 if rc == 0:
-                    self.msg_var.set(self.t("task_prepare_done") if kind == "prepare" else self.t("task_textures_done"))
+                    self.msg_var.set(self.t("task_prepare_done") if kind == "prepare" else self.t("task_vita3k_done") if kind == "vita3k" else self.t("task_textures_done"))
                 else:
-                    lname = "preparar_launcher.log" if kind == "prepare" else "ampliar_launcher.log"
+                    lname = "preparar_launcher.log" if kind == "prepare" else "vita3k_launcher.log" if kind == "vita3k" else "ampliar_launcher.log"
                     self.msg_var.set(self.t("task_failed").format(code=rc, log=str(PORT_DIR / lname)))
                 self._update_status()
                 if hasattr(self, "lbl_sharpen"):
