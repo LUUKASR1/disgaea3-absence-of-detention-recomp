@@ -88,7 +88,7 @@ O restante do F10 é o menu base do Nativ (em inglês).
 
 ### Acentos do texto em português
 
-As letras acentuadas usam códigos que o jogo não desenha como ícone (antes, o "í" saía como "®") e a largura delas é corrigida por `d3_acentos()` em `packs/PCSB00098/hooks.c`. A tabela `CARRIERS` de `traduzir.py` e as larguras do `hooks.c` precisam mudar juntas. Quem já tinha o port preparado precisa rodar `Preparar Disgaea 3.bat` de novo. Conferido em jogo no Android; no Windows, o `game_host.exe` com essa correção ainda não foi recompilado nem testado.
+As letras acentuadas usam códigos que o jogo não desenha como ícone (antes, o "í" saía como "®") e a largura delas é corrigida por `d3_acentos()` em `packs/PCSB00098/hooks.c`. A tabela `CARRIERS` de `traduzir.py` e as larguras do `hooks.c` precisam mudar juntas. Quem já tinha o port preparado precisa rodar `Preparar Disgaea 3.bat` de novo. Conferido em jogo no Android e no Windows (título, Opções, menu da base e Ajuda).
 
 ## Texturas HD
 
