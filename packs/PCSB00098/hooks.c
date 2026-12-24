@@ -101,7 +101,26 @@ static void d3_cheat_tick(void) {
 		if (sp_max > 1 && RD32(d3_stat_addr(s, D3_F_SP)) != sp_max) WR32(d3_stat_addr(s, D3_F_SP), sp_max);
 	}
 }
-void recomp_hook_d3_frame(Cpu *c) { (void)c; d3_cheat_tick(); }
+/*
+ * Largura dos acentos do texto PT-BR. fn_810c59ec da a largura de cada letra por uma tabela de int8 (0x81260c18; a largura e o
+ * valor + 2), que copia a cada chamada. Os acentos usam letras cirilicas (traduzir.py, CARRIERS), ali com 28 pontos: sobrava
+ * um espaco depois de cada acento. Aqui entram as larguras dos glifos acentuados, uma vez, e so com o texto em portugues.
+ */
+#define D3_WIDTHS 0x81260c18u
+static void d3_acentos(void) {
+	static int done; if (done) return; done = 1;
+	extern const char *settings_str(const char *, const char *, char *, int);
+	const char *e = getenv("RECOMP_D3_START"); char t[16]; settings_str("game_text", "en", t, sizeof t);
+	if (!(e && *e) && strncmp(t, "pt", 2)) return;
+	static const struct { uint16_t code; uint8_t w; } a[] = {   /* na ordem de ACENTOS (traduzir.py) */
+		{0x8440,12},{0x8441,12},{0x8442,12},{0x8443,12},{0x8445,11},{0x8453,12},{0x8455,12},{0x8456,9},{0x8457,12},{0x8458,12},{0x845a,12},
+		{0x845b,13},{0x845c,13},{0x845d,12},{0x845f,13},{0x8460,13},{0x8470,13},{0x8472,13},{0x8473,12},{0x8474,13},{0x8475,13},{0x8478,8},
+		{0x8479,12},{0x847b,12},{0x847c,12},{0x847d,12},{0x847e,12},{0x8480,12},{0x8481,8},{0x8482,11},{0x8483,15},{0x8485,15} };
+	if (RD8(D3_WIDTHS + 0x140) != 26 || RD8(D3_WIDTHS + 0xd1) != 12) return;   /* outra versao do jogo: nao mexe */
+	for (size_t i = 0; i < sizeof a / sizeof *a; i++) WR8(D3_WIDTHS + a[i].code - 0x8300u, (uint8_t)(a[i].w - 2));
+}
+
+void recomp_hook_d3_frame(Cpu *c) { (void)c; d3_cheat_tick(); d3_acentos(); }
 
 /*
  * Camera livre pelo stick direito (Disgaea 3, EU 1.01).

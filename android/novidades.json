@@ -1,0 +1,31 @@
+{
+  "versoes": [
+    {
+      "versao": "1.2.0", "codigo": 3, "data": "2026-12-24",
+      "notas": {
+        "pt-BR": ["Botões na tela, para jogar sem controle: Automático, Sempre ou Nunca, em três tamanhos.", "Botão ≡ no alto da tela para abrir e fechar o menu do port.", "Aba Novidades e aviso quando sai uma versão nova.", "Corrigido: as barras do Android às vezes ficavam sobre o jogo."],
+        "en": ["On-screen buttons, to play without a controller: Automatic, Always or Never, in three sizes.", "A ≡ button at the top of the screen opens and closes the port's menu.", "What's new page and a notice when a new version is out.", "Fixed: the Android bars sometimes stayed over the game."],
+        "es": ["Botones en pantalla, para jugar sin mando: Automático, Siempre o Nunca, en tres tamaños.", "Botón ≡ arriba en la pantalla para abrir y cerrar el menú del port.", "Página Novedades y aviso cuando sale una versión nueva.", "Corregido: a veces las barras de Android quedaban sobre el juego."],
+        "ja": ["コントローラーなしで遊べる画面上のボタン (自動・常に表示・表示しない、3サイズ)。", "画面上部の ≡ ボタンで移植版のメニューを開閉。", "新着情報ページと、新バージョンのお知らせ。", "修正: Androidのバーがゲームに重なったままになることがある問題。"]
+      }
+    },
+    {
+      "versao": "1.1.0", "codigo": 2, "data": "2026-12-24",
+      "notas": {
+        "pt-BR": ["Launcher próprio, em português, inglês, espanhol e japonês.", "Instalação pelo aparelho a partir de ISO, ZIP, VPK ou pasta, com verificação dos arquivos.", "Backup e restauração de saves, no formato do launcher do PC.", "Acentos do texto em português corrigidos."],
+        "en": ["Its own launcher, in Portuguese, English, Spanish and Japanese.", "Installation on the device from an ISO, ZIP, VPK or folder, with file verification.", "Save backup and restore, in the PC launcher's format.", "Accents in the Portuguese text fixed."],
+        "es": ["Lanzador propio, en portugués, inglés, español y japonés.", "Instalación en el dispositivo desde ISO, ZIP, VPK o carpeta, con verificación de archivos.", "Copia y restauración de partidas, en el formato del lanzador de PC.", "Corregidos los acentos del texto en portugués."],
+        "ja": ["専用ランチャー (ポルトガル語・英語・スペイン語・日本語)。", "端末上でISO・ZIP・VPK・フォルダーからインストール、ファイル検証つき。", "PC版ランチャーと同じ形式でセーブのバックアップと復元。", "ポルトガル語テキストのアクセント記号を修正。"]
+      }
+    },
+    {
+      "versao": "1.0.0", "codigo": 1, "data": "2026-12-24",
+      "notas": {
+        "pt-BR": ["Primeira versão para Android: nativa ARM64, com Vulkan, texturas HD e 60 fps."],
+        "en": ["First Android version: native ARM64, with Vulkan, HD textures and 60 fps."],
+        "es": ["Primera versión para Android: nativa ARM64, con Vulkan, texturas HD y 60 fps."],
+        "ja": ["Android版の初公開: ARM64ネイティブ、Vulkan、HDテクスチャ、60 fps。"]
+      }
+    }
+  ]
+}

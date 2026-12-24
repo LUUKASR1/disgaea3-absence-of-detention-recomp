@@ -16,10 +16,10 @@ NOME_START = "START.dat"
 TALK_RX = re.compile(rb"\x01((?:[\x20-\x7e\t\n]|[\xc2-\xf4][\x80-\xbf]{1,3})+)\x00\x00\x00")
 TOKEN_RX = re.compile(r"%[0-9]*[a-z]")
 
-# O motor Vita converte o texto para CP932 antes de consultar font.ffm. Os acentos
-# usam 32 simbolos e kana raros ja suportados pela fonte original (fora do texto),
-# cujos glifos foram trocados pelos acentuados na fonte PT-BR.
-CARRIERS = "∥≠≦≧〓∋⊆⊇⊂⊃∪∨∠⊥≒≪≫∝∫∬◯№⊿ヮヱヶ鰯鰻鴛鴬唖挨"
+# O motor Vita converte o texto para CP932 antes de consultar font.ffm. Os acentos usam 32 letras cirilicas que nenhum
+# texto do jogo usa e que o motor nao troca por icones (0x8782, por exemplo, vira um R de marca registrada); na fonte
+# PT-BR elas apontam para os glifos acentuados. As larguras delas ficam em packs/PCSB00098/hooks.c (d3_acentos): mude juntos.
+CARRIERS = "АБВГЕТФХЦЧЩЪЫЬЮЯавгдезиклмнопрсу"
 ACENTOS = dict(zip("ÀÁÂÃÇÉÊÍÓÔÕÚÜÑàáâãçéêíóôõúüñ¡¿ªº", CARRIERS))
 
 LAYOUT_TABELAS = {

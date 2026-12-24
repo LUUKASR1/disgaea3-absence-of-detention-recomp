@@ -1,0 +1,112 @@
+/*
+ * Entrada do Disgaea 3 no Android: o que o launcher do Windows faz antes de abrir o game_host.exe (pasta de trabalho, registro
+ * da sessao, variaveis do jogo), e entao o main() do Nativ, sem mudanca. GPL-2.0 ou posterior.
+ *
+ * Pasta do app (Android/data/br.disgaea3.port/files), a mesma arrumacao da biblioteca do Nativ no PC:
+ *   app0/  recomp/ (pasta de trabalho: *.img, settings.ini, fs/, session.log)  texturas/  traducao/
+ *   env.txt (opcional): uma VARIAVEL=valor por linha, para diagnostico
+ */
+#include <SDL3/SDL.h>
+#include <android/log.h>
+#include <fcntl.h>
+#include <jni.h>
+#include <pthread.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <sys/stat.h>
+#include <unistd.h>
+
+int nativ_main(int argc, char **argv);   /* runtime/core/main.c, compilado com -Dmain=nativ_main */
+void texpack_start(void);                /* packs/PCSB00098/texpack.c: no PC, um construtor (ver AJUSTES em construir_apk.py) */
+
+static int log_file = -1, log_rd = -1;
+static void *log_pump(void *arg) {   /* stderr: para session.log e, linha a linha, para o logcat */
+	(void)arg; char b[4096], line[1024]; size_t n = 0; ssize_t r;
+	while ((r = read(log_rd, b, sizeof b)) > 0) {
+		if (log_file >= 0) (void)!write(log_file, b, (size_t)r);
+		for (ssize_t i = 0; i < r; i++) {
+			if (b[i] != '\n' && n < sizeof line - 1) { line[n++] = b[i]; continue; }
+			line[n] = 0; if (n) __android_log_write(ANDROID_LOG_INFO, "Disgaea3", line); n = 0;
+		}
+	}
+	return 0;
+}
+static void log_start(void) {
+	rename("session.log", "session.prev.log");
+	log_file = open("session.log", O_CREAT | O_WRONLY | O_TRUNC | O_APPEND, 0644);
+	int p[2]; pthread_t t;
+	if (pipe(p)) return;
+	log_rd = p[0]; dup2(p[1], 2); dup2(p[1], 1); close(p[1]);
+	setvbuf(stderr, 0, _IOLBF, 1024); setvbuf(stdout, 0, _IOLBF, 1024);
+	if (!pthread_create(&t, 0, log_pump, 0)) pthread_detach(t);
+}
+
+static int fail(const char *what, const char *dir) {
+	char m[1200];
+	snprintf(m, sizeof m, "%s\n\nPasta do jogo:\n%s\n\nAbra o app de novo e instale em Dados do jogo.\n\nGame data missing: open the app again and install it from Game data.", what, dir);
+	__android_log_write(ANDROID_LOG_ERROR, "Disgaea3", m);
+	SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Disgaea 3", m, 0);
+	return 1;
+}
+
+static void env_file(const char *path) {
+	FILE *f = fopen(path, "r"); char l[1024]; if (!f) return;
+	while (fgets(l, sizeof l, f)) {
+		l[strcspn(l, "\r\n")] = 0;
+		char *eq = strchr(l, '='); if (*l == '#' || !eq || eq == l) continue;
+		*eq = 0; setenv(l, eq + 1, 1);
+	}
+	fclose(f);
+}
+static void first_file(const char *path, const char *text) {   /* so quando ainda nao existe */
+	if (!access(path, F_OK)) return;
+	FILE *f = fopen(path, "w"); if (f) { fputs(text, f); fclose(f); }
+}
+
+/* Ao sair do jogo, de volta ao launcher. O Android pode te-lo encerrado por falta de memoria enquanto se jogava, e ai o app
+ * inteiro fecharia. O runtime sai com exit(), de qualquer thread: por isso atexit e nao o fim do SDL_main */
+static void back_to_launcher(void) {
+	JNIEnv *e = (JNIEnv *)SDL_GetAndroidJNIEnv(); jobject a = (jobject)SDL_GetAndroidActivity(); if (!e || !a) return;
+	jmethodID m = (*e)->GetMethodID(e, (*e)->GetObjectClass(e, a), "voltaAoLauncher", "()V");
+	if (m) (*e)->CallVoidMethod(e, a, m);
+	if ((*e)->ExceptionCheck(e)) { (*e)->ExceptionDescribe(e); (*e)->ExceptionClear(e); }
+}
+
+__attribute__((visibility("default"))) int SDL_main(int argc, char **argv) {
+	(void)argc; (void)argv;
+	atexit(back_to_launcher);
+	const char *root = SDL_GetAndroidExternalStoragePath();
+	if (!root) root = SDL_GetAndroidInternalStoragePath();
+	char dir[1024], p[1200]; snprintf(dir, sizeof dir, "%s", root ? root : ".");
+	snprintf(p, sizeof p, "%s/recomp", dir); mkdir(p, 0775);
+	SDL_SetHint(SDL_HINT_ANDROID_TRAP_BACK_BUTTON, "1");   /* Voltar nao fecha o jogo no meio de uma batalha */
+	if (chdir(p)) return fail("Nao consegui abrir a pasta do jogo.", dir);
+	log_start();
+	mkdir("fs", 0775); mkdir("captures", 0775);
+	first_file("fs/app0.link", "../../app0\n");
+	/* Padroes do aparelho: tela cheia e 2x (1920x1088). Tudo pode ser trocado no menu do jogo (Select + Start) */
+	first_file("settings.ini", "fullscreen = 1\nrender_scale = 2\ngame_language = english_us\nui_lang = pt-BR\ngame_text = pt-BR\nhd_textures = 1\nskip_movies = 0\ntouch_intro_shown = 1\n");
+
+	char mods[] = D3_MODULES, list[1024] = ""; size_t n = 0; char missing[128] = "";
+	if (access("game.img", R_OK)) snprintf(missing, sizeof missing, "Falta recomp/game.img.");
+	for (char *s = 0, *m = strtok_r(mods, " ", &s); m; m = strtok_r(0, " ", &s)) {
+		n += (size_t)snprintf(list + n, sizeof list - n, "%s%s.img", n ? "," : "", m);
+		snprintf(p, sizeof p, "%s.img", m);
+		if (!*missing && access(p, R_OK)) snprintf(missing, sizeof missing, "Falta recomp/%s.", p);
+	}
+	if (!*missing && access("../app0/Data/START.dat", R_OK)) snprintf(missing, sizeof missing, "Falta app0/Data/START.dat.");
+	if (*missing) return fail(missing, dir);
+
+	/* as mesmas do launcher (iniciar.py, game_env); a RUN_ENV do pack ja vai embutida em main.c. HITCH_LOG 0: com ele cada quadro
+	 * do video de abertura vai para o registro */
+	static const char *const env[][2] = { { "RECOMP_TITLE", "PCSB00098" }, { "RECOMP_GAME_NAME", "Disgaea 3" }, { "RECOMP_LOG", "0" }, { "RECOMP_HITCH_LOG", "0" },
+		{ "RECOMP_GAME_LANGUAGES", "english_us" }, { "RECOMP_GAME_LANGUAGE", "english_us" }, { "RECOMP_SETTINGS_SHARED", "../settings_shared.ini" } };
+	for (size_t i = 0; i < sizeof env / sizeof *env; i++) setenv(env[i][0], env[i][1], 1);
+	setenv("RECOMP_MODULES", list, 1);
+	env_file("../env.txt");
+	texpack_start();   /* depois da pasta de trabalho e das variaveis */
+
+	char *av[] = { "game_host", "game.img", D3_ENTRY, "100000000000", 0 };
+	exit(nativ_main(4, av));
+}

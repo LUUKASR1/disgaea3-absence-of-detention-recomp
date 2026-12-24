@@ -83,6 +83,10 @@ O restante do F10 é o menu base do Nativ (em inglês).
 - Escolha em **launcher > Jogo e idiomas > Texto do jogo** ou **F10 > Game > Texto do jogo**: English (USA) ou Português (Brasil). Aplicado na próxima inicialização; o launcher usa `RECOMP_D3_START` e, sem essa variável, o runtime do Nativ também resolve `Data/START.dat` para o override quando `game_text` está em `pt-BR`. Se o arquivo PT-BR faltar, cai para inglês.
 - A fonte/atlas PT-BR fica em `traducao/fontes/`; os mapas de tradução ficam em `traducao/mapas.json`.
 
+### Acentos do texto em português
+
+As letras acentuadas usam códigos que o jogo não desenha como ícone (antes, o "í" saía como "®") e a largura delas é corrigida por `d3_acentos()` em `packs/PCSB00098/hooks.c`. A tabela `CARRIERS` de `traduzir.py` e as larguras do `hooks.c` precisam mudar juntas. Quem já tinha o port preparado precisa rodar `Preparar Disgaea 3.bat` de novo. Conferido em jogo no Android; no Windows, o `game_host.exe` com essa correção ainda não foi recompilado nem testado.
+
 ## Texturas HD
 
 1. No jogo: F10 > Display > **Save original textures** (ou o interruptor da seção do port) e jogue; cada textura exibida é salva uma vez em `texturas/originais`.
@@ -150,6 +154,10 @@ PC de teste: Windows, RTX 5070, tela 2560×1440; 6× em 6144×3264 e 21:9.
 - Watchdog: dry-run confirmado (dispara após o limite sem janela visível, registra log e cancela; janela visível não conta); desligamento real não foi testado.
 - Save do port: carregar/salvar no jogo e backup/restauração/importação no autoteste. Restaurar um save pelo launcher e carregá-lo no jogo ainda não foi testado.
 - Falta testar: batalha, desbloqueio de troféus, 32:9 / HUD Stretched, escalas 1×–5× pela UI do F10, os outros 7 filtros de imagem, troca de 30 fps pela UI do F10, MSL/Metal (este PC é Vulkan/Windows), GUI do launcher em japonês, visualização em jogo da tradução PT-BR (geração e build validados; jogo não executado após a tradução).
+
+## Android
+
+Veja [android/LEIA-ME.md](android/LEIA-ME.md).
 
 ## Licenças
 

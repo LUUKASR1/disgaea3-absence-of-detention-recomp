@@ -14,3 +14,5 @@ _build/
 dist/
 *.spec
 launcher_cli.log
+# Chave de assinatura do APK deste PC
+android/*.keystore

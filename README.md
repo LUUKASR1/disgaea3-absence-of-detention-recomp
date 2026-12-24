@@ -47,6 +47,10 @@
 - 💾 **Saves** com backup, restauração e importação/exportação ZIP pelo launcher; **watchdog** opcional que desliga o PC se o jogo travar sem janela por muito tempo (com 60 s para cancelar).
 - 🏆 **Troféus**: o registro NPWR02979_00 (54 troféus) e o toast do Nativ estão integrados; o desbloqueio em gameplay ainda não foi validado.
 
+### 📱 Android (experimental)
+
+Port nativo ARM64 com launcher próprio, que instala o jogo no aparelho a partir de uma **ISO, ZIP/VPK ou pasta** do seu dump de Vita. Joga-se com controle ou com botões na tela. O APK é montado no seu PC a partir da sua cópia; não há APK para baixar. Testado em um AYN Odin 2 Portal. Passo a passo e limites: [android/LEIA-ME.md](android/LEIA-ME.md).
+
 ### 🎮 Compatibilidade / Compatibility
 
 | Versão do jogo | Windows |
@@ -145,6 +149,8 @@ Nasceu da paixão por Disgaea, em especial **Disgaea 3**, e é um projeto comuni
 **Compatibility.** PS Vita EU — PCSB00098 1.01 (dump + update): Windows ✅ tested. PS3 Disgaea 3: Absence of Justice (USA), optional for PS3 portraits, stages and pixel-perfect textures: ✅ tested. Other regions: not tested yet.
 
 **Quick start.** You need your own PS Vita **PCSB00098 1.01** dump + `PSVUPDAT.PUP`, and [Project Nativ v0.1.6 for Windows](https://github.com/TheLostPantheon/nativ). Extract the port folder next to Project Nativ, open Project Nativ once to add the update PUP, place your dump (`PCSB00098` and `PCSB00098_patch`) beside the port folder, run `Preparar Disgaea 3.bat` once (it builds the game and the PT-BR translation on your PC), then open **`Disgaea3Launcher.exe`** and press **Play**. In game, **F10 > Game** opens the Disgaea 3 section. Full manual: [LEIA-ME.md](LEIA-ME.md).
+
+**Android (experimental).** Native ARM64 port with its own launcher, which installs the game on the device from an **ISO, ZIP/VPK or folder** made from your Vita dump. The APK is built on your PC from your own copy; there is no APK to download. Tested on an AYN Odin 2 Portal; play with a gamepad or on-screen buttons. Guide (Portuguese): [android/LEIA-ME.md](android/LEIA-ME.md).
 
 **Help.** Open an [issue](https://github.com/LUUKASR1/disgaea3-absence-of-detention-recomp/issues) with your log (`port\preparar.log` or `port\launcher.log`) and a screenshot if possible. Pull requests are welcome.
 

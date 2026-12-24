@@ -1,0 +1,366 @@
+package br.disgaea3.port;
+
+import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.Intent;
+import android.content.res.ColorStateList;
+import android.database.Cursor;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.graphics.Color;
+import android.graphics.Typeface;
+import android.graphics.drawable.ColorDrawable;
+import android.graphics.drawable.Drawable;
+import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.RippleDrawable;
+import android.graphics.drawable.StateListDrawable;
+import android.net.Uri;
+import android.os.Bundle;
+import android.os.ParcelFileDescriptor;
+import android.util.Log;
+import android.view.Gravity;
+import android.view.KeyEvent;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.WindowManager;
+import android.widget.FrameLayout;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.ProgressBar;
+import android.widget.ScrollView;
+import android.widget.TextView;
+import java.io.BufferedReader;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
+import java.text.DateFormat;
+import java.text.SimpleDateFormat;
+import java.util.ArrayList;
+import java.util.Date;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipInputStream;
+import java.util.zip.ZipOutputStream;
+
+/** O launcher: jogar, instalar os dados (ISO, ZIP/VPK ou pasta), configurar e cuidar dos saves. Toque ou controle. */
+public class LauncherActivity extends Activity {
+    // as cores do launcher do PC (iniciar.py)
+    static final int FUNDO = 0xff0d0a18, PAINEL = 0xd9161229, PAINEL2 = 0xff211b3b, BORDA = 0xff3b3066, TXT = 0xfff1f5f9, SUAVE = 0xffa39bc4,
+        CARMIM = 0xffe11d48, CARMIM2 = 0xfffb7185, OURO = 0xfff5b041, CIANO = 0xff38bdf8, VERDE = 0xff4ade80;
+    static final int P_ARQUIVO = 1, P_PASTA = 2, P_BACKUP = 3, P_RESTAURA = 4;
+
+    /** O trabalho em andamento fica fora da Activity: girar a tela ou abrir o seletor nao o interrompe. */
+    static volatile Thread trabalho; static volatile String passo = ""; static volatile long feito, total; static LauncherActivity viva;
+    static String recado; static boolean recadoErro;
+
+    Instalador inst; String erroInicial; String pagina = "opcoes"; boolean pronto; Novidades nov;
+    FrameLayout corpo; LinearLayout menu, conteudo; TextView estado, principal, progTxt, progArq; ProgressBar barra;
+
+    @Override protected void onCreate(Bundle b) {
+        super.onCreate(b); viva = this;
+        getWindow().setStatusBarColor(FUNDO); getWindow().setNavigationBarColor(FUNDO);
+        try { inst = new Instalador(this); } catch (IOException e) { erroInicial = e.toString(); Log.e("Disgaea3", "launcher", e); }
+        String l = ini("ui_lang", null); if (l == null) { String s = Locale.getDefault().getLanguage(); l = s.equals("pt") ? "pt-BR" : s; }
+        Textos.idioma = 1; for (int i = 0; i < 4; i++) if (Textos.IDS[i].equals(l)) Textos.idioma = i;
+        if (b != null) pagina = b.getString("pagina", pagina); else if (inst == null || !inst.jogoOk()) pagina = "dados";
+        nov = new Novidades(this); monta(true); if (nov.naHora()) procura(false);
+    }
+    @Override protected void onSaveInstanceState(Bundle b) { super.onSaveInstanceState(b); b.putString("pagina", pagina); }
+    @Override protected void onResume() { super.onResume(); viva = this; telaCheia(); atualiza(); mostra(); }
+    @Override protected void onDestroy() { if (viva == this) viva = null; super.onDestroy(); }
+    @Override public void onWindowFocusChanged(boolean f) { super.onWindowFocusChanged(f); if (f) telaCheia(); }
+    @SuppressWarnings("deprecation") void telaCheia() { telaCheia(getWindow()); }
+    @SuppressWarnings("deprecation") static void telaCheia(android.view.Window w) {
+        w.getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY | View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+            | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
+    }
+    @Override public boolean onKeyDown(int k, KeyEvent e) {
+        if (k == KeyEvent.KEYCODE_BUTTON_START && trabalho == null && e.getRepeatCount() == 0) { principal.performClick(); return true; }
+        if ((k == KeyEvent.KEYCODE_BUTTON_L1 || k == KeyEvent.KEYCODE_BUTTON_R1) && trabalho == null) {
+            String[] p = { "opcoes", "saves", "dados", "novidades", "sobre" }; int i = 0; while (!p[i].equals(pagina)) i++;
+            pagina = p[(i + (k == KeyEvent.KEYCODE_BUTTON_R1 ? 1 : p.length - 1)) % p.length]; monta(false); return true;
+        }
+        return super.onKeyDown(k, e);
+    }
+
+    // ---- telas
+    int dp(float v) { return Math.round(v * getResources().getDisplayMetrics().density * escala()); }
+    float escala() { float h = Math.min(getResources().getDisplayMetrics().heightPixels, getResources().getDisplayMetrics().widthPixels) / getResources().getDisplayMetrics().density; return Math.max(0.85f, Math.min(1.5f, h / 400f)); }
+
+    void monta(boolean focoPrincipal) {
+        pronto = inst != null && inst.jogoOk();
+        FrameLayout r = new FrameLayout(this); r.setBackground(new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[] { 0xff241b42, FUNDO, 0xff331630 }));
+        Bitmap arte = arte();
+        if (arte != null) {
+            ImageView f = new ImageView(this); f.setScaleType(ImageView.ScaleType.CENTER_CROP); f.setImageBitmap(arte); f.setAlpha(0.8f); r.addView(f, new FrameLayout.LayoutParams(-1, -1));
+            View s = new View(this); s.setBackground(new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, new int[] { 0xc80d0a18, 0x400d0a18, 0x700d0a18 })); r.addView(s, new FrameLayout.LayoutParams(-1, -1));
+        }
+        LinearLayout tudo = col(); tudo.setPadding(dp(22), dp(14), dp(22), dp(12)); r.addView(tudo, new FrameLayout.LayoutParams(-1, -1));
+
+        LinearLayout topo = lin(); topo.setGravity(Gravity.CENTER_VERTICAL);
+        ImageView ic = new ImageView(this); ic.setImageResource(R.mipmap.icone); ic.setBackground(caixa(0xff090712, OURO, 2, 8)); int m = dp(3); ic.setPadding(m, m, m, m); topo.addView(ic, new LinearLayout.LayoutParams(dp(54), dp(54)));
+        LinearLayout nomes = col(); nomes.setPadding(dp(14), 0, 0, 0);
+        TextView t = txt("DISGAEA 3", 24, TXT); t.setTypeface(Typeface.create("sans-serif-black", Typeface.NORMAL)); t.setLetterSpacing(0.06f); nomes.addView(t);
+        LinearLayout cores = lin(); int[] cs = { CARMIM, OURO, CIANO, 0xffa855f7 }; for (int c : cs) { View v = new View(this); v.setBackgroundColor(c); LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(26), dp(3)); lp.rightMargin = dp(4); cores.addView(v, lp); } nomes.addView(cores);
+        TextView sub = txt("Absence of Detention", 13, OURO); sub.setPadding(0, dp(3), 0, 0); nomes.addView(sub); topo.addView(nomes, new LinearLayout.LayoutParams(0, -2, 1));
+        estado = txt("", 13, TXT); estado.setPadding(dp(14), dp(7), dp(14), dp(7)); estado.setBackground(caixa(0xcc0d0a18, BORDA, 1, 20)); topo.addView(estado); tudo.addView(topo);
+
+        LinearLayout meio = lin(); LinearLayout.LayoutParams ml = new LinearLayout.LayoutParams(-1, 0, 1); ml.topMargin = dp(12); tudo.addView(meio, ml);
+        menu = col(); meio.addView(menu, new LinearLayout.LayoutParams(dp(196), -1));
+        principal = botao(Textos.t(pronto ? "jogar" : "instalar"), true); principal.setTextSize(px(pronto ? 21 : 16)); principal.setMinimumHeight(dp(58)); principal.setOnClickListener(v -> { if (pronto) joga(); else if (pagina.equals("dados")) escolheArquivo(); else { pagina = "dados"; monta(false); } });
+        menu.addView(principal, new LinearLayout.LayoutParams(-1, -2)); espaco(menu, 8);
+        String[][] ps = { { "opcoes", "m_opcoes" }, { "saves", "m_saves" }, { "dados", "m_dados" }, { "novidades", "m_novidades" }, { "sobre", "m_sobre" } }; View atual = null;
+        for (String[] p : ps) {
+            TextView b = botao(Textos.t(p[1]) + (p[0].equals("novidades") && nov.nova() != null ? "  ●" : ""), false); boolean sel = p[0].equals(pagina); b.setGravity(Gravity.CENTER_VERTICAL); if (sel) { b.setTextColor(OURO); atual = b; }
+            b.setOnClickListener(v -> { pagina = p[0]; monta(false); }); menu.addView(b, new LinearLayout.LayoutParams(-1, -2)); espaco(menu, 5);
+        }
+        corpo = new FrameLayout(this); corpo.setBackground(caixa(PAINEL, BORDA, 1, 12)); LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(0, -1, 1); cl.leftMargin = dp(16); meio.addView(corpo, cl);
+        setContentView(r); telaCheia(); preenche(); atualiza();
+        View foco = focoPrincipal || atual == null ? principal : atual; foco.requestFocus();
+    }
+
+    Bitmap arte() {   // a arte do proprio jogo instalado; antes disso, so o fundo em degrade
+        if (inst == null) return null; File f = inst.arq("app0/sce_sys/pic0.png"); return f.isFile() ? BitmapFactory.decodeFile(f.getPath()) : null;
+    }
+
+    void preenche() {
+        corpo.removeAllViews(); progTxt = null; ScrollView s = new ScrollView(this); s.setFocusable(false); conteudo = col(); conteudo.setPadding(dp(20), dp(14), dp(20), dp(16)); s.addView(conteudo); corpo.addView(s, new FrameLayout.LayoutParams(-1, -1));
+        if (trabalho != null) { progresso(); return; }
+        if (inst == null) { conteudo.addView(txt(Textos.t("e_geral", erroInicial), 14, CARMIM2)); return; }
+        switch (pagina) { case "saves": saves(); break; case "dados": dados(); break; case "novidades": novidades(); break; case "sobre": titulo("m_sobre"); conteudo.addView(txt(Textos.t("sobre", versaoApp()), 14, TXT)); break; default: opcoes(); }
+    }
+
+    void opcoes() {
+        titulo("m_opcoes");
+        opcao("g_idioma", Textos.NOMES, Textos.IDS, Textos.IDS[Textos.idioma], v -> { for (int i = 0; i < 4; i++) if (Textos.IDS[i].equals(v)) Textos.idioma = i; grava("ui_lang", v); monta(false); });
+        opcao("g_texto", new String[] { "Português (BR)", "English" }, new String[] { "pt-BR", "en" }, ini("game_text", "pt-BR"), v -> grava("game_text", v));
+        opcao("g_res", new String[] { "1×  960×544", "2×  1920×1088", "3×  2880×1632", "4×  3840×2176" }, new String[] { "1", "2", "3", "4" }, ini("render_scale", "2"), v -> grava("render_scale", v));
+        String tex = ini("tex_nearest", "0").equals("1") ? "pp" : ini("hd_textures", "1").equals("1") ? "hd" : "orig";
+        opcao("g_tex", new String[] { "HD", Textos.t("tm_pp"), "Original" }, new String[] { "hd", "pp", "orig" }, tex, v -> grava("tex_nearest", v.equals("pp") ? "1" : "0", "hd_textures", v.equals("orig") ? "0" : "1"));
+        opcao("g_fps", new String[] { "60", "30" }, new String[] { "60", "30" }, ini("frame_rate", "60"), v -> grava("frame_rate", v));
+        opcao("g_ws", new String[] { "16:9", "21:9", Textos.t("ws_tela") }, new String[] { "native", "21:9", "window" }, ini("aspect_ratio", "native"), v -> grava("aspect_ratio", v));
+        opcao("g_fit", new String[] { Textos.t("fit_fit"), Textos.t("fit_stretch"), Textos.t("fit_fill") }, new String[] { "fit", "stretch", "fill" }, ini("aspect", "fit"), v -> grava("aspect", v));
+        opcao("g_toque", new String[] { Textos.t("t_auto"), Textos.t("t_sempre"), Textos.t("t_nunca") }, new String[] { "auto", "always", "never" }, ini("touch_buttons", "auto"), v -> grava("touch_buttons", v));
+        opcao("g_toque_tam", new String[] { Textos.t("t_p"), Textos.t("t_m"), Textos.t("t_g") }, new String[] { "s", "m", "l" }, ini("touch_size", "m"), v -> grava("touch_size", v));
+        opcao("g_abertura", new String[] { Textos.t("ver"), Textos.t("pular") }, new String[] { "0", "1" }, ini("skip_movies", "0"), v -> grava("skip_movies", v));
+        nota("g_nota"); nota("t_nota");
+    }
+
+    interface Escolha { void muda(String v); }
+    void opcao(String chave, String[] nomes, String[] vals, String atual, Escolha e) {
+        LinearLayout l = lin(); l.setGravity(Gravity.CENTER_VERTICAL); l.addView(txt(Textos.t(chave), 14, TXT), new LinearLayout.LayoutParams(0, -2, 0.36f));
+        LinearLayout g = lin(); List<TextView> bs = new ArrayList<>();
+        for (int i = 0; i < vals.length; i++) {
+            String v = vals[i]; TextView b = botao(nomes[i], false); b.setTextSize(px(12.5f)); b.setPadding(dp(4), dp(8), dp(4), dp(8)); b.setSelected(v.equals(atual)); b.setTextColor(v.equals(atual) ? OURO : SUAVE); bs.add(b);
+            b.setOnClickListener(x -> { for (TextView o : bs) { o.setSelected(o == b); o.setTextColor(o == b ? OURO : SUAVE); } e.muda(v); });
+            LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, -1, 1); if (i > 0) p.leftMargin = dp(5); g.addView(b, p);
+        }
+        l.addView(g, new LinearLayout.LayoutParams(0, -2, 0.64f)); LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, -2); p.bottomMargin = dp(7); conteudo.addView(l, p);
+    }
+
+    File pastaSaves() { return inst.arq("recomp/fs/savedata0"); }
+    void saves() {
+        titulo("m_saves"); conteudo.addView(txt(Textos.t("s_lista"), 13, SUAVE)); espaco(conteudo, 6); int n = 0; DateFormat df = DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT);
+        for (int i = 0; i < 100; i++) { File f = new File(pastaSaves(), String.format(Locale.ROOT, "data%04d_0.bin", i)); if (f.isFile()) { linha(Textos.t("s_espaco", i + 1), df.format(new Date(f.lastModified())), TXT); n++; } }
+        if (n == 0) conteudo.addView(txt(Textos.t("s_vazio"), 14, TXT));
+        espaco(conteudo, 10); TextView a = botao(Textos.t("s_backup"), false); a.setEnabled(n > 0); a.setAlpha(n > 0 ? 1 : 0.4f);
+        a.setOnClickListener(v -> abreSeletor(new Intent(Intent.ACTION_CREATE_DOCUMENT).setType("application/zip").addCategory(Intent.CATEGORY_OPENABLE).putExtra(Intent.EXTRA_TITLE, "Disgaea3_saves_" + agora() + ".zip"), P_BACKUP));
+        TextView r = botao(Textos.t("s_restaura"), false); r.setOnClickListener(v -> abreSeletor(new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*").addCategory(Intent.CATEGORY_OPENABLE), P_RESTAURA)); dupla(a, r); nota("s_nota");
+    }
+
+    void dados() {
+        titulo("m_dados"); int hd = inst.texturas("hd"), pp = inst.texturas("pixel_perfeito");
+        linha(Textos.t("d_jogo"), Textos.t(pronto ? "instalado" : "ausente"), pronto ? VERDE : CARMIM2);
+        linha(Textos.t("d_hd"), hd > 0 ? Textos.t("n_arq", hd) : Textos.t("opcional"), hd > 0 ? VERDE : SUAVE);
+        linha(Textos.t("tm_pp"), pp > 0 ? Textos.t("n_arq", pp) : Textos.t("opcional"), pp > 0 ? VERDE : SUAVE);
+        linha(Textos.t("d_trad"), Textos.t("noapp"), VERDE); espaco(conteudo, 8);
+        File[] l = inst.raiz.listFiles();   // um arquivo deixado na pasta do app entra direto, sem passar pelo seletor
+        if (l != null) for (File f : l) if (f.isFile() && f.getName().toLowerCase(Locale.ROOT).matches(".*\\.(iso|zip|vpk)")) { TextView b = botao(Textos.t("d_achado", f.getName()), true); b.setOnClickListener(v -> instala(() -> new FileInputStream(f).getChannel(), null)); conteudo.addView(b, new LinearLayout.LayoutParams(-1, -2)); espaco(conteudo, 6); }
+        TextView a = botao(Textos.t("d_arquivo"), !pronto); a.setOnClickListener(v -> escolheArquivo());
+        TextView p = botao(Textos.t("d_pasta"), false); p.setOnClickListener(v -> abreSeletor(new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE), P_PASTA)); dupla(a, p);
+        if (pronto) { TextView v = botao(Textos.t("d_verifica"), false); v.setOnClickListener(x -> trabalha(() -> { List<String> r = inst.verifica(LauncherActivity::anota); if (r.isEmpty()) return Textos.t("f_verifica"); throw new Instalador.Aviso("f_ruins", "" + r.size()); })); conteudo.addView(v, new LinearLayout.LayoutParams(-1, -2)); espaco(conteudo, 6); }
+        nota("d_nota");
+    }
+
+    void novidades() {
+        titulo("m_novidades"); Novidades.Versao n = nov.nova();
+        linha(Textos.t("v_instalada"), versaoApp(), TXT);
+        linha(Textos.t("v_situacao"), Novidades.procurando ? Textos.t("v_procurando") : n != null ? Textos.t("v_nova", n.nome) : nov.ultima() > 0 ? Textos.t("v_emdia", DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT).format(new Date(nov.ultima()))) : Textos.t("v_nunca"), Novidades.procurando || n != null ? OURO : nov.ultima() > 0 ? VERDE : SUAVE);
+        espaco(conteudo, 6); if (n != null) { nota("v_como"); espaco(conteudo, 8); }
+        TextView b = botao(Textos.t("v_procurar"), false); b.setOnClickListener(v -> procura(true));
+        TextView g = botao(Textos.t("v_pagina"), n != null); g.setOnClickListener(v -> { try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(Novidades.PAGINA))); } catch (Exception e) { caixaDialogo(Novidades.PAGINA, null); } }); dupla(b, g);
+        opcao("v_abrir", new String[] { Textos.t("sim"), Textos.t("nao") }, new String[] { "1", "0" }, nov.aoAbrir() ? "1" : "0", v -> nov.aoAbrir(v.equals("1")));
+        for (Novidades.Versao v : nov.lista()) {
+            TextView t = txt(v.nome + "   " + v.data + (v.codigo > nov.instalada ? "   " + Textos.t("v_selo") : ""), 15, OURO); t.setTypeface(Typeface.DEFAULT_BOLD); t.setPadding(0, dp(12), 0, dp(4)); conteudo.addView(t);
+            for (String s : v.notas) { TextView i = txt("•  " + s, 13.5f, TXT); i.setPadding(dp(6), dp(2), 0, dp(2)); conteudo.addView(i); }
+        }
+        focavel();
+    }
+    /** So texto no fim da pagina: com o controle, a lista precisa receber o foco para rolar. */
+    void focavel() { TextView f = (TextView) conteudo.getChildAt(conteudo.getChildCount() - 1); f.setFocusable(true); }
+
+    /** pedido: o jogador apertou o botao, entao diz o resultado; ao abrir o app, so aparece se houver versao nova. */
+    void procura(boolean pedido) {
+        if (Novidades.procurando) return; Novidades.procurando = true; if (pagina.equals("novidades") && trabalho == null) preenche(); Novidades n = nov;
+        new Thread(() -> {
+            String r = null;
+            try { n.procura(); } catch (java.io.FileNotFoundException e) { r = Textos.t("v_semlista"); } catch (Exception e) { r = Textos.t("v_falhou"); Log.w("Disgaea3", "novidades: " + e); }
+            String m = r; Novidades.procurando = false; LauncherActivity a = viva; if (a == null) return;
+            a.runOnUiThread(() -> {
+                if (a.isFinishing() || trabalho != null) return; if (a.pagina.equals("novidades") || a.nov.nova() != null) a.monta(!a.pagina.equals("novidades"));
+                if (pedido) { Novidades.Versao v = a.nov.nova(); a.caixaDialogo(m != null ? m : v != null ? Textos.t("v_nova", v.nome) + "\n\n" + Textos.t("v_como") : Textos.t("v_ultima"), null); }
+            });
+        }, "novidades").start();
+    }
+
+    void progresso() {
+        progTxt = txt("", 18, TXT); progTxt.setPadding(0, dp(30), 0, dp(12)); conteudo.addView(progTxt);
+        barra = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal); barra.setMax(1000); barra.setProgressTintList(ColorStateList.valueOf(CARMIM)); barra.setIndeterminateTintList(ColorStateList.valueOf(OURO)); barra.setProgressBackgroundTintList(ColorStateList.valueOf(BORDA)); barra.setScaleY(2.2f); conteudo.addView(barra, new LinearLayout.LayoutParams(-1, dp(18)));
+        progArq = txt("", 12, SUAVE); progArq.setPadding(0, dp(10), 0, dp(18)); conteudo.addView(progArq);
+        TextView c = botao(Textos.t("cancelar"), false); c.setOnClickListener(v -> { if (inst != null) inst.cancelar = true; Instalador e = emUso; if (e != null) e.cancelar = true; }); conteudo.addView(c, new LinearLayout.LayoutParams(dp(180), -2)); c.requestFocus();
+    }
+
+    // ---- acoes
+    void joga() {
+        if (trabalho != null) return;
+        if (inst.partesOk()) { startActivity(new Intent(this, Disgaea3Activity.class)); return; }
+        abrirDepois = true; trabalha(() -> { inst.partes(LauncherActivity::anota); return null; });   // primeira vez, ou app atualizado
+    }
+    static boolean abrirDepois; static volatile Instalador emUso;
+
+    interface Tarefa { String faz() throws IOException; }
+    interface Abre { java.nio.channels.FileChannel canal() throws IOException; }
+    static void anota(String nome, long f, long t) { passo = nome; feito = f; total = t; }
+
+    void trabalha(Tarefa t) {
+        if (trabalho != null) return;
+        anota(null, 0, 0); emUso = inst; getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        trabalho = new Thread(() -> {
+            String fim; boolean erro = false;
+            try { fim = t.faz(); }
+            catch (Instalador.Aviso e) { fim = Textos.t(e.chave, e.extra); erro = true; Log.w("Disgaea3", "launcher: " + e.getMessage()); }
+            catch (Exception e) { fim = Textos.t("e_geral", e.getMessage()); erro = true; Log.e("Disgaea3", "launcher", e); }
+            recado = fim; recadoErro = erro; trabalho = null; emUso = null; LauncherActivity a = viva; if (a != null) a.runOnUiThread(a::acabou);
+        }, "instalador");
+        trabalho.start(); menuLigado(false); preenche(); atualiza(); mostra();
+    }
+    void acabou() { getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); monta(true); boolean j = abrirDepois && !recadoErro; abrirDepois = false; mostraRecado(); if (j && pronto) joga(); }
+    void mostraRecado() { String r = recado; recado = null; if (r != null && !isFinishing()) caixaDialogo(r, null); }
+    void menuLigado(boolean l) { for (int i = 0; i < menu.getChildCount(); i++) { View v = menu.getChildAt(i); v.setEnabled(l); v.setFocusable(l); v.setAlpha(l ? 1 : 0.4f); } }
+
+    void mostra() {   // repete enquanto houver trabalho
+        if (trabalho == null) { if (recado != null) acabou(); return; }
+        if (progTxt == null) preenche(); menuLigado(false);
+        long f = feito, t = total; String p = passo;
+        if (p == null) { progTxt.setText(Textos.t("lendo")); barra.setIndeterminate(true); progArq.setText(""); }
+        else if (t <= 0) { progTxt.setText(Textos.t("preparando")); barra.setIndeterminate(true); progArq.setText(""); }
+        else { barra.setIndeterminate(false); barra.setProgress((int) (f * 1000 / t)); progTxt.setText(String.format("%d%%   %.2f / %.2f GB", f * 100 / t, f / 1e9, t / 1e9)); progArq.setText(p); }
+        progTxt.removeCallbacks(rep); progTxt.postDelayed(rep, 200);
+    }
+    final Runnable rep = this::mostra;
+
+    void atualiza() {
+        boolean tr = trabalho != null; estado.setText(tr ? "●  " + Textos.t("verificando") : "●  " + Textos.t(pronto ? "pronto" : "faltam")); if (tr) estado.setText("●  …"); estado.setTextColor(tr ? OURO : pronto ? VERDE : CARMIM2);
+        if (!tr && inst != null && inst.jogoOk() != pronto) monta(true);
+    }
+
+    void instala(Abre a, Uri pasta) {
+        trabalha(() -> {
+            if (pasta != null) inst.instala(new Fonte.Pasta(getContentResolver(), pasta), LauncherActivity::anota);
+            else try (java.nio.channels.FileChannel c = a.canal()) { Fonte f = Fonte.de(c); if (f == null) throw new Instalador.Aviso("e_formato", ""); inst.instala(f, LauncherActivity::anota); }
+            return Textos.t(inst.jogoOk() ? "f_instala" : "f_tex");
+        });
+    }
+
+    void escolheArquivo() { abreSeletor(new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*").addCategory(Intent.CATEGORY_OPENABLE), P_ARQUIVO); }
+    void abreSeletor(Intent i, int codigo) {   // comeca na pasta Download: em "Recentes" as ISOs nao aparecem
+        i.putExtra(android.provider.DocumentsContract.EXTRA_INITIAL_URI, android.provider.DocumentsContract.buildDocumentUri("com.android.externalstorage.documents", "primary:Download"));
+        try { startActivityForResult(i, codigo); } catch (Exception e) { caixaDialogo(Textos.t("e_geral", e.getMessage()), null); }
+    }
+
+    @Override protected void onActivityResult(int cod, int res, Intent d) {
+        if (res != RESULT_OK || d == null || d.getData() == null) return; Uri u = d.getData();
+        if (cod == P_PASTA) instala(null, u);
+        else if (cod == P_ARQUIVO) instala(() -> { ParcelFileDescriptor p = getContentResolver().openFileDescriptor(u, "r"); if (p == null) throw new IOException("" + u); return new ParcelFileDescriptor.AutoCloseInputStream(p).getChannel(); }, null);
+        else if (cod == P_BACKUP) trabalha(() -> { try (OutputStream o = getContentResolver().openOutputStream(u, "wt")) { zipa(o); } return Textos.t("f_backup"); });
+        else if (cod == P_RESTAURA) caixaDialogo(Textos.t("s_confirma"), () -> trabalha(() -> { restaura(u); return Textos.t("f_restaura"); }));
+    }
+
+    void zipa(OutputStream o) throws IOException {
+        File[] l = pastaSaves().listFiles(); byte[] b = new byte[1 << 16];
+        try (ZipOutputStream z = new ZipOutputStream(o)) { if (l != null) for (File f : l) if (f.isFile()) { ZipEntry e = new ZipEntry(f.getName()); e.setTime(f.lastModified()); z.putNextEntry(e); try (InputStream s = new FileInputStream(f)) { for (int r; (r = s.read(b)) > 0; ) z.write(b, 0, r); } z.closeEntry(); } }
+    }
+    void restaura(Uri u) throws IOException {
+        Map<String, byte[]> m = new LinkedHashMap<>(); Map<String, Long> datas = new LinkedHashMap<>(); boolean ok = false; long soma = 0; byte[] b = new byte[1 << 16];
+        try (ZipInputStream z = new ZipInputStream(getContentResolver().openInputStream(u))) {
+            for (ZipEntry e; (e = z.getNextEntry()) != null; ) {
+                String n = e.getName(); if (n.contains("/") || n.contains("\\") || n.equals("..") || !n.matches("[\\w.\\-]+")) throw new Instalador.Aviso("s_ruim", "");
+                java.io.ByteArrayOutputStream o = new java.io.ByteArrayOutputStream(); for (int r; (r = z.read(b)) > 0; ) { o.write(b, 0, r); if ((soma += r) > 400L << 20) throw new Instalador.Aviso("s_ruim", ""); }
+                m.put(n, o.toByteArray()); datas.put(n, e.getTime()); ok |= n.matches("data\\d{4}_\\d+\\.bin");
+            }
+        } catch (java.util.zip.ZipException e) { throw new Instalador.Aviso("s_ruim", ""); }
+        if (!ok) throw new Instalador.Aviso("s_ruim", "");
+        File d = pastaSaves(); File[] l = d.listFiles(); d.mkdirs();
+        if (l != null && l.length > 0) { File s = inst.arq("saves_backup"); s.mkdirs(); zipa(new FileOutputStream(new File(s, "antes_de_restaurar_" + agora() + ".zip"))); }
+        for (Map.Entry<String, byte[]> e : m.entrySet()) { File t = new File(d, e.getKey() + ".parte"); try (OutputStream o = new FileOutputStream(t)) { o.write(e.getValue()); } }   // tudo gravado antes de trocar qualquer um
+        if (l != null) for (File f : l) if (f.isFile()) f.delete();
+        for (String n : m.keySet()) { File x = new File(d, n); if (!new File(d, n + ".parte").renameTo(x)) throw new IOException(n); if (datas.get(n) > 0) x.setLastModified(datas.get(n)); }
+    }
+
+    // ---- recomp/settings.ini: o do jogo; o que faltar nele vem do settings_shared.ini (runtime/core/settings.h)
+    static Map<String, String> leIni(File f) {
+        Map<String, String> m = new LinkedHashMap<>();
+        try (BufferedReader r = new BufferedReader(new InputStreamReader(new FileInputStream(f), StandardCharsets.UTF_8))) {
+            for (String l; (l = r.readLine()) != null; ) { l = l.trim(); int i = l.indexOf('='); if (!l.startsWith("#") && i > 0) m.put(l.substring(0, i).trim(), l.substring(i + 1).trim()); }
+        } catch (IOException e) { /* ainda nao existe */ }
+        return m;
+    }
+    String ini(String k, String padrao) {
+        if (inst == null) return padrao; String v = leIni(inst.arq("recomp/settings.ini")).get(k); if (v == null) v = leIni(inst.arq("settings_shared.ini")).get(k); return v == null ? padrao : v;
+    }
+    void grava(String... kv) {
+        File f = inst.arq("recomp/settings.ini"); Map<String, String> m = leIni(f);
+        if (m.isEmpty()) { String[] p = { "fullscreen", "1", "render_scale", "2", "game_language", "english_us", "ui_lang", Textos.IDS[Textos.idioma], "game_text", "pt-BR", "hd_textures", "1", "skip_movies", "0", "touch_intro_shown", "1" }; for (int i = 0; i < p.length; i += 2) m.put(p[i], p[i + 1]); }
+        for (int i = 0; i < kv.length; i += 2) m.put(kv[i], kv[i + 1]);
+        StringBuilder s = new StringBuilder("# Disgaea 3 (launcher do Android)\n"); for (Map.Entry<String, String> e : m.entrySet()) s.append(e.getKey()).append(" = ").append(e.getValue()).append('\n');
+        f.getParentFile().mkdirs(); File t = new File(f.getPath() + ".parte");
+        try (OutputStream o = new FileOutputStream(t)) { o.write(s.toString().getBytes(StandardCharsets.UTF_8)); } catch (IOException e) { caixaDialogo(Textos.t("e_geral", e.getMessage()), null); return; }
+        if (!t.renameTo(f)) { f.delete(); t.renameTo(f); }
+    }
+
+    // ---- pecas
+    static String agora() { return new SimpleDateFormat("yyyyMMdd-HHmmss", Locale.ROOT).format(new Date()); }
+    String versaoApp() { try { return getPackageManager().getPackageInfo(getPackageName(), 0).versionName; } catch (Exception e) { return "?"; } }
+    float px(float sp) { return sp * escala(); }
+    LinearLayout lin() { return new LinearLayout(this); }
+    LinearLayout col() { LinearLayout l = new LinearLayout(this); l.setOrientation(LinearLayout.VERTICAL); return l; }
+    TextView txt(String s, float sp, int cor) { TextView t = new TextView(this); t.setText(s); t.setTextSize(px(sp)); t.setTextColor(cor); return t; }
+    void espaco(LinearLayout l, int d) { l.addView(new View(this), new LinearLayout.LayoutParams(-1, dp(d))); }
+    void titulo(String k) { TextView t = txt(Textos.t(k), 19, TXT); t.setTypeface(Typeface.DEFAULT_BOLD); t.setPadding(0, 0, 0, dp(10)); conteudo.addView(t); }
+    void nota(String k) { TextView t = txt(Textos.t(k), 12, SUAVE); t.setPadding(0, dp(6), 0, 0); t.setLineSpacing(0, 1.15f); conteudo.addView(t); }
+    void linha(String a, String b, int cor) { LinearLayout l = lin(); l.setPadding(0, dp(4), 0, dp(4)); l.addView(txt(a, 14, TXT), new LinearLayout.LayoutParams(0, -2, 1)); l.addView(txt(b, 14, cor)); conteudo.addView(l); }
+    void dupla(View a, View b) { LinearLayout l = lin(); l.addView(a, new LinearLayout.LayoutParams(0, -1, 1)); LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, -1, 1); p.leftMargin = dp(8); l.addView(b, p); conteudo.addView(l, new LinearLayout.LayoutParams(-1, -2)); espaco(conteudo, 6); }
+    GradientDrawable caixa(int cor, int borda, int larg, int raio) { GradientDrawable g = new GradientDrawable(); g.setColor(cor); g.setCornerRadius(dp(raio)); if (larg > 0) g.setStroke(dp(larg), borda); return g; }
+    TextView botao(String s, boolean forte) {
+        TextView b = txt(s, 14.5f, Color.WHITE); b.setGravity(Gravity.CENTER); b.setTypeface(forte ? Typeface.DEFAULT_BOLD : Typeface.create("sans-serif-medium", Typeface.NORMAL)); b.setPadding(dp(14), dp(10), dp(14), dp(10)); b.setMinimumHeight(dp(40)); b.setClickable(true); b.setFocusable(true);
+        StateListDrawable e = new StateListDrawable();
+        e.addState(new int[] { android.R.attr.state_focused }, caixa(forte ? CARMIM2 : 0xff382f66, OURO, 3, 9)); e.addState(new int[] { android.R.attr.state_selected }, caixa(0xff2f2452, OURO, 1, 9)); e.addState(new int[0], caixa(forte ? CARMIM : 0xff272047, forte ? 0xffff6b86 : BORDA, 1, 9));
+        b.setBackground(new RippleDrawable(ColorStateList.valueOf(0x40ffffff), e, null)); return b;
+    }
+    void caixaDialogo(String msg, Runnable sim) {
+        LinearLayout l = col(); l.setBackground(caixa(PAINEL2, OURO, 1, 14)); l.setPadding(dp(22), dp(20), dp(22), dp(16)); TextView t = txt(msg, 15, TXT); t.setPadding(0, 0, 0, dp(16)); l.addView(t); LinearLayout bs = lin(); bs.setGravity(Gravity.END); l.addView(bs);
+        AlertDialog d = new AlertDialog.Builder(this).setView(l).create(); if (d.getWindow() != null) d.getWindow().setBackgroundDrawable(new ColorDrawable(0));
+        if (sim != null) { TextView n = botao(Textos.t("cancelar"), false); n.setOnClickListener(v -> d.dismiss()); bs.addView(n); View s = new View(this); bs.addView(s, new LinearLayout.LayoutParams(dp(8), 1)); }
+        TextView o = botao(Textos.t(sim != null ? "sim" : "ok"), true); o.setOnClickListener(v -> { d.dismiss(); if (sim != null) sim.run(); }); bs.addView(o, new LinearLayout.LayoutParams(dp(110), -2)); d.setOnShowListener(x -> o.requestFocus());
+        if (d.getWindow() != null) { d.getWindow().setFlags(WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE, WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE); telaCheia(d.getWindow()); }   // sem isto a caixa traz de volta as barras do Android
+        d.show(); if (d.getWindow() != null) d.getWindow().clearFlags(WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE);
+    }
+}

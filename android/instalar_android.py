@@ -1,0 +1,56 @@
+#!/usr/bin/env python3
+"""Instala o APK do Disgaea 3 e envia os dados do jogo (os que o Preparar Disgaea 3.bat montou neste PC) para o Android por USB.
+
+E o caminho por cabo; sem PC, o launcher do app instala os mesmos dados de uma ISO, um ZIP/VPK ou uma pasta. Vai so o que o jogo le
+(o programa e a traducao ja estao no APK); repetir o comando envia apenas o que mudou. O save do aparelho nunca e trocado: o save do PC so e copiado
+quando o aparelho ainda nao tem nenhum (--sem-save: nem assim).
+
+uso: python android/instalar_android.py [--so-apk | --so-dados] [--sem-texturas] [--sem-save] [--serie <adb>]
+"""
+import argparse, os, shutil, subprocess, sys
+
+AQUI = os.path.dirname(os.path.abspath(__file__)); PORT = os.path.dirname(AQUI)
+TITLE, PACOTE = "PCSB00098", "br.disgaea3.port"
+DEST = f"/sdcard/Android/data/{PACOTE}/files"
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    for o in ("--so-apk", "--so-dados", "--sem-texturas", "--sem-save"): p.add_argument(o, action="store_true")
+    p.add_argument("--serie"); p.add_argument("--apk", default=os.path.join(PORT, "dist", "Disgaea3-Android-arm64.apk"))
+    p.add_argument("--biblioteca", default=os.path.join(os.environ.get("ATIV_DUMP") or os.path.join(os.environ.get("LOCALAPPDATA", ""), "ProjectNativ", "Nativ", "library"), "decrypted", TITLE))
+    x = p.parse_args(); adb = shutil.which("adb")
+    if not adb: sys.exit("adb nao encontrado: winget install Google.PlatformTools")
+    A = [adb] + (["-s", x.serie] if x.serie else [])
+    def sh(cmd): return subprocess.run(A + ["shell", cmd], capture_output=True, text=True, encoding="utf-8", errors="replace").stdout.strip()
+    if subprocess.run(A + ["get-state"], capture_output=True, text=True).stdout.strip() != "device":
+        sys.exit("Nenhum aparelho no adb: ligue a depuracao USB, conecte o cabo e aceite a autorizacao na tela.")
+    if "arm64-v8a" not in sh("getprop ro.product.cpu.abilist"): sys.exit("Este aparelho nao e ARM64.")
+    if not x.so_dados:
+        print("Instalando o APK...", flush=True); r = subprocess.run(A + ["install", "-r", x.apk], capture_output=True, text=True)
+        if r.returncode: sys.exit("O Android recusou o APK: " + (r.stdout + r.stderr).strip())
+    if x.so_apk: return print("Pronto.")
+    B = x.biblioteca; envia = []
+    def poe(local, rel, obrig=True):
+        if os.path.exists(local): envia.append((local, rel))
+        elif obrig: sys.exit(f"Falta {local}: rode Preparar Disgaea 3.bat")
+    poe(os.path.join(B, "app0", "Data"), "app0/Data")
+    for f in ("param.sfo", "icon0.png", "pic0.png", "trophy"): poe(os.path.join(B, "app0", "sce_sys", f), "app0/sce_sys/" + f, False)
+    if not x.sem_texturas:
+        for d in ("hd", "pixel_perfeito"): poe(os.path.join(B, "texturas", d), "texturas/" + d, False)
+    save = os.path.join(B, "recomp", "fs", "savedata0")
+    if not x.sem_save and os.path.isdir(save) and os.listdir(save):
+        if sh(f"ls -A {DEST}/recomp/fs/savedata0 2>/dev/null"): print("O aparelho ja tem save: o do PC nao foi copiado.")
+        else: envia.append((save, "recomp/fs/savedata0"))
+    for i, (local, rel) in enumerate(envia, 1):
+        alvo = f"{DEST}/{rel}"; mae = alvo.rsplit("/", 1)[0]; pastas = [mae]
+        # o adb nao consegue criar pastas em Android/data (Operation not permitted); o shell consegue: todas antes, vazias
+        if os.path.isdir(local): pastas = [alvo + d[len(local):].replace(os.sep, "/") for d, _, _ in os.walk(local)]
+        sh("mkdir -p " + " ".join(f"'{d}'" for d in pastas))
+        print(f"[{i}/{len(envia)}] {rel}", flush=True)
+        r = subprocess.run(A + ["push", "--sync", local, mae + "/"], capture_output=True, text=True, encoding="utf-8", errors="replace")
+        if r.returncode: sys.exit("Falha no envio: " + (r.stdout + r.stderr).strip()[-600:])
+    print("Pronto. Abra Disgaea 3 no aparelho.")
+
+
+if __name__ == "__main__": main()
