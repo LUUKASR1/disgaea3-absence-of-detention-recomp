@@ -1,4 +1,4 @@
-<p align="center"><img alt="Disgaea 3: Absence of Detention — Port Nativo para Windows" src="https://raw.githubusercontent.com/LUUKASR1/disgaea3-absence-of-detention-recomp/main/docs/images/banner.png" width="820"></p>
+<p align="center"><img alt="Disgaea 3: Absence of Detention (PSVITA) Port Nativo para Windows" src="https://raw.githubusercontent.com/LUUKASR1/disgaea3-absence-of-detention-recomp/main/docs/images/banner.png" width="820"></p>
 
 <h1 align="center">Disgaea 3: Absence of Detention — Recomp</h1>
 <p align="center"><b>Windows x64</b> · jogue o seu próprio dump de PS Vita, recompilado para rodar nativamente, com texturas e retratos do PS3.<br>
