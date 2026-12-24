@@ -13,7 +13,7 @@ sufixo _ps3 protege o arquivo: o ampliar_texturas.py nunca sobrescreve um HD que
 nao termine em _ia/_lz.  Os retratos do Vita que nao existem no PS3 ficam como
 estao (saem do Ampliar Texturas HD, 80x80 -> 640x640).
 
-uso: python retratos_ps3.py --nativ <pasta ProjectNativ> --ps3 <pasta Data do PS3 ou START.dat>
+uso: python retratos_ps3.py --nativ <pasta ProjectNativ> --ps3 <pasta Data do PS3, pasta do jogo ou ISO do disco>
      [--motor auto|realesrgan|lanczos] [--modelo auto] [--realesrgan EXE] [--limite N] [--refazer]
 """
 import argparse, os, struct, sys, tempfile
@@ -21,6 +21,8 @@ from pathlib import Path
 
 AQUI = Path(__file__).resolve().parent
 sys.path.insert(0, str(AQUI))
+
+import ps3dump
 
 M64 = (1 << 64) - 1
 FMT = 0x95008000          # P8 80x80, filtro linear: o formato que o jogo usa nos retratos
@@ -167,7 +169,7 @@ def render(pal, idx, Image, lado=LADO):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--nativ", help="pasta ProjectNativ"); ap.add_argument("--pasta", type=Path, help="pasta texturas (em vez de --nativ)")
-    ap.add_argument("--ps3", required=True, help="pasta Data do PS3 (ou o START.dat)")
+    ap.add_argument("--ps3", required=True, help="pasta Data do PS3, pasta do jogo, ISO do disco ou o START.dat")
     ap.add_argument("--motor", choices=("auto", "realesrgan", "lanczos"), default="auto")
     ap.add_argument("--modelo", default="auto", help="auto, realesrgan-x4plus-anime ou realesrgan-x4plus")
     ap.add_argument("--realesrgan"); ap.add_argument("--limite", type=int, default=0)
@@ -180,9 +182,11 @@ def main():
     if not a.pasta and not a.nativ: fim("informe --nativ ou --pasta")
     raiz = a.pasta or at.pasta_texturas(a.nativ)
     vita_start = raiz.parent / "app0" / "Data" / "START.dat"
-    ps3 = Path(a.ps3); ps3_start = ps3 / "START.dat" if ps3.is_dir() else ps3
     if not vita_start.is_file(): fim(f"nao achei o START.dat do Vita em {vita_start}")
-    if not ps3_start.is_file(): fim(f"nao achei o START.dat do PS3 em {ps3_start}")
+    try:
+        ps3_start = ps3dump.abrir(a.ps3).arquivo("START.dat")
+    except Exception as erro:
+        fim(str(erro))
     vita = le_vita(vita_start); ps3f = le_ps3(ps3_start, Image)
     pares, vistas = [], set()
     for e in sorted(MAPA):

@@ -6,10 +6,13 @@ Base: [Project Nativ](https://github.com/TheLostPantheon/nativ) v0.1.6 (GPL-2.0 
 
 1. Baixe `ProjectNativ-v0.1.6-windows.zip` nas releases do Nativ e extraia ao lado da pasta `port`.
 2. Abra o Project Nativ e adicione o `PSVUPDAT.PUP`. Feche o programa.
-3. Rode `Preparar Disgaea 3.bat`. Ele acha o Nativ sozinho, aplica as correções do port e grava tudo em `port\preparar.log`. Só é preciso rodar de novo quando o pack/port for atualizado.
-4. Abra `Disgaea3Launcher.exe` (launcher com ícone do Mao) — ou `Iniciar Disgaea 3.bat`, que também abre o `.exe` — e clique em **Jogar**.
+3. Deixe o dump do **PS Vita (PCSB00098 1.01)** ao lado da pasta `port`: as pastas `PCSB00098` e `PCSB00098_patch`, ou um arquivo **ISO, ZIP ou VPK** do dump (arraste o arquivo sobre `Preparar Disgaea 3.bat` para escolher um caminho específico). O patch 1.01 pode estar dentro do arquivo, na pasta `PCSB00098_patch` ao lado ou ser passado em `--atualizacao <pasta|arquivo>`. A ISO do **PS3** não instala no port do Windows — ela só serve aos extras opcionais do PS3 (`retratos_ps3.py`/`cenarios_ps3.py`).
+4. Rode `Preparar Disgaea 3.bat`. Ele acha o Nativ sozinho, lê as pastas ou a ISO/ZIP/VPK, aplica as correções do port e grava tudo em `port\preparar.log`. Só é preciso rodar de novo quando o pack/port for atualizado.
+5. Abra `Disgaea3Launcher.exe` (launcher com ícone do Mao) — ou `Iniciar Disgaea 3.bat`, que também abre o `.exe` — e clique em **Jogar**.
 
 O jogo também inicia pelo próprio Project Nativ (o pack já fica instalado), mas o launcher aplica as opções do port e mantém o watchdog ligado.
+
+Quando a fonte é ISO, ZIP ou VPK, o `preparar.py` extrai só o necessário (`Data/`, `sce_sys/` e os arquivos da atualização 1.01) na primeira vez para `%LOCALAPPDATA%\ProjectNativ\vita_iso_cache`; o arquivo original não é alterado e as execuções seguintes reaproveitam o cache (que pode ser apagado depois de preparar). Uso pela linha de comando: `python preparar.py --nativ <ProjectNativ> --dump <pasta|ISO|ZIP|VPK> [--atualizacao <pasta|arquivo>]`.
 
 ## Launcher (`Disgaea3Launcher.exe` / `Iniciar Disgaea 3.bat` / `iniciar.py`)
 
@@ -18,7 +21,7 @@ O `Disgaea3Launcher.exe` na raiz do port é o `iniciar.py` compilado com PyInsta
 Interface em **PT-BR, inglês, espanhol e japonês** (o idioma escolhido também vale para a seção do port no F10; em japonês o launcher usa Yu Gothic UI/MS Gothic/Meiryo).
 
 - **Jogar**: inicia o `game_host.exe` direto, sem janela de console. Fechar o launcher não fecha o jogo.
-- **Preparar / Recompilar**: executa o `preparar.py`.
+- **Preparar / Recompilar**: executa o `preparar.py` — usa o dump em pastas ou uma ISO/ZIP/VPK ao lado do port. Para escolher um arquivo específico, arraste-o sobre `Preparar Disgaea 3.bat` (ou use `--dump`).
 - **Gráficos**: taxa de quadros (30 fps original do Vita ou **60 fps** recomendado) e leitura da taxa do monitor em Hz (ex.: 180 Hz; a apresentação acompanha o monitor), resolução interna (1× a 6×; padrão **6×**), opção **Resolução nativa automática** (calcula a escala pela altura da tela; em 1440p = 3×), widescreen (16:9, 21:9, 32:9 ou Janela), layout do HUD (Bordas, 16:9 central, Esticado), preencher a tela (Fit/Stretch/Fill), FSR 3.1, modo de texturas (HD / Pixel perfeito / Original), salvar texturas originais, mundo em resolução total, geração de quadros, tela cheia e nitidez.
 - **Jogo e idiomas**: pular abertura e vídeos ao iniciar; idioma do launcher e do F10 (PT-BR, EN, ES, JA); texto do jogo (English (USA) ou Português (Brasil), aplicado na próxima inicialização).
 - **Saves**: lista os saves do port, faz backup ZIP, restaura, exporta/importa a pasta e abre a pasta.
@@ -101,7 +104,9 @@ Cobertura: as 730 texturas em HD atuais cobrem retratos do menu (PS3/Vita), cen�
 
 O `retratos_ps3.py` usa o dump do PS3 para gerar os retratos do menu em resolução maior: o `WF.lzs` do Vita traz 145 entradas / 460 paletas 80×80 e o `WF.LZS` do PS3 traz as mesmas artes em 96×96. O mapa de cada paleta do Vita para a imagem do PS3 (398 chaves únicas) foi conferido visualmente: 352 retratos saem em **768×768** (96×96 × 8, Real-ESRGAN) e são gravados como `texturas/hd/<chave>_80x80_f95_cc_ps3.png` — o sufixo `_ps3` fica protegido e o `ampliar_texturas.py` nunca sobrescreve; os 46 retratos que só existem no Vita (80×80) saem em **640×640** (`_ia`). Seis entradas do WF.lzs (135–137, 140–142) usam um layout que não é P8 e ficam sem HD.
 
-Uso: `python retratos_ps3.py --nativ <ProjectNativ> --ps3 "<Data do PS3>"` (`--motor lanczos|realesrgan|auto`, `--limite N`, `--refazer`, `--pixel-perfeito`).
+Uso: `python retratos_ps3.py --nativ <ProjectNativ> --ps3 "<Data do PS3, pasta do jogo (PS3_GAME) ou ISO do disco>"` (`--motor lanczos|realesrgan|auto`, `--limite N`, `--refazer`, `--pixel-perfeito`).
+
+O `--ps3` aceita a pasta `Data`, a pasta do jogo (com `PS3_GAME\USRDIR\Data`), o `START.dat` ou a **ISO do disco** (`*.iso`, ISO9660 sem cifra). Com a ISO, só os arquivos usados são extraídos na primeira vez para `%LOCALAPPDATA%\ProjectNativ\ps3_iso_cache` (os mapas só entram quando o `cenarios_ps3.py` precisa deles); a ISO não é alterada e as execuções seguintes reaproveitam o cache.
 
 ### Cenários, objetos 3D, fundos e UI do PS3 (`cenarios_ps3.py`)
 
@@ -110,7 +115,7 @@ O `cenarios_ps3.py` casa as texturas de UI/wbg (`START.dat > texture.lzs`, 12 te
 - Sem `--pixel-perfeito`: gera as versões ampliadas (`Real-ESRGAN` / `Lanczos`) com sufixo `_ps3` em `texturas/hd`.
 - Com `--pixel-perfeito`: exporta as 284 texturas 1:1 RGBA do PS3 sem IA nem suavização em `texturas/pixel_perfeito` (somando **636** texturas 1:1 do PS3 junto com os 352 retratos de `retratos_ps3.py --pixel-perfeito`).
 
-Uso: `python cenarios_ps3.py --nativ <ProjectNativ> --ps3 "<Data do PS3>"` (`--motor lanczos|realesrgan|auto`, `--limite N`, `--refazer`, `--dry-run`, `--pixel-perfeito`).
+Uso: `python cenarios_ps3.py --nativ <ProjectNativ> --ps3 "<Data do PS3, pasta do jogo (PS3_GAME) ou ISO do disco>"` (`--motor lanczos|realesrgan|auto`, `--limite N`, `--refazer`, `--dry-run`, `--pixel-perfeito`).
 
 ## Saves
 

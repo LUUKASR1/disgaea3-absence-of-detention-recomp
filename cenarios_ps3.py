@@ -9,7 +9,7 @@ equivalente no PS3 pela comparacao de miniaturas (espelhando na vertical no caso
 modelos 3D/mapas), calcula a chave do Nativ (gfx_gpu.c) e amplia com o mesmo pipeline
 do ampliar_texturas.py, gravando <chave>_<L>x<A>_f95_<rr|cc>_ps3.png em texturas/hd/.
 
-uso: python cenarios_ps3.py --nativ <pasta ProjectNativ> --ps3 <pasta Data do PS3>
+uso: python cenarios_ps3.py --nativ <pasta ProjectNativ> --ps3 <pasta Data do PS3, pasta do jogo ou ISO do disco>
      [--motor auto|realesrgan|lanczos] [--modelo auto] [--realesrgan EXE] [--limite N] [--refazer] [--dry-run]
 """
 import argparse, os, shutil, struct, sys, tempfile
@@ -20,6 +20,7 @@ sys.path.insert(0, str(AQUI))
 
 import ampliar_texturas as at
 import retratos_ps3 as rp
+import ps3dump
 
 LIMITE_DIFF = 4.0       # diferenca media maxima por canal (0..255) na miniatura 24x24
 LADOS_VALIDOS = {16, 32, 64, 128, 256, 512, 1024}
@@ -173,7 +174,7 @@ def coleta_itens(vita_data, ps3_data, Image):
 
     # 1. START.dat: UI + fundos wbg01..06 (sem inversao)
     vs = _nis_bytes((vita_data / "START.dat").read_bytes(), be=False)
-    ps = _nis_bytes((ps3_data / "START.dat").read_bytes(), be=True)
+    ps = _nis_bytes(ps3_data.arquivo("START.dat").read_bytes(), be=True)
     v_tex = _nis_bytes(rp.lzs(vs["texture.lzs"]), be=False)
     n_ui = 0
     for vk, pk in UI_PARES:
@@ -198,14 +199,14 @@ def coleta_itens(vita_data, ps3_data, Image):
 
     # 2. BG.dat: illustbg00..07 (sem inversao)
     bve = _nis_index(vita_data / "BG.dat", be=False)
-    bpe = _nis_index(ps3_data / "BG.dat", be=True)
+    bpe = _nis_index(ps3_data.arquivo("BG.dat"), be=True)
     n_bg = 0
     for i in range(8):
         vk, pk = f"illustbg0{i}.txp", f"illustbg0{i}.txf"
         if vk not in bve or pk not in bpe:
             continue
         vd = _decodifica_vita_txp(_le_fatia(vita_data / "BG.dat", *bve[vk]), 0, Image)
-        pd = _decodifica_ps3_txf(_le_fatia(ps3_data / "BG.dat", *bpe[pk]), 0, Image, flip=False)
+        pd = _decodifica_ps3_txf(_le_fatia(ps3_data.arquivo("BG.dat"), *bpe[pk]), 0, Image, flip=False)
         if not vd or not pd:
             continue
         vw, vh, lin, pals = vd
@@ -231,7 +232,7 @@ def coleta_itens(vita_data, ps3_data, Image):
 
     # 4. MAP.dat <-> PS3 MAP/mpXXX (invertidos na vertical)
     mve = _nis_index(vita_data / "MAP.dat", be=False)
-    ps3_maps = {p.name.lower(): p for p in (ps3_data / "MAP").rglob("*.lzs")}
+    ps3_maps = {p.name.lower(): p for p in ps3_data.mapas(set(mve))}
     n_map = 0
     for mk in sorted(set(mve) & set(ps3_maps)):
         vraw = rp.lzs(_le_fatia(vita_data / "MAP.dat", *mve[mk]))
@@ -252,7 +253,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--nativ", help="pasta ProjectNativ")
     ap.add_argument("--pasta", type=Path, help="pasta texturas (em vez de --nativ)")
-    ap.add_argument("--ps3", required=True, help="pasta Data do PS3")
+    ap.add_argument("--ps3", required=True, help="pasta Data do PS3, pasta do jogo ou ISO do disco")
     ap.add_argument("--motor", choices=("auto", "realesrgan", "lanczos"), default="auto")
     ap.add_argument("--modelo", default="auto", help="auto, realesrgan-x4plus-anime ou realesrgan-x4plus")
     ap.add_argument("--realesrgan")
@@ -270,11 +271,13 @@ def main():
         rp.fim("informe --nativ ou --pasta")
     raiz = a.pasta or at.pasta_texturas(a.nativ)
     vita_data = raiz.parent / "app0" / "Data"
-    ps3_data = Path(a.ps3)
     if not (vita_data / "START.dat").is_file():
         rp.fim(f"nao achei START.dat do Vita em {vita_data}")
-    if not (ps3_data / "START.dat").is_file():
-        rp.fim(f"nao achei START.dat do PS3 em {ps3_data}")
+    try:
+        ps3_data = ps3dump.abrir(a.ps3)
+        ps3_data.arquivo("START.dat")
+    except Exception as erro:
+        rp.fim(str(erro))
 
     itens = coleta_itens(vita_data, ps3_data, Image)
     if a.limite:

@@ -1,15 +1,23 @@
 #!/usr/bin/env python3
 """Prepara o seu dump JA DESCRIPTOGRAFADO de Disgaea 3 (PCSB00098 + atualizacao 1.01) para o Project Nativ.
 
-Nao usa chaves nem licencas e nunca altera o dump: le as pastas originais e monta uma copia na biblioteca do Nativ.
+Nao usa chaves nem licencas e nunca altera o dump: le as pastas originais ou um arquivo ISO, ZIP ou VPK do dump
+do PS Vita (PCSB00098 1.01) e monta uma copia na biblioteca do Nativ. Com ISO/ZIP/VPK, so o necessario e extraido
+na primeira vez para %LOCALAPPDATA%\\ProjectNativ\\vita_iso_cache (o arquivo original nao e alterado).
 Usa o executavel original da atualizacao e deixa de fora o carregador do dumper (mai_moe).
+A ISO do PS3 nao instala no port do Windows: ela so serve aos extras opcionais retratos_ps3.py/cenarios_ps3.py.
 
-uso: python preparar.py --nativ <pasta ProjectNativ> [--dump <pasta com PCSB00098 e PCSB00098_patch>] [--so-preparar]
+uso: python preparar.py --nativ <pasta ProjectNativ> [--dump <pasta do dump | pasta PCSB00098 | arquivo .iso/.zip/.vpk>]
+                        [--atualizacao <pasta ou arquivo da atualizacao 1.01>] [--so-preparar]
+
+Sem --dump, procura PCSB00098/PCSB00098_patch ao lado da pasta port ou uma ISO/ZIP/VPK do dump nessa pasta.
 """
 import argparse, hashlib, os, shutil, struct, subprocess, sys, traceback, zlib
 
 TITLE = "PCSB00098"
 AQUI = os.path.dirname(os.path.abspath(__file__))
+if AQUI not in sys.path: sys.path.insert(0, AQUI)
+import vita_fonte
 HDR = struct.Struct("<IIHHIQQQQQQQQQQQQQQ")
 MODULOS = ("libc.suprx", "libfios2.suprx", "libult.suprx")
 
@@ -377,14 +385,22 @@ def grava(path, dados):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--nativ", required=True); ap.add_argument("--dump", default=os.path.dirname(AQUI))
+    ap.add_argument("--nativ", required=True)
+    ap.add_argument("--dump", default=os.path.dirname(AQUI),
+                    help="pasta do dump (com PCSB00098 e PCSB00098_patch), pasta PCSB00098 ou arquivo ISO/ZIP/VPK")
+    ap.add_argument("--atualizacao", default=None,
+                    help="pasta ou arquivo (ISO/ZIP/VPK) com a atualizacao 1.01, se nao estiver junto do dump")
     ap.add_argument("--so-preparar", action="store_true", help="nao analisa nem compila")
     a = ap.parse_args()
     nativ = os.path.abspath(a.nativ); pipe = os.path.join(nativ, "pipeline")
     if not os.path.isfile(os.path.join(pipe, "vitarecomp.py")): fim(f"{nativ} nao e a pasta do Project Nativ")
-    jogo, atual = os.path.join(a.dump, TITLE), os.path.join(a.dump, TITLE + "_patch")
-    for p in (jogo, atual):
-        if not os.path.isdir(p): fim(f"pasta nao encontrada: {p}")
+    try:
+        jogo, atual = vita_fonte.abrir(
+            a.dump, atualizacao=a.atualizacao,
+            pastas_patch=[os.path.join(os.path.dirname(AQUI), TITLE + "_patch")], log=diz,
+        )
+    except vita_fonte.ErroFonte as e:
+        fim(str(e))
     with open(os.path.join(jogo, "Data", "START.dat"), "rb") as f:
         if f.read(7) != b"NISPACK": fim("Data/START.dat ainda esta criptografado")
 
@@ -396,7 +412,7 @@ def main():
             e = self_para_elf(p)
             if hashlib.sha256(e).hexdigest() == quer: elf, origem = e, p; break
     if elf is None: fim("nenhum executavel da atualizacao 1.01 europeia original foi encontrado")
-    diz("Executavel 1.01 conferido:", os.path.relpath(origem, a.dump))
+    diz("Executavel 1.01 conferido:", os.path.relpath(origem, atual))
     mods = {m: os.path.join(atual, "sce_module", m) for m in MODULOS}
     for m, p in mods.items():
         if not os.path.isfile(p): fim(f"falta {p}")
