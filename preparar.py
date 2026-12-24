@@ -7,10 +7,10 @@ na primeira vez para %LOCALAPPDATA%\\ProjectNativ\\vita_iso_cache (o arquivo ori
 Usa o executavel original da atualizacao e deixa de fora o carregador do dumper (mai_moe).
 A ISO do PS3 nao instala no port do Windows: ela so serve aos extras opcionais retratos_ps3.py/cenarios_ps3.py.
 
-uso: python preparar.py --nativ <pasta ProjectNativ> [--dump <pasta do dump | pasta PCSB00098 | arquivo .iso/.zip/.vpk>]
-                        [--atualizacao <pasta ou arquivo da atualizacao 1.01>] [--so-preparar]
+uso: python preparar.py --nativ <pasta ProjectNativ> [--dump <pasta do dump | pasta PCSB00098 | arquivo .iso/.zip/.vpk/.pkg>]
+                        [--atualizacao <pasta ou arquivo .zip/.vpk/.pkg da atualizacao 1.01>] [--licenca <work.bin|.rif>] [--so-preparar]
 
-Sem --dump, procura PCSB00098/PCSB00098_patch ao lado da pasta port ou uma ISO/ZIP/VPK do dump nessa pasta.
+Sem --dump, procura PCSB00098/PCSB00098_patch ao lado da pasta port (ou dentro dela) e arquivos ISO/ZIP/VPK/PKG.
 """
 import argparse, hashlib, os, shutil, struct, subprocess, sys, traceback, zlib
 
@@ -292,6 +292,17 @@ def self_para_elf(path):
     return bytes(out)
 
 
+def ler_elf(path):
+    """Usa <path>.elf se ja estiver descriptografado (ex.: de .pkg via vitadecrypt); senao converte o SELF."""
+    elf_path = path + ".elf"
+    if os.path.isfile(elf_path):
+        with open(elf_path, "rb") as f:
+            b = f.read()
+        if b[:4] == b"\x7fELF":
+            return b
+    return self_para_elf(path)
+
+
 def sha_do_pack():
     import tomllib
     with open(os.path.join(AQUI, "packs", TITLE, "pack.toml"), "rb") as f: p = tomllib.load(f)
@@ -386,19 +397,32 @@ def grava(path, dados):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--nativ", required=True)
-    ap.add_argument("--dump", default=os.path.dirname(AQUI),
-                    help="pasta do dump (com PCSB00098 e PCSB00098_patch), pasta PCSB00098 ou arquivo ISO/ZIP/VPK")
+    ap.add_argument("--dump", default=None,
+                    help="pasta do dump (com PCSB00098 e PCSB00098_patch), pasta PCSB00098 ou arquivo ISO/ZIP/VPK/PKG")
     ap.add_argument("--atualizacao", default=None,
-                    help="pasta ou arquivo (ISO/ZIP/VPK) com a atualizacao 1.01, se nao estiver junto do dump")
+                    help="pasta ou arquivo (ZIP/VPK/PKG) com a atualizacao 1.01, se nao estiver junto do dump")
+    ap.add_argument("--licenca", default=None,
+                    help="arquivo ou pasta com work.bin/.rif para atualizacao .pkg protegida por PFS")
     ap.add_argument("--so-preparar", action="store_true", help="nao analisa nem compila")
     a = ap.parse_args()
     nativ = os.path.abspath(a.nativ); pipe = os.path.join(nativ, "pipeline")
     if not os.path.isfile(os.path.join(pipe, "vitarecomp.py")): fim(f"{nativ} nao e a pasta do Project Nativ")
+    dump_arg = a.dump if a.dump is not None else os.path.dirname(AQUI)
+    pastas_patch = [os.path.join(os.path.dirname(AQUI), TITLE + "_patch"), os.path.join(AQUI, TITLE + "_patch")]
     try:
-        jogo, atual = vita_fonte.abrir(
-            a.dump, atualizacao=a.atualizacao,
-            pastas_patch=[os.path.join(os.path.dirname(AQUI), TITLE + "_patch")], log=diz,
-        )
+        try:
+            jogo, atual = vita_fonte.abrir(
+                dump_arg, atualizacao=a.atualizacao, pastas_patch=pastas_patch,
+                log=diz, nativ=nativ, licenca=a.licenca,
+            )
+        except vita_fonte.ErroFonte as e:
+            if a.dump is None and "nao achei o dump" in str(e) and (os.path.isdir(os.path.join(AQUI, TITLE)) or any(os.path.isfile(os.path.join(AQUI, f)) for f in os.listdir(AQUI) if f.lower().endswith((".iso", ".zip", ".vpk")))):
+                jogo, atual = vita_fonte.abrir(
+                    AQUI, atualizacao=a.atualizacao, pastas_patch=pastas_patch,
+                    log=diz, nativ=nativ, licenca=a.licenca,
+                )
+            else:
+                raise
     except vita_fonte.ErroFonte as e:
         fim(str(e))
     with open(os.path.join(jogo, "Data", "START.dat"), "rb") as f:
@@ -409,14 +433,16 @@ def main():
     for rel in ("eboot.bin", os.path.join("mai_moe", "eboot_origin.bin")):
         p = os.path.join(atual, rel)
         if os.path.isfile(p):
-            e = self_para_elf(p)
+            e = ler_elf(p)
             if hashlib.sha256(e).hexdigest() == quer: elf, origem = e, p; break
-    if elf is None: fim("nenhum executavel da atualizacao 1.01 europeia original foi encontrado")
+    if elf is None:
+        fim("nenhum executavel da atualizacao 1.01 europeia original foi encontrado "
+            "(se o dump for 1.00, falta a atualizacao 1.01 em PCSB00098_patch ou arquivo .pkg/.zip/.vpk)")
     diz("Executavel 1.01 conferido:", os.path.relpath(origem, atual))
     mods = {m: os.path.join(atual, "sce_module", m) for m in MODULOS}
     for m, p in mods.items():
         if not os.path.isfile(p): fim(f"falta {p}")
-    elfs = {m: self_para_elf(p) for m, p in mods.items()}
+    elfs = {m: ler_elf(p) for m, p in mods.items()}
 
     sys.path.insert(0, pipe)
     import datadir

@@ -6,13 +6,13 @@ Base: [Project Nativ](https://github.com/TheLostPantheon/nativ) v0.1.6 (GPL-2.0 
 
 1. Baixe `ProjectNativ-v0.1.6-windows.zip` nas releases do Nativ e extraia ao lado da pasta `port`.
 2. Abra o Project Nativ e adicione o `PSVUPDAT.PUP`. Feche o programa.
-3. Deixe o dump do **PS Vita (PCSB00098 1.01)** ao lado da pasta `port`: as pastas `PCSB00098` e `PCSB00098_patch`, ou um arquivo **ISO, ZIP ou VPK** do dump (arraste o arquivo sobre `Preparar Disgaea 3.bat` para escolher um caminho específico). O patch 1.01 pode estar dentro do arquivo, na pasta `PCSB00098_patch` ao lado ou ser passado em `--atualizacao <pasta|arquivo>`. A ISO do **PS3** não instala no port do Windows — ela só serve aos extras opcionais do PS3 (`retratos_ps3.py`/`cenarios_ps3.py`).
+3. Deixe o dump do **PS Vita (PCSB00098 1.01)** ao lado da pasta `port`: as pastas `PCSB00098` e `PCSB00098_patch` (ou um dump 1.01 já mesclado em `PCSB00098`), ou um arquivo **ISO, ZIP ou VPK** do dump (arraste o arquivo sobre `Preparar Disgaea 3.bat` para escolher um caminho específico). O patch 1.01 pode estar dentro do arquivo, na pasta `PCSB00098_patch` ao lado, em um arquivo **`.pkg`**, `.zip`/`.vpk`, ou ser passado em `--atualizacao <pasta|arquivo>`. Se o `.pkg` estiver protegido por PFS, o `preparar.py` procura `work.bin`/`.rif` automaticamente (ou via `--licenca`). A ISO do **PS3** não instala no port do Windows — ela só serve aos extras opcionais do PS3 (`retratos_ps3.py`/`cenarios_ps3.py`).
 4. Rode `Preparar Disgaea 3.bat`. Ele acha o Nativ sozinho, lê as pastas ou a ISO/ZIP/VPK, aplica as correções do port e grava tudo em `port\preparar.log`. Só é preciso rodar de novo quando o pack/port for atualizado.
 5. Abra `Disgaea3Launcher.exe` (launcher com ícone do Mao) — ou `Iniciar Disgaea 3.bat`, que também abre o `.exe` — e clique em **Jogar**.
 
 O jogo também inicia pelo próprio Project Nativ (o pack já fica instalado), mas o launcher aplica as opções do port e mantém o watchdog ligado.
 
-Quando a fonte é ISO, ZIP ou VPK, o `preparar.py` extrai só o necessário (`Data/`, `sce_sys/` e os arquivos da atualização 1.01) na primeira vez para `%LOCALAPPDATA%\ProjectNativ\vita_iso_cache`; o arquivo original não é alterado e as execuções seguintes reaproveitam o cache (que pode ser apagado depois de preparar). Uso pela linha de comando: `python preparar.py --nativ <ProjectNativ> --dump <pasta|ISO|ZIP|VPK> [--atualizacao <pasta|arquivo>]`.
+Quando a fonte é ISO, ZIP, VPK ou atualização `.pkg`, o `preparar.py` extrai só o necessário (`Data/`, `sce_sys/` e os arquivos da atualização 1.01) na primeira vez para `%LOCALAPPDATA%\ProjectNativ\vita_iso_cache`; o arquivo original não é alterado e as execuções seguintes reaproveitam o cache (que pode ser apagado depois de preparar). Uso pela linha de comando: `python preparar.py --nativ <ProjectNativ> --dump <pasta|ISO|ZIP|VPK> [--atualizacao <pasta|ZIP|VPK|PKG>] [--licenca <work.bin|.rif>]`.
 
 ## Launcher (`Disgaea3Launcher.exe` / `Iniciar Disgaea 3.bat` / `iniciar.py`)
 

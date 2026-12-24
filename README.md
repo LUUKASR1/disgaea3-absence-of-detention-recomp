@@ -49,7 +49,7 @@
 
 ### 📱 Android (experimental)
 
-Port nativo ARM64 com launcher próprio, que instala o jogo no aparelho a partir de uma **ISO, ZIP/VPK ou pasta** do seu dump de Vita. Joga-se com controle ou com botões na tela. O APK é montado no seu PC a partir da sua cópia; não há APK para baixar. Testado em um AYN Odin 2 Portal. Passo a passo e limites: [android/LEIA-ME.md](android/LEIA-ME.md).
+Port nativo ARM64 com launcher próprio, que instala o jogo no aparelho a partir de uma **ISO, ZIP/VPK ou pasta** do seu dump de Vita. Joga-se com controle ou com botões na tela. O APK não leva nada do jogo: na primeira vez, o próprio aparelho monta o programa a partir da sua cópia (Vita europeu, atualização 1.01) e do `PSVUPDAT.PUP`. Testado em um AYN Odin 2 Portal. Passo a passo e limites: [android/LEIA-ME.md](android/LEIA-ME.md).
 
 ### 🎮 Compatibilidade / Compatibility
 
@@ -72,7 +72,7 @@ Port nativo ARM64 com launcher próprio, que instala o jogo no aparelho a partir
 1. Baixe o ZIP do port em [Releases](https://github.com/LUUKASR1/disgaea3-absence-of-detention-recomp/releases/latest) e extraia a pasta `port`.
 2. Baixe `ProjectNativ-v0.1.6-windows.zip` nas releases do Nativ e extraia ao lado da pasta `port`.
 3. Abra o Project Nativ uma vez, adicione o `PSVUPDAT.PUP` e feche.
-4. Coloque seu dump (`PCSB00098` e `PCSB00098_patch`) ao lado da pasta `port` — ou uma **ISO, ZIP ou VPK** do dump do Vita (arraste o arquivo sobre `Preparar Disgaea 3.bat` para escolher um caminho específico).
+4. Coloque seu dump (`PCSB00098` e `PCSB00098_patch`, ou `PCSB00098` + atualização **`.pkg`**) ao lado da pasta `port` — ou uma **ISO, ZIP ou VPK** do dump do Vita (arraste o arquivo sobre `Preparar Disgaea 3.bat` para escolher um caminho específico).
 5. Rode `Preparar Disgaea 3.bat` — lê as pastas ou a ISO/ZIP/VPK (sem alterar o arquivo), aplica o pack, compila o `game_host.exe` e gera a tradução PT-BR.
 
 </td><td width="50%" valign="top">
@@ -87,7 +87,7 @@ Port nativo ARM64 com launcher próprio, que instala o jogo no aparelho a partir
 </td></tr>
 </table>
 
-> **Nota sobre ISO/ZIP/VPK:** `Preparar Disgaea 3.bat` aceita o dump do **PS Vita** em pastas ou em ISO/ZIP/VPK e extrai só o necessário para `%LOCALAPPDATA%\ProjectNativ\vita_iso_cache` (pode apagar depois). A ISO do **PS3** não instala no port do Windows: ela só serve para os extras opcionais do PS3 (retratos, cenários e pixel perfeito).
+> **Nota sobre ISO/ZIP/VPK/PKG:** `Preparar Disgaea 3.bat` aceita o dump do **PS Vita** em pastas (incluindo dumps 1.01 mesclados) ou em ISO/ZIP/VPK, além de atualizações 1.01 em **`.pkg`** (usando o `vitadecrypt` do Project Nativ e `work.bin`/`.rif` quando protegida por PFS), extraindo só o necessário para `%LOCALAPPDATA%\ProjectNativ\vita_iso_cache` (pode apagar depois). A ISO/PKG do **PS3** não instala no port do Windows: a cópia do PS3 só serve para os extras opcionais (retratos, cenários e pixel perfeito).
 
 **Já jogava em outro PC?** Copie os saves pelo botão **Exportar/Importar** do launcher, ou a pasta `saves_backup` e o `savedata0` dentro de `%LOCALAPPDATA%\ProjectNativ\Nativ\library\decrypted\PCSB00098\recomp\fs`.
 
@@ -150,9 +150,9 @@ Nasceu da paixão por Disgaea, em especial **Disgaea 3**, e é um projeto comuni
 
 **Compatibility.** PS Vita EU — PCSB00098 1.01 (dump + update): Windows ✅ tested. PS3 Disgaea 3: Absence of Justice (USA), optional for PS3 portraits, stages and pixel-perfect textures: ✅ tested. Other regions: not tested yet.
 
-**Quick start.** You need your own PS Vita **PCSB00098 1.01** dump + `PSVUPDAT.PUP`, and [Project Nativ v0.1.6 for Windows](https://github.com/TheLostPantheon/nativ). Extract the port folder next to Project Nativ, open Project Nativ once to add the update PUP, place your dump (`PCSB00098` and `PCSB00098_patch`) — or an **ISO, ZIP or VPK** of the PS Vita dump (drag the archive onto `Preparar Disgaea 3.bat` to pick one) — beside the port folder, run `Preparar Disgaea 3.bat` once (it reads the folders or the archive without modifying it, builds the game and the PT-BR translation on your PC), then open **`Disgaea3Launcher.exe`** and press **Play**. A PS3 ISO is only for the optional PS3 texture extras and is rejected as an install source. In game, **F10 > Game** opens the Disgaea 3 section. Full manual: [LEIA-ME.md](LEIA-ME.md).
+**Quick start.** You need your own PS Vita **PCSB00098 1.01** dump + `PSVUPDAT.PUP`, and [Project Nativ v0.1.6 for Windows](https://github.com/TheLostPantheon/nativ). Extract the port folder next to Project Nativ, open Project Nativ once to add the update PUP, place your dump (`PCSB00098` and `PCSB00098_patch`, or `PCSB00098` + a **`.pkg`** 1.01 update) — or an **ISO, ZIP or VPK** of the PS Vita dump (drag the archive onto `Preparar Disgaea 3.bat` to pick one) — beside the port folder, run `Preparar Disgaea 3.bat` once (it reads the folders or the archive without modifying it, builds the game and the PT-BR translation on your PC), then open **`Disgaea3Launcher.exe`** and press **Play**. A PS3 ISO is only for the optional PS3 texture extras and is rejected as an install source. In game, **F10 > Game** opens the Disgaea 3 section. Full manual: [LEIA-ME.md](LEIA-ME.md).
 
-**Android (experimental).** Native ARM64 port with its own launcher, which installs the game on the device from an **ISO, ZIP/VPK or folder** made from your Vita dump. The APK is built on your PC from your own copy; there is no APK to download. Tested on an AYN Odin 2 Portal; play with a gamepad or on-screen buttons. Guide (Portuguese): [android/LEIA-ME.md](android/LEIA-ME.md).
+**Android (experimental).** Native ARM64 port with its own launcher, which installs the game on the device from an **ISO, ZIP/VPK or folder** made from your Vita dump. The APK carries nothing from the game: the first time, the device itself builds the program from your own copy (European Vita, update 1.01) and `PSVUPDAT.PUP`. Tested on an AYN Odin 2 Portal; play with a gamepad or on-screen buttons. Guide (Portuguese): [android/LEIA-ME.md](android/LEIA-ME.md).
 
 **Help.** Open an [issue](https://github.com/LUUKASR1/disgaea3-absence-of-detention-recomp/issues) with your log (`port\preparar.log` or `port\launcher.log`) and a screenshot if possible. Pull requests are welcome.
 

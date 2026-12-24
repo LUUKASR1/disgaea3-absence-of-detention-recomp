@@ -1,16 +1,18 @@
 #!/usr/bin/env python3
-"""Abre o dump do Disgaea 3 (PCSB00098 + PCSB00098_patch) como pastas ou como arquivo ISO, ZIP ou VPK.
+"""Abre o dump do Disgaea 3 (PCSB00098 + PCSB00098_patch) como pastas ou como arquivo ISO, ZIP, VPK ou atualizacao PKG.
 
 O preparar.py usa este modulo para instalar o jogo no Project Nativ sem exigir o dump descompactado.
 - Pasta: aceita a pasta pai com PCSB00098/PCSB00098_patch, a pasta PCSB00098 (ou app0), a pasta do patch,
-  ou uma pasta que tenha a ISO/ZIP/VPK dentro.
-- Arquivo: detecta ISO 9660 (com Joliet/Rock Ridge) ou ZIP/VPK pelo conteudo, nao pela extensao.
-- Da ISO/ZIP/VPK extrai so o necessario (Data/ e sce_sys/ do jogo; eboot/modulos/param.sfo do patch) na
+  ou uma pasta que tenha a ISO/ZIP/VPK (e/ou atualizacao .pkg) dentro.
+- Arquivo: detecta ISO 9660 (com Joliet/Rock Ridge), ZIP/VPK ou PKG do PS Vita pelo conteudo, nao pela extensao.
+- Da ISO/ZIP/VPK/PKG extrai so o necessario (Data/ e sce_sys/ do jogo; eboot/modulos/param.sfo do patch) na
   primeira vez para %LOCALAPPDATA%\\ProjectNativ\\vita_iso_cache. O arquivo original nunca e alterado e o
   cache pode ser apagado depois de preparar.
-- Recusa a ISO do PS3 com mensagem propria (ela so serve aos extras opcionais retratos_ps3.py/cenarios_ps3.py).
+- Atualizacao em .pkg: extrai via vitadecrypt do Project Nativ; se o .pkg tiver camada PFS criptografada,
+  procura automaticamente work.bin/.rif ao lado, no dump, na biblioteca do Nativ ou via --licenca.
+- Recusa a ISO/PKG do PS3 com mensagem propria (a copia do PS3 serve so aos extras retratos_ps3.py/cenarios_ps3.py).
 """
-import hashlib, os, re, shutil, struct, time, zipfile, zlib
+import hashlib, os, re, shutil, struct, sys, tempfile, time, zipfile, zlib
 from pathlib import Path
 
 TITLE = "PCSB00098"
@@ -248,7 +250,219 @@ def _abrir_conteudo(caminho):
         return _IsoConteudo(caminho)
     if cab[:2] == b"PK":
         return _ZipConteudo(caminho)
-    raise ErroFonte(f"{caminho.name}: nao e ISO, ZIP nem VPK (conteudo nao reconhecido)")
+    if cab == b"\x7fPKG":
+        raise ErroFonte(f"{caminho.name}: arquivo PKG detectado (use como --atualizacao ou junto da pasta {TITLE})")
+    raise ErroFonte(f"{caminho.name}: nao e ISO, ZIP, VPK nem PKG (conteudo nao reconhecido)")
+
+
+def _eh_pkg(caminho):
+    try:
+        with open(caminho, "rb") as f:
+            return f.read(4) == b"\x7fPKG"
+    except OSError:
+        return False
+
+
+def _importar_vitadecrypt(nativ=None):
+    cands = []
+    if nativ:
+        cands.append(Path(nativ))
+    here = Path(__file__).resolve().parent
+    for sub in here.parent.iterdir() if here.parent.is_dir() else ():
+        if sub.is_dir() and "nativ" in sub.name.lower():
+            cands.extend((sub, sub / "ProjectNativ", sub / "Project Nativ"))
+    for base in cands:
+        dec = base / "decrypt"
+        pipe = base / "pipeline"
+        if (dec / "vitadecrypt" / "pkg.py").is_file():
+            for p in (str(dec), str(pipe)):
+                if p not in sys.path:
+                    sys.path.insert(0, p)
+            break
+    try:
+        from vitadecrypt import game as GAME, pkg as PKG, rif as RIF  # type: ignore
+        return GAME, PKG, RIF
+    except Exception as e:
+        raise ErroFonte(
+            f"nao consegui carregar o leitor de PKG do Project Nativ ({e}). "
+            "Execute pelo Python do Project Nativ ou passe --nativ <pasta do ProjectNativ>."
+        )
+
+
+def _ler_rif_valido(arq, RIF):
+    try:
+        sz = arq.stat().st_size
+        if sz not in (RIF.RIF_SIZE, 2 * RIF.RIF_SIZE):
+            return None
+        raw = arq.read_bytes()[:RIF.RIF_SIZE]
+        info = RIF.parse_rif(raw)
+        return info if info.title_id == TITLE else None
+    except Exception:
+        return None
+
+
+def _achar_licenca(pkg_path, info, extra_dirs, nativ, licenca, RIF):
+    if licenca:
+        lp = Path(os.path.expandvars(os.path.expanduser(str(licenca))))
+        if lp.is_file():
+            ri = _ler_rif_valido(lp, RIF)
+            if ri is None:
+                raise ErroFonte(f"{lp}: nao e um arquivo de licenca (.rif/work.bin) valido para {TITLE}")
+            return lp
+        if lp.is_dir():
+            extra_dirs = [lp] + list(extra_dirs)
+        else:
+            raise ErroFonte(f"nao achei a licenca informada em {lp}")
+
+    candidatos_dirs = []
+    for d in list(extra_dirs) + [pkg_path.parent, pkg_path.parent.parent]:
+        if d:
+            dp = Path(d)
+            if dp.is_dir():
+                candidatos_dirs.append(dp)
+                pkg_sub = dp / "sce_sys" / "package"
+                if pkg_sub.is_dir():
+                    candidatos_dirs.append(pkg_sub)
+
+    # Biblioteca do Project Nativ (licenses/ e decrypted/PCSB00098/license.rif)
+    if nativ:
+        try:
+            import datadir  # type: ignore
+            lib = Path(datadir.library_dir(str(nativ)))
+            lic_dir = lib / "licenses"
+            if lic_dir.is_dir():
+                cid_rif = lic_dir / f"{info.content_id}.rif"
+                if cid_rif.is_file():
+                    candidatos_dirs.insert(0, lic_dir)
+                else:
+                    candidatos_dirs.append(lic_dir)
+            dec_rif = lib / "decrypted" / TITLE / "license.rif"
+            if dec_rif.is_file():
+                candidatos_dirs.append(dec_rif.parent)
+        except Exception:
+            pass
+
+    vistos = set()
+    achados = []
+    for d in candidatos_dirs:
+        key = str(d).lower()
+        if key in vistos:
+            continue
+        vistos.add(key)
+        try:
+            itens = sorted(d.iterdir())
+        except OSError:
+            continue
+        for f in itens:
+            if not f.is_file():
+                continue
+            ri = _ler_rif_valido(f, RIF)
+            if ri is not None:
+                prio = 0 if ri.content_id == info.content_id else 1
+                achados.append((prio, f.name.lower(), f))
+    if achados:
+        achados.sort(key=lambda x: (x[0], x[1]))
+        return achados[0][2]
+    return None
+
+
+def _inspecionar_pkg(pkg_path, nativ=None):
+    _GAME, PKG, _RIF = _importar_vitadecrypt(nativ)
+    try:
+        return PKG.peek_pkg(str(pkg_path))
+    except PKG.PkgError as e:
+        msg = str(e)
+        if "ext-header" in msg or "unsupported content type" in msg:
+            raise ErroPs3(
+                f"{pkg_path.name}: este PKG nao parece ser uma atualizacao do PS Vita (pode ser um PKG de PS3 ou corrompido: {msg})."
+            )
+        raise ErroFonte(f"{pkg_path.name}: PKG invalido ({msg})")
+
+
+def _copiar_patch_extraido(origem, destino):
+    destino = Path(destino)
+    for m in MODULOS:
+        src = origem / "sce_module" / m
+        if src.is_file():
+            dst = destino / "sce_module" / m
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(src, dst)
+            elf = origem / "sce_module" / (m + ".elf")
+            if elf.is_file():
+                shutil.copy2(elf, destino / "sce_module" / (m + ".elf"))
+    for rel in ("eboot.bin", "eboot.bin.elf", "mai_moe/eboot_origin.bin", "sce_sys/param.sfo"):
+        src = origem.joinpath(*rel.split("/"))
+        if src.is_file():
+            dst = destino.joinpath(*rel.split("/"))
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(src, dst)
+
+
+def _resolver_pkg_patch(pkg_path, log, nativ=None, licenca=None, extra_dirs=()):
+    pkg_path = Path(pkg_path)
+    GAME, PKG, RIF = _importar_vitadecrypt(nativ)
+    info = _inspecionar_pkg(pkg_path, nativ)
+    if info.title_id and info.title_id != TITLE:
+        raise ErroFonte(f"{pkg_path.name}: este PKG e do titulo {info.title_id}, nao de {TITLE}")
+    if info.kind == "app":
+        raise ErroFonte(
+            f"{pkg_path.name}: este PKG e o jogo base ({info.title_id}), nao a atualizacao 1.01."
+        )
+    if info.kind != "patch":
+        raise ErroFonte(f"{pkg_path.name}: este PKG e do tipo '{info.kind}', nao uma atualizacao 1.01.")
+
+    destino = _cache_dir(pkg_path) / "patch"
+    pronto_elf = (destino / "eboot.bin.elf").is_file() or (destino / "mai_moe" / "eboot_origin.bin").is_file()
+    if not _faltas_patch(destino) and (pronto_elf or not _eboot_criptografado(destino / "eboot.bin")):
+        log(f"Atualizacao .pkg (cache): {pkg_path.name} -> {destino}")
+        return str(destino)
+
+    log(f"Extraindo atualizacao .pkg ({pkg_path.name}, v{info.app_version or '?'}) -> {destino}")
+    with tempfile.TemporaryDirectory(prefix="d3_pkg_") as td:
+        tmp_raw = Path(td) / "raw"
+        try:
+            PKG.extract_pkg(str(pkg_path), str(tmp_raw))
+        except PKG.PkgError as e:
+            raise ErroFonte(f"{pkg_path.name}: erro ao extrair PKG ({e})")
+
+        if not (tmp_raw / "sce_pfs" / "files.db").is_file() and _patch_dir_valido(tmp_raw):
+            shutil.rmtree(destino, ignore_errors=True)
+            _copiar_patch_extraido(tmp_raw, destino)
+        else:
+            wb_pkg = tmp_raw / "sce_sys" / "package" / "work.bin"
+            rif_path = wb_pkg if _ler_rif_valido(wb_pkg, RIF) else _achar_licenca(pkg_path, info, extra_dirs, nativ, licenca, RIF)
+            if rif_path is None:
+                raise ErroFonte(
+                    f"{pkg_path.name}: atualizacao .pkg protegida por PFS sem licenca (.rif/work.bin) de {TITLE}. "
+                    "Coloque work.bin ou *.rif ao lado do .pkg (ou em PCSB00098/sce_sys/package/work.bin), "
+                    "importe a licenca no Project Nativ, ou passe --licenca <arquivo>."
+                )
+            tmp_dec = Path(td) / "dec"
+            try:
+                ginfo = GAME.convert_game(str(pkg_path), str(tmp_dec), license_path=str(rif_path))
+            except Exception as e:
+                raise ErroFonte(f"{pkg_path.name}: falha ao descriptografar PKG ({e})")
+            if ginfo.selfs_failed:
+                raise ErroFonte(
+                    f"{pkg_path.name}: falha ao descriptografar {ginfo.selfs_failed} executavel(is) do PKG "
+                    "(licenca incompatível ou arquivo corrompido)."
+                )
+            shutil.rmtree(destino, ignore_errors=True)
+            _copiar_patch_extraido(tmp_dec, destino)
+
+    faltas = _faltas_patch(destino)
+    if faltas:
+        raise ErroFonte(f"{pkg_path.name}: atualizacao extraida incompleta (falta {', '.join(faltas)})")
+    return str(destino)
+
+
+def _eboot_criptografado(p):
+    try:
+        with open(p, "rb") as f:
+            b = f.read(4)
+        return b not in (b"SCE\x00", b"\x7fELF")
+    except OSError:
+        return False
 
 
 def _prefixo_patch(conteudo):
@@ -309,8 +523,6 @@ def _detectar(conteudo):
     if ps3 and (base is None or base + "sce_sys/param.sfo" not in chaves):
         return None, None, True
     patch = _prefixo_patch(conteudo)
-    if patch == base:
-        patch = None
     return base, patch, ps3
 
 
@@ -440,7 +652,7 @@ def _achar_pasta_patch(p):
     return None
 
 
-def _resolver_patch(entrada, log):
+def _resolver_patch(entrada, log, nativ=None, licenca=None, extra_dirs=()):
     p = Path(entrada)
     if p.is_dir():
         achada = _achar_pasta_patch(p)
@@ -452,6 +664,8 @@ def _resolver_patch(entrada, log):
         )
     if not p.is_file():
         raise ErroFonte(f"nao achei a atualizacao 1.01 em {p}")
+    if _eh_pkg(p):
+        return _resolver_pkg_patch(p, log, nativ=nativ, licenca=licenca, extra_dirs=extra_dirs)
     conteudo = _abrir_conteudo(p)
     try:
         prefixo = _prefixo_patch(conteudo)
@@ -470,14 +684,36 @@ def _resolver_patch(entrada, log):
         conteudo.fechar()
 
 
-def _patch_de_candidatos(atualizacao, candidatos, log, contexto):
+def _achar_pkg_ou_zip_patch(diretorios):
+    vistos = set()
+    pkgs, zips = [], []
+    for d in diretorios:
+        dp = Path(d)
+        if not dp.is_dir():
+            continue
+        for x in sorted(dp.iterdir()):
+            if not x.is_file():
+                continue
+            k = str(x).lower()
+            if k in vistos:
+                continue
+            vistos.add(k)
+            suf = x.suffix.lower()
+            if suf == ".pkg" or _eh_pkg(x):
+                pkgs.append(x)
+            elif suf in (".zip", ".vpk"):
+                zips.append(x)
+    return pkgs, zips
+
+
+def _patch_de_candidatos(atualizacao, candidatos, log, contexto, nativ=None, licenca=None, extra_dirs=(), scan_dirs=(), fallback_base=None):
     if atualizacao:
-        return _resolver_patch(atualizacao, log)
+        return _resolver_patch(atualizacao, log, nativ=nativ, licenca=licenca, extra_dirs=extra_dirs)
     vistos = set()
     erros = []
     for c in candidatos:
         c = Path(c)
-        for tentativa in (c, Path(str(c) + ".zip"), Path(str(c) + ".vpk")):
+        for tentativa in (c, Path(str(c) + ".zip"), Path(str(c) + ".vpk"), Path(str(c) + ".pkg")):
             chave = str(tentativa).lower()
             if chave in vistos:
                 continue
@@ -488,12 +724,30 @@ def _patch_de_candidatos(atualizacao, candidatos, log, contexto):
                     return str(achada)
             elif tentativa.is_file():
                 try:
-                    return _resolver_patch(tentativa, log)
+                    return _resolver_patch(tentativa, log, nativ=nativ, licenca=licenca, extra_dirs=extra_dirs)
                 except ErroFonte as e:
                     erros.append(str(e))
+    pkgs, zips = _achar_pkg_ou_zip_patch(scan_dirs)
+    for arq in pkgs + zips:
+        chave = str(arq).lower()
+        if chave in vistos:
+            continue
+        vistos.add(chave)
+        try:
+            return _resolver_patch(arq, log, nativ=nativ, licenca=licenca, extra_dirs=extra_dirs)
+        except ErroFonte as e:
+            erros.append(str(e))
+    if erros:
+        for msg in erros:
+            if "PFS sem licenca" in msg or "PKG" in msg:
+                raise ErroFonte(msg)
+    if fallback_base is not None:
+        fb = Path(fallback_base)
+        if fb.is_dir() and _patch_dir_valido(fb):
+            return str(fb)
     raise ErroFonte(
-        f"{contexto}: achei o jogo, mas falta a atualizacao 1.01 (pasta PCSB00098_patch). "
-        "Coloque a pasta PCSB00098_patch ao lado do arquivo/port, ou passe --atualizacao <pasta|zip|vpk>."
+        f"{contexto}: achei o jogo, mas falta a atualizacao 1.01 (pasta PCSB00098_patch ou .pkg/.zip/.vpk da 1.01). "
+        "Coloque a pasta PCSB00098_patch (ou a atualizacao .pkg/.zip/.vpk) ao lado do port, ou passe --atualizacao <pasta|arquivo>."
     )
 
 
@@ -515,8 +769,32 @@ def _validar_pastas(jogo, patch, log):
     return str(jogo), str(patch)
 
 
-def _resolver_arquivo(arquivo, atualizacao, pastas_patch, log):
+def _resolver_arquivo(arquivo, atualizacao, pastas_patch, log, nativ=None, licenca=None):
     arquivo = Path(arquivo)
+    if _eh_pkg(arquivo):
+        info = _inspecionar_pkg(arquivo, nativ)
+        if info.kind == "patch":
+            for cand_dir in [arquivo.parent, arquivo.parent.parent] + [Path(x).parent for x in pastas_patch] + list(pastas_patch):
+                dp = Path(cand_dir)
+                if not dp.is_dir():
+                    continue
+                if (dp / TITLE / "Data" / "START.dat").is_file():
+                    jogo = str(dp / TITLE)
+                    patch = _resolver_pkg_patch(arquivo, log, nativ=nativ, licenca=licenca, extra_dirs=[Path(jogo), dp, arquivo.parent])
+                    return _validar_pastas(jogo, patch, log)
+                if (dp / "Data" / "START.dat").is_file():
+                    jogo = str(dp)
+                    patch = _resolver_pkg_patch(arquivo, log, nativ=nativ, licenca=licenca, extra_dirs=[dp, dp.parent, arquivo.parent])
+                    return _validar_pastas(jogo, patch, log)
+                for arq in sorted(dp.iterdir()):
+                    if arq.is_file() and arq.suffix.lower() in (".iso", ".zip", ".vpk") and arq.resolve() != arquivo.resolve():
+                        try:
+                            return _resolver_arquivo(arq, str(arquivo), pastas_patch, log, nativ=nativ, licenca=licenca)
+                        except ErroFonte:
+                            pass
+            raise ErroFonte(
+                f"{arquivo.name}: achei a atualizacao .pkg de {TITLE}, mas falta o jogo base ({TITLE} em pasta, ISO, ZIP ou VPK) ao lado."
+            )
     conteudo = _abrir_conteudo(arquivo)
     try:
         base, prefixo_patch, ps3 = _detectar(conteudo)
@@ -535,13 +813,25 @@ def _resolver_arquivo(arquivo, atualizacao, pastas_patch, log):
         cache = _cache_dir(arquivo)
         destino_base = cache / "base"
         _extrair_base(conteudo, base, destino_base, log)
-        if prefixo_patch is not None:
+        candidatos = [arquivo.parent / (TITLE + "_patch"), arquivo.parent.parent / (TITLE + "_patch")] + list(pastas_patch)
+        extra_dirs = [destino_base, arquivo.parent, arquivo.parent.parent] + [Path(x).parent for x in pastas_patch]
+        if atualizacao:
+            patch = _resolver_patch(atualizacao, log, nativ=nativ, licenca=licenca, extra_dirs=extra_dirs)
+        elif prefixo_patch is not None and prefixo_patch != base:
             destino_patch = cache / "patch"
             _extrair_patch(conteudo, prefixo_patch, destino_patch, log)
             patch = str(destino_patch)
         else:
-            candidatos = [arquivo.parent / (TITLE + "_patch"), arquivo.parent.parent / (TITLE + "_patch")] + list(pastas_patch)
-            patch = _patch_de_candidatos(atualizacao, candidatos, log, arquivo.name)
+            fallback = None
+            if prefixo_patch == base:
+                destino_patch = cache / "patch"
+                _extrair_patch(conteudo, prefixo_patch, destino_patch, log)
+                fallback = destino_patch
+            patch = _patch_de_candidatos(
+                None, candidatos, log, arquivo.name, nativ=nativ, licenca=licenca,
+                extra_dirs=extra_dirs, scan_dirs=[arquivo.parent] + [Path(x).parent for x in pastas_patch],
+                fallback_base=fallback,
+            )
         log(f"Arquivo do jogo: {arquivo}")
         log(f"Cache da extracao: {cache} (pode apagar depois de preparar)")
         return _validar_pastas(destino_base, patch, log)
@@ -549,16 +839,22 @@ def _resolver_arquivo(arquivo, atualizacao, pastas_patch, log):
         conteudo.fechar()
 
 
-def _resolver_pasta(p, atualizacao, pastas_patch, log):
+def _resolver_pasta(p, atualizacao, pastas_patch, log, nativ=None, licenca=None):
     base_sub = p / TITLE
     if (base_sub / "Data" / "START.dat").is_file():
+        extra_dirs = [base_sub, p, p.parent] + [Path(x).parent for x in pastas_patch]
+        scan_dirs = [p] + [Path(x).parent for x in pastas_patch]
         patch = _patch_de_candidatos(
-            atualizacao, [p / (TITLE + "_patch"), p.parent / (TITLE + "_patch")] + list(pastas_patch), log, str(p)
+            atualizacao, [p / (TITLE + "_patch"), p.parent / (TITLE + "_patch")] + list(pastas_patch),
+            log, str(p), nativ=nativ, licenca=licenca, extra_dirs=extra_dirs, scan_dirs=scan_dirs, fallback_base=base_sub,
         )
         return _validar_pastas(base_sub, patch, log)
     if (p / "Data" / "START.dat").is_file():
+        extra_dirs = [p, p.parent] + [Path(x).parent for x in pastas_patch]
+        scan_dirs = [p.parent] + [Path(x).parent for x in pastas_patch]
         patch = _patch_de_candidatos(
-            atualizacao, [p.parent / (TITLE + "_patch")] + list(pastas_patch), log, str(p)
+            atualizacao, [p.parent / (TITLE + "_patch")] + list(pastas_patch),
+            log, str(p), nativ=nativ, licenca=licenca, extra_dirs=extra_dirs, scan_dirs=scan_dirs, fallback_base=p,
         )
         return _validar_pastas(p, patch, log)
     if _patch_dir_valido(p) and (p.parent / TITLE / "Data" / "START.dat").is_file():
@@ -574,7 +870,7 @@ def _resolver_pasta(p, atualizacao, pastas_patch, log):
         for arq in ordenados:
             extra = [p / (TITLE + "_patch")] + list(pastas_patch)
             try:
-                return _resolver_arquivo(arq, atualizacao, extra, log)
+                return _resolver_arquivo(arq, atualizacao, extra, log, nativ=nativ, licenca=licenca)
             except ErroFonte as e:
                 erros.append((arq, e))
         for arq, e in erros:
@@ -589,18 +885,20 @@ def _resolver_pasta(p, atualizacao, pastas_patch, log):
     )
 
 
-def abrir(entrada, atualizacao=None, pastas_patch=(), log=print):
+def abrir(entrada, atualizacao=None, pastas_patch=(), log=print, nativ=None, licenca=None):
     """Resolve a fonte do jogo e da atualizacao 1.01.
 
-    entrada: pasta do dump (pai, PCSB00098, app0 ou pasta com a ISO/ZIP/VPK) ou arquivo ISO/ZIP/VPK.
-    atualizacao: pasta/arquivo opcional com a atualizacao 1.01 (PCSB00098_patch).
+    entrada: pasta do dump (pai, PCSB00098, app0 ou pasta com a ISO/ZIP/VPK) ou arquivo ISO/ZIP/VPK/PKG.
+    atualizacao: pasta/arquivo opcional com a atualizacao 1.01 (pasta, ZIP, VPK ou PKG).
     pastas_patch: pastas extras onde procurar PCSB00098_patch (ex.: ao lado do port).
+    nativ: pasta do Project Nativ (usada para descriptografar .pkg via vitadecrypt).
+    licenca: arquivo/pasta opcional (.rif ou work.bin) para atualizacao .pkg com PFS.
     Devolve (pasta_base, pasta_patch) prontas para o preparar.py (pastas originais ou cache extraido).
     """
     p = Path(os.path.expandvars(os.path.expanduser(str(entrada))))
     extras = [Path(x) for x in (pastas_patch or ())]
     if p.is_dir():
-        return _resolver_pasta(p, atualizacao, extras, log)
+        return _resolver_pasta(p, atualizacao, extras, log, nativ=nativ, licenca=licenca)
     if p.is_file():
-        return _resolver_arquivo(p, atualizacao, extras, log)
+        return _resolver_arquivo(p, atualizacao, extras, log, nativ=nativ, licenca=licenca)
     raise ErroFonte(f"nao achei o dump nem o arquivo em {p}")
