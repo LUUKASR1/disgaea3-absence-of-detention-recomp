@@ -1,32 +1,153 @@
-# Disgaea 3: Absence of Detention — port nativo para Windows
+<p align="center"><img alt="Disgaea 3: Absence of Detention — Port Nativo para Windows" src="https://raw.githubusercontent.com/LUUKASR1/disgaea3-absence-of-detention-recomp/main/docs/images/banner.png" width="820"></p>
 
-Port sobre o [Project Nativ](https://github.com/TheLostPantheon/nativ) v0.1.6 para o dump europeu **PCSB00098 1.01**.
-Repositório **privado por enquanto**.
+<h1 align="center">Disgaea 3: Absence of Detention — Recomp</h1>
+<p align="center"><b>Windows x64</b> · jogue o seu próprio dump de PS Vita, recompilado para rodar nativamente, com texturas e retratos do PS3.<br>
+<a href="#-português">Português</a> · <a href="#-english">English</a></p>
 
-A documentação completa (instalação, launcher em PT-BR/EN/ES/JA, F10 em 4 idiomas, 60 fps e taxa do monitor, widescreen, 21:9, FSR 3.1, texturas HD com Real-ESRGAN e fonte em Lanczos 8×, filtros de imagem, pixels perfeitos, resolução nativa/interna 6×, saves, watchdog, cheats em memória, estado validado e licenças) está em [LEIA-ME.md](LEIA-ME.md).
+<p align="center">
+<a href="https://github.com/LUUKASR1/disgaea3-absence-of-detention-recomp/releases/latest"><img alt="Última versão" src="https://img.shields.io/github/v/release/LUUKASR1/disgaea3-absence-of-detention-recomp?style=for-the-badge&color=e0314f&label=vers%C3%A3o"></a>
+<img alt="Windows" src="https://img.shields.io/badge/Windows-x64%20%C2%B7%20DirectX%2012-0078D4?style=for-the-badge&logo=windows">
+<img alt="60 fps" src="https://img.shields.io/badge/60%20fps-real%20%C2%B7%20monitor%20adaptativo-2ea043?style=for-the-badge">
+<br>
+<img alt="PS Vita" src="https://img.shields.io/badge/PS%20Vita-PCSB00098%201.01-2554C7?style=flat-square">
+<img alt="Texturas" src="https://img.shields.io/badge/texturas-HD%20%C2%B7%20pixel%20perfeito%20%C2%B7%20originais-6a3fd6?style=flat-square">
+<img alt="Idiomas" src="https://img.shields.io/badge/launcher%20e%20F10-PT%20%C2%B7%20EN%20%C2%B7%20ES%20%C2%B7%20JA-6a3fd6?style=flat-square">
+<img alt="Tradução" src="https://img.shields.io/badge/jogo-EN%20%2B%20PT--BR-ff5e73?style=flat-square">
+<img alt="Licença" src="https://img.shields.io/badge/licen%C3%A7a-GPL--2.0%20ou%20posterior-8957e5?style=flat-square">
+</p>
 
-## O que tem aqui
+<p align="center">
+<a href="https://github.com/LUUKASR1/disgaea3-absence-of-detention-recomp/releases/latest"><b>⬇️ Baixar / Download</b></a> ·
+<a href="#-galeria--gallery">🖼️ Galeria</a> ·
+<a href="#-compatibilidade--compatibility">🎮 Compatibilidade</a> ·
+<a href="https://github.com/LUUKASR1/disgaea3-absence-of-detention-recomp/issues">🐞 Reportar erro</a>
+</p>
 
-- `preparar.py` / `Preparar Disgaea 3.bat`: aplica os patches do port no Project Nativ e instala o pack do jogo.
-- `packs/PCSB00098/`: pack do jogo (`pack.toml`, `hooks.c` com widescreen, vídeos e cheats, `texpack.c/.h` das texturas HD, `d3_fx.c` + `shaders/` dos filtros de imagem pós-render (MSL e SPIR-V) e `f10_d3.inc` com a seção do port em **PT-BR/EN/ES/JA**: idioma, 30/60 fps, monitor e FPS, resolução nativa, widescreen/HUD, texturas HD, pixels perfeitos, filtros e cheats).
-- `iniciar.py` / `Iniciar Disgaea 3.bat`: launcher e watchdog.
-- `ampliar_texturas.py` / `Ampliar Texturas HD.bat`: amplia as texturas originais salvas pelo jogo (Real-ESRGAN `x4plus`/`x4plus-anime` escolhido pelo ruído, 8×/4×/2×, duas passadas + unsharp; a fonte/atlas de glifos `84a15e50` usa Lanczos 8× + contraste no alfa para as letras ficarem legíveis; o logo `6f86b5f3` é preservado como remaster manual a partir da arte oficial, com o subtítulo Absence of Detention refeito no mesmo estilo e copyright refeito em HD).
-- `ferramentas/realesrgan/`: Real-ESRGAN ncnn Vulkan 0.2.5.0 e modelos `x4plus`/`x4plus-anime` (BSD-3-Clause, veja `LICENCA.txt`).
-- `LEIA-ME.md`: manual e estado validado.
+<p align="center">
+<a href="https://buymeacoffee.com/LUUKASR"><img alt="Buy Me a Coffee" src="https://img.shields.io/badge/Buy%20Me%20a%20Coffee-apoiar%20%2F%20support-FFDD00?style=for-the-badge&logo=buymeacoffee&logoColor=black"></a>
+</p>
 
-## O que NÃO está no repositório (e não deve ir)
+---
 
-- Dump do jogo, `eboot.bin`/`eboot_origin.bin`, `PSVUPDAT.PUP`, firmware ou chaves.
-- Saves (`saves_backup/`), `_diag/` (capturas de teste), logs e `launcher_config.json`.
-- `ferramentas/python/` (Pillow): o `Ampliar Texturas HD.bat` baixa do PyPI quando falta.
+## 🇧🇷 Português
 
-## Em outro PC
+> **Assinatura de código:** veja a [política de assinatura](CODE_SIGNING_POLICY.md). Alguns antivírus marcam o launcher por engano (detecção genérica de programas Python empacotados); os hashes SHA-256 de cada versão estão na release.
 
-1. Clone este repositório em uma pasta.
-2. Extraia o `ProjectNativ-v0.1.6-windows.zip` ao lado da pasta clonada.
-3. Coloque também ao lado o seu dump (pastas `PCSB00098` e `PCSB00098_patch`, ou passe os caminhos para o `preparar.py`).
-4. Rode `Preparar Disgaea 3.bat`, depois `Iniciar Disgaea 3.bat`.
+> **Projeto comunitário em melhoria contínua. Qualquer ajuda é bem-vinda**: testes em outros PCs, relatos de erro com log, capturas de tela, tradução e código.
+> **Nenhum arquivo do jogo, atualização, firmware, chave, save ou código compilado do jogo é distribuído.** Você precisa da sua própria cópia. Projeto independente, sem vínculo com os detentores dos direitos.
 
-## Licença
+### ✨ Destaques
 
-GPL-2.0 ou posterior (`LICENSE`), como o Project Nativ. O Real-ESRGAN em `ferramentas/realesrgan` é BSD-3-Clause. O `vita-recomp-kit` não é usado.
+- 🖥️ **`Disgaea3Launcher.exe` com ícone** (PT-BR, English, Español e 日本語): abre o jogo sem janela de console, com abas de gráficos, jogo e idiomas, saves e watchdog.
+- 🎞️ **60 fps real** e apresentação acompanhando a taxa do monitor (ex.: 180 Hz); resolução interna **1×–6×** (padrão 6×), resolução nativa automática, FSR 3.1, VSync e tela cheia.
+- 🖼️ **Imagem e HUD**: widescreen 16:9 / 21:9 / 32:9, layout do HUD (bordas, 16:9 central, esticado), filtros **CRT, Scanlines, Grade LCD, Vívido, Quente, Frio, Sépia, Preto e branco e Vinheta** com intensidade ajustável.
+- 🧵 **Texturas HD e pixel perfeito**: 730 texturas em HD (retratos do menu do PS3 em 768×768, cenários/objetos 3D/fundos/UI do PS3, logo remasterizado em 2560×1440 e fonte em Lanczos 8×) e modo **Pixel perfeito** com 638 texturas 1:1 do PS3, mais o modo **Original** do Vita.
+- 🎮 **Menu F10** com seção Disgaea 3 em quatro idiomas: troca de idioma, pular abertura, 30/60 fps, resolução, widescreen, HUD, modo de texturas, filtros, texto do jogo e **cheats em memória** (HL, status máximo, HP/SP sempre cheios, curar e restaurar).
+- 🌍 **Tradução PT-BR** do texto do jogo, gerada a partir do port de PS3, com seletor **English (USA) / Português (Brasil)** no launcher e no F10.
+- 💾 **Saves** com backup, restauração e importação/exportação ZIP pelo launcher; **watchdog** opcional que desliga o PC se o jogo travar sem janela por muito tempo (com 60 s para cancelar).
+- 🏆 **Troféus**: o registro NPWR02979_00 (54 troféus) e o toast do Nativ estão integrados; o desbloqueio em gameplay ainda não foi validado.
+
+### 🎮 Compatibilidade / Compatibility
+
+| Versão do jogo | Windows |
+|---|:---:|
+| **PS Vita · EU** — PCSB00098 1.01 (dump + atualização) | ✅ Testada |
+| **PS3 · Disgaea 3: Absence of Justice (USA)** — opcional, para retratos, cenários e pixel perfeito do PS3 | ✅ Testada |
+| Outras regiões do Vita (US/JP) | ⚪ Não testadas (ajuda bem-vinda) |
+
+✅ testada · 🧪 experimental · ⚪ sem teste
+
+### 📥 Instalação rápida
+
+**Você precisa de:** seu próprio dump do **PS Vita (PCSB00098 1.01)** + `PSVUPDAT.PUP`, e o [Project Nativ v0.1.6 para Windows](https://github.com/TheLostPantheon/nativ). O dump do PS3 é opcional e libera os retratos em 768×768, os cenários/objetos/fundos do PS3 e o modo pixel perfeito do PS3.
+
+<table>
+<tr><td width="50%" valign="top">
+
+**🖥️ Primeira vez**
+1. Baixe o ZIP do port em [Releases](https://github.com/LUUKASR1/disgaea3-absence-of-detention-recomp/releases/latest) e extraia a pasta `port`.
+2. Baixe `ProjectNativ-v0.1.6-windows.zip` nas releases do Nativ e extraia ao lado da pasta `port`.
+3. Abra o Project Nativ uma vez, adicione o `PSVUPDAT.PUP` e feche.
+4. Coloque seu dump (`PCSB00098` e `PCSB00098_patch`) ao lado da pasta `port`.
+5. Rode `Preparar Disgaea 3.bat` — aplica o pack, compila o `game_host.exe` e gera a tradução PT-BR.
+
+</td><td width="50%" valign="top">
+
+**▶️ Para jogar**
+1. Abra **`Disgaea3Launcher.exe`** (tem ícone do Mao; também funciona o `Iniciar Disgaea 3.bat`).
+2. Escolha gráficos, idioma do launcher/F10 e texto do jogo.
+3. Clique em **Jogar**.
+4. Dentro do jogo, **F10 > Game** abre a seção Disgaea 3 (resolução, texturas, filtros, cheats).
+5. O manual completo, atalhos e estado validado estão em [LEIA-ME.md](LEIA-ME.md).
+
+</td></tr>
+</table>
+
+**Já jogava em outro PC?** Copie os saves pelo botão **Exportar/Importar** do launcher, ou a pasta `saves_backup` e o `savedata0` dentro de `%LOCALAPPDATA%\ProjectNativ\Nativ\library\decrypted\PCSB00098\recomp\fs`.
+
+### 🖼️ Galeria / Gallery
+
+**🖥️ Jogo**
+
+<table>
+<tr><td align="center"><img src="https://raw.githubusercontent.com/LUUKASR1/disgaea3-absence-of-detention-recomp/main/docs/images/jogo-titulo.jpg" width="300"><br><sub>Título com logo HD / Title with HD logo</sub></td><td align="center"><img src="https://raw.githubusercontent.com/LUUKASR1/disgaea3-absence-of-detention-recomp/main/docs/images/jogo-batalha.jpg" width="300"><br><sub>Batalha em 60 fps / 60 fps battle</sub></td><td align="center"><img src="https://raw.githubusercontent.com/LUUKASR1/disgaea3-absence-of-detention-recomp/main/docs/images/jogo-status.jpg" width="300"><br><sub>Status do personagem / Character status</sub></td></tr>
+<tr><td align="center"><img src="https://raw.githubusercontent.com/LUUKASR1/disgaea3-absence-of-detention-recomp/main/docs/images/jogo-wide-21-9.jpg" width="300"><br><sub>Widescreen 21:9 / 21:9 widescreen</sub></td><td align="center"><img src="https://raw.githubusercontent.com/LUUKASR1/disgaea3-absence-of-detention-recomp/main/docs/images/jogo-menu-ingame.jpg" width="300"><br><sub>Menu em jogo / In-game menu</sub></td><td align="center"><img src="https://raw.githubusercontent.com/LUUKASR1/disgaea3-absence-of-detention-recomp/main/docs/images/filtro-crt.jpg" width="300"><br><sub>Filtro CRT</sub></td></tr>
+</table>
+
+<table>
+<tr><td align="center"><img src="https://raw.githubusercontent.com/LUUKASR1/disgaea3-absence-of-detention-recomp/main/docs/images/filtro-sepia.jpg" width="300"><br><sub>Filtro Sépia / Sepia</sub></td><td align="center"><img src="https://raw.githubusercontent.com/LUUKASR1/disgaea3-absence-of-detention-recomp/main/docs/images/filtro-nearest.jpg" width="300"><br><sub>Pixel perfeito (nearest) / Pixel-perfect</sub></td><td align="center"><img src="https://raw.githubusercontent.com/LUUKASR1/disgaea3-absence-of-detention-recomp/main/docs/images/retratos-hd.jpg" width="300"><br><sub>Retratos HD do PS3 / PS3 HD portraits</sub></td></tr>
+<tr><td align="center"><img src="https://raw.githubusercontent.com/LUUKASR1/disgaea3-absence-of-detention-recomp/main/docs/images/texturas-hd.jpg" width="300"><br><sub>Texturas HD / HD textures</sub></td><td align="center"><img src="https://raw.githubusercontent.com/LUUKASR1/disgaea3-absence-of-detention-recomp/main/docs/images/cheat-hl.jpg" width="300"><br><sub>Cheat de HL máximo / Max HL cheat</sub></td><td align="center"><img src="https://raw.githubusercontent.com/LUUKASR1/disgaea3-absence-of-detention-recomp/main/docs/images/cheat-overlay.jpg" width="300"><br><sub>Cheats em memória / Memory cheats</sub></td></tr>
+</table>
+
+**🎛️ Menu F10 e launcher**
+
+<table>
+<tr><td align="center"><img src="https://raw.githubusercontent.com/LUUKASR1/disgaea3-absence-of-detention-recomp/main/docs/images/f10-pt.jpg" width="300"><br><sub>F10 em PT-BR / F10 in PT-BR</sub></td><td align="center"><img src="https://raw.githubusercontent.com/LUUKASR1/disgaea3-absence-of-detention-recomp/main/docs/images/f10-en.jpg" width="300"><br><sub>F10 em English / F10 in English</sub></td><td align="center"><img src="https://raw.githubusercontent.com/LUUKASR1/disgaea3-absence-of-detention-recomp/main/docs/images/launcher-graficos.png" width="300"><br><sub>Launcher · Gráficos / Graphics</sub></td></tr>
+<tr><td align="center"><img src="https://raw.githubusercontent.com/LUUKASR1/disgaea3-absence-of-detention-recomp/main/docs/images/launcher-jogo.png" width="300"><br><sub>Launcher · Jogo e idiomas / Game &amp; languages</sub></td><td align="center"><img src="https://raw.githubusercontent.com/LUUKASR1/disgaea3-absence-of-detention-recomp/main/docs/images/launcher-saves.png" width="300"><br><sub>Launcher · Saves</sub></td><td align="center"><img src="https://raw.githubusercontent.com/LUUKASR1/disgaea3-absence-of-detention-recomp/main/docs/images/launcher-seguranca.png" width="300"><br><sub>Launcher · Watchdog</sub></td></tr>
+</table>
+
+### 🧩 Recursos por plataforma
+
+| | 🖥️ Windows x64 |
+|---|---|
+| Gráficos | DirectX 12, 60 fps real, taxa do monitor, resolução interna 1×–6× (padrão 6×), resolução nativa automática, FSR 3.1, VSync |
+| Imagem | Widescreen 16:9 / 21:9 / 32:9, HUD (bordas, 16:9 central, esticado), nitidez |
+| Texturas | HD (730), Pixel perfeito 1:1 do PS3 (638), Original do Vita, salvar originais |
+| Filtros | CRT, Scanlines, Grade LCD, Vívido, Quente, Frio, Sépia, Preto e branco, Vinheta + intensidade |
+| Controles | Teclado e controle (menu base do Project Nativ) |
+| Saves | Slots, backup/restauração/importação ZIP, exportar pasta |
+| Cheats | Menu **F10 > Game > Cheats**: HL, status máximo, HP/SP, curar, restaurar (só em memória) |
+| Troféus | Registro NPWR02979_00 (54 troféus), toast e platina automática do Nativ |
+| Idiomas | Launcher e F10 em PT-BR · EN · ES · JA; texto do jogo em English (USA) e Português (Brasil) |
+| Extra | Launcher `.exe` com ícone, tradução PT-BR do texto do jogo, watchdog de travamento |
+
+### 🤝 Como ajudar
+
+Abra uma [issue](https://github.com/LUUKASR1/disgaea3-absence-of-detention-recomp/issues) com o **log** (`port\preparar.log` ou `port\launcher.log`) e, se possível, uma captura de tela. Testes em outros PCs, placas de vídeo, monitores e outras partes da campanha são muito úteis. Pull requests são bem-vindos.
+
+☕ Se quiser apoiar o trabalho, você pode me pagar um café no [Buy Me a Coffee](https://buymeacoffee.com/LUUKASR). É opcional: o projeto é gratuito e o apoio não libera jogo nem recurso extra.
+
+### ℹ️ Sobre
+
+Nasceu da paixão por Disgaea, em especial **Disgaea 3**, e é um projeto comunitário feito com ajuda de IA (direção e testes humanos). Roda sobre o [Project Nativ](https://github.com/TheLostPantheon/nativ) v0.1.6 (GPL-2.0 ou posterior) e reaproveita a tradução PT-BR e as texturas/retratos do port de PS3 [disgaea3-absence-of-justice-recomp](https://github.com/LUUKASR1/disgaea3-absence-of-justice-recomp). O Real-ESRGAN (BSD-3-Clause) está em `ferramentas/realesrgan`. Créditos e licenças completos em [LEIA-ME.md](LEIA-ME.md) · [LICENSE](LICENSE) · [política de assinatura](CODE_SIGNING_POLICY.md).
+
+---
+
+## 🇺🇸 English
+
+> **Code signing:** see the [code signing policy](CODE_SIGNING_POLICY.md). Some antivirus engines flag the launcher by mistake (a generic detection of packaged Python programs); the SHA-256 hashes of every version are in the release.
+
+> **Community project, improved continuously. Any help is welcome**: testing on other PCs, bug reports with logs, screenshots, translations and code.
+> **No game files, updates, firmware, keys, saves or compiled game code are distributed.** You need your own copy. Independent project, not affiliated with the rights holders.
+
+**Highlights.** 🖥️ **Windows x64, native port**: **`Disgaea3Launcher.exe`** with an icon, in Portuguese, English, Spanish and Japanese, launching the Project Nativ `game_host.exe` without a console window. 🎞️ **Real 60 fps** matching the monitor refresh rate, internal resolution 1×–6× (default 6×), automatic native resolution, FSR 3.1. 🖼️ **Image and HUD**: 16:9 / 21:9 / 32:9 widescreen, HUD layouts, image filters (CRT, scanlines, LCD grid, vivid, warm, cool, sepia, black and white, vignette) with strength. 🧵 **HD textures**: 730 textures (PS3 menu portraits at 768×768, PS3 stages/3D objects/backgrounds/UI, remastered 2560×1440 logo, 8× Lanczos font) plus a **Pixel-perfect** mode with 638 1:1 PS3 textures and the Vita originals. 🎮 **F10 menu** with a four-language Disgaea 3 section, texture/filter switching and **memory cheats** (HL, max stats, full HP/SP, heal, restore). 🌍 **Brazilian Portuguese translation** of the game text generated from the PS3 port, selectable between English and Portuguese. 💾 Launcher save backup/restore/import/export ZIP and an optional **watchdog** that powers off the PC if the game hangs without a window for too long (with 60 s to cancel). 🏆 Trophies: NPWR02979_00 (54 trophies) and the Nativ toast are integrated; an in-gameplay unlock is not validated yet.
+
+**Compatibility.** PS Vita EU — PCSB00098 1.01 (dump + update): Windows ✅ tested. PS3 Disgaea 3: Absence of Justice (USA), optional for PS3 portraits, stages and pixel-perfect textures: ✅ tested. Other regions: not tested yet.
+
+**Quick start.** You need your own PS Vita **PCSB00098 1.01** dump + `PSVUPDAT.PUP`, and [Project Nativ v0.1.6 for Windows](https://github.com/TheLostPantheon/nativ). Extract the port folder next to Project Nativ, open Project Nativ once to add the update PUP, place your dump (`PCSB00098` and `PCSB00098_patch`) beside the port folder, run `Preparar Disgaea 3.bat` once (it builds the game and the PT-BR translation on your PC), then open **`Disgaea3Launcher.exe`** and press **Play**. In game, **F10 > Game** opens the Disgaea 3 section. Full manual: [LEIA-ME.md](LEIA-ME.md).
+
+**Help.** Open an [issue](https://github.com/LUUKASR1/disgaea3-absence-of-detention-recomp/issues) with your log (`port\preparar.log` or `port\launcher.log`) and a screenshot if possible. Pull requests are welcome.
+
+**Support.** ☕ If you want to support the work, you can [buy me a coffee](https://buymeacoffee.com/LUUKASR). It is optional: the project is free, and support does not unlock any game or extra feature.
+
+**Credits.** Built on [Project Nativ](https://github.com/TheLostPantheon/nativ) v0.1.6 (GPL-2.0 or later); Brazilian Portuguese translation and PS3 textures/portraits come from the author's [Disgaea 3 PS3 port](https://github.com/LUUKASR1/disgaea3-absence-of-justice-recomp). Real-ESRGAN (BSD-3-Clause) is bundled in `ferramentas/realesrgan`. See [LEIA-ME.md](LEIA-ME.md), [LICENSE](LICENSE) and [code signing policy](CODE_SIGNING_POLICY.md).

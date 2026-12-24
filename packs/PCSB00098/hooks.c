@@ -104,6 +104,50 @@ static void d3_cheat_tick(void) {
 void recomp_hook_d3_frame(Cpu *c) { (void)c; d3_cheat_tick(); }
 
 /*
+ * Camera livre pelo stick direito (Disgaea 3, EU 1.01).
+ * fn_810bacf6() le os botoes de camera sempre que o controle livre esta ativo (RD8(0x8371b728) != 1),
+ * e fn_810bafa8(cam) aplica a rotacao quando fn_8103ecac() == 0 (RD8(0x83604244) == 0).
+ * Armamos uma flag em fn_810bacf6 para so girar onde a camera pertence ao jogador, somando ao yaw
+ * ([cam+0xe0/+0x12c/+0x18c]) enquanto nenhuma virada de 90 graus por L/R (0x850ba33c > 0) esta correndo.
+ */
+#define D3_CAM_LOCK_BYTE 0x83604244u
+#define D3_CAM_IN_LOCK   0x8371b728u
+#define D3_CAM_TURN_CNT  0x850ba33cu
+#define D3_INPUT_BASE    0x8369f960u
+#define D3_STICK_MAX     42.0f
+#define D3_CAM_YAW_RATE  2.6f
+#define D3_PI_F          3.1415927f
+
+static atomic_int d3_cam_poll_ok;
+
+void recomp_hook_d3_cam_poll(Cpu *c) {
+	(void)c;
+	if (RD8(D3_CAM_IN_LOCK) != 1) atomic_store(&d3_cam_poll_ok, 1);
+}
+
+void recomp_hook_d3_cam_rot(Cpu *c) {
+	if (!atomic_exchange(&d3_cam_poll_ok, 0)) return;
+	if (RD8(D3_CAM_LOCK_BYTE) != 0) return;
+	if ((int32_t)RD32(D3_CAM_TURN_CNT) > 0) return;
+	uint32_t cam = c->r[0];
+	if (!cam) return;
+	int32_t rx = (int32_t)RD32(D3_INPUT_BASE + 0x5cu);
+	if (!rx) return;
+	float norm = (float)rx / D3_STICK_MAX;
+	if (norm > 1.0f) norm = 1.0f; else if (norm < -1.0f) norm = -1.0f;
+	float yaw = 0.0f;
+	uint32_t u_yaw = RD32(cam + 0xe0u);
+	memcpy(&yaw, &u_yaw, 4);
+	yaw += norm * D3_CAM_YAW_RATE * display_frame_dt();
+	while (yaw > D3_PI_F) yaw -= 2.0f * D3_PI_F;
+	while (yaw < -D3_PI_F) yaw += 2.0f * D3_PI_F;
+	memcpy(&u_yaw, &yaw, 4);
+	WR32(cam + 0xe0u, u_yaw);
+	WR32(cam + 0x18cu, u_yaw);
+	WR32(cam + 0x12cu, u_yaw);
+}
+
+/*
  * Widescreen (Hor+). FUN_81022b4a builds the map camera's perspective projection: the vertical scale from tanf of the
  * zoom's field of view, and the horizontal scale as that times 544/960 (0x3f111111, a movw/movt into r0; the movt at
  * 0x81022bba). Dividing that ratio by the aspect ratio setting's widening (aspect_widen: 1 at native) shows k times more of

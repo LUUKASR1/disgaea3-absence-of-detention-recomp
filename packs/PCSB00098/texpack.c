@@ -1,9 +1,10 @@
 /*
- * Texturas HD e gravacao das originais (Disgaea 3; ideia do texture_pack.h do Disgaea D2 Recomp). GPL-2.0 ou posterior.
+ * Texturas HD / Pixel Perfeito e gravacao das originais (Disgaea 3; ideia do texture_pack.h do Disgaea D2 Recomp). GPL-2.0 ou posterior.
  *
  * Pasta: RECOMP_TEXPACK_DIR, senao ../texturas (ao lado de recomp/, na biblioteca do Nativ):
  *   originais/<chave>_<L>x<A>_f<formato>_<r|c><r|c>.png   gravadas com "texture_dump" ligado
- *   hd/<chave>*.png                                       usadas com "hd_textures" ligado (padrao)
+ *   hd/<chave>*.png                                       usadas no modo HD (hd_textures=1, tex_nearest=0)
+ *   pixel_perfeito/<chave>*.png                           usadas no modo Pixel perfeito (tex_nearest=1; 1:1 RGBA sem IA)
  * A chave (16 digitos hexadecimais) vem do conteudo, do formato, do tamanho e da paleta: e a mesma em qualquer PC.
  * Tudo que e lento (ler, descomprimir, gerar mips, gravar) roda em threads proprias.
  */
@@ -28,22 +29,34 @@
 
 enum { IDLE, QUEUED, READY, FAILED };
 typedef struct Item { uint64_t key; char *path; int state, w, h, levels; uint8_t *px; size_t bytes; uint64_t when; } Item;
+typedef struct PackList { Item *items; size_t n; } PackList;
 typedef struct Job { struct Job *next; Item *it; uint8_t *rgba; int w, h; char name[96]; } Job;
 
 static pthread_mutex_t m = PTHREAD_MUTEX_INITIALIZER; static pthread_cond_t cv = PTHREAD_COND_INITIALIZER;
-static Item *items; static size_t nitems;   /* ordenados por chave */
+static PackList pack_hd, pack_pp;
 static Job *loads, **loads_end = &loads, *dumps, **dumps_end = &dumps; static int ndumps;
 static size_t ready_bytes; static uint64_t tick;
 static uint64_t *seen; static size_t nseen, cseen;   /* chaves ja gravadas (tabela aberta) */
 static char dir[1024];
 
 static int by_key(const void *a, const void *b) { uint64_t x = ((const Item *)a)->key, y = ((const Item *)b)->key; return x < y ? -1 : x > y; }
-static Item *find(uint64_t key) { Item k = { .key = key }; return nitems ? bsearch(&k, items, nitems, sizeof *items, by_key) : 0; }
 static int parse_key(const char *n, uint64_t *key) {
 	size_t l = strlen(n); if (l < 20 || strcmp(n + l - 4, ".png")) return 0;
 	uint64_t v = 0;
 	for (int i = 0; i < 16; i++) { char c = n[i]; int d = c >= '0' && c <= '9' ? c - '0' : c >= 'a' && c <= 'f' ? c - 'a' + 10 : -1; if (d < 0) return 0; v = v << 4 | (unsigned)d; }
 	*key = v; return 1;
+}
+static void scan_pack(const char *sub, PackList *pl) {
+	char p[1100]; snprintf(p, sizeof p, "%s/%s", dir, sub); mkdir(p, 0755);
+	DIR *d = opendir(p); struct dirent *f; size_t cap = 0;
+	while (d && (f = readdir(d))) {
+		uint64_t k; if (!parse_key(f->d_name, &k)) continue;
+		if (pl->n == cap) { cap = cap ? cap * 2 : 1024; pl->items = realloc(pl->items, cap * sizeof *pl->items); }
+		char full[1400]; snprintf(full, sizeof full, "%s/%s", p, f->d_name);
+		pl->items[pl->n++] = (Item){ .key = k, .path = strdup(full) };
+	}
+	if (d) closedir(d);
+	if (pl->n) qsort(pl->items, pl->n, sizeof *pl->items, by_key);
 }
 static int seen_add(uint64_t key) {   /* 1: nova */
 	if (nseen * 2 >= cseen) {
@@ -96,6 +109,12 @@ static int write_png(const char *path, const uint8_t *px, int w, int h) {   /* R
 	}
 	free(raw); free(z); return ok;
 }
+static Item *oldest_ready(PackList *pl, Item *skip, Item *best) {
+	for (size_t i = 0; i < pl->n; i++)
+		if (pl->items[i].state == READY && &pl->items[i] != skip && (!best || pl->items[i].when < best->when))
+			best = &pl->items[i];
+	return best;
+}
 static void *worker(void *arg) {
 	(void)arg;
 	pthread_mutex_lock(&m);
@@ -111,7 +130,7 @@ static void *worker(void *arg) {
 			pthread_mutex_lock(&m);
 			Item *it = j->it; it->px = r.px; it->bytes = r.bytes; it->w = r.w; it->h = r.h; it->levels = r.levels; it->state = ok ? READY : FAILED; it->when = ++tick; ready_bytes += r.bytes;
 			while (ready_bytes > (512u << 20)) {   /* prontas que ninguem buscou (a textura saiu de cena): a mais antiga sai */
-				Item *o = 0; for (size_t i = 0; i < nitems; i++) if (items[i].state == READY && &items[i] != it && (!o || items[i].when < o->when)) o = &items[i];
+				Item *o = oldest_ready(&pack_pp, it, oldest_ready(&pack_hd, it, 0));
 				if (!o) break;
 				ready_bytes -= o->bytes; free(o->px); o->px = 0; o->state = IDLE;
 			}
@@ -126,7 +145,23 @@ static void *worker(void *arg) {
 	return 0;
 }
 
-static int api_enabled(void) { static int e = -2; if (e == -2) { const char *v = getenv("RECOMP_HD_TEXTURES"); e = v ? atoi(v) != 0 : -1; } if (settings_int("tex_nearest", 0)) return 0;   /* pixels perfeitos: texturas originais, sem HD */ return nitems && (e >= 0 ? e : settings_int("hd_textures", 1)); }
+/* 0: originais (Vita); 1: HD (texturas/hd); 2: Pixel perfeito 1:1 (texturas/pixel_perfeito) */
+static int api_enabled(void) {
+	static int env_nn = -2, env_hd = -2;
+	if (env_nn == -2) { const char *v = getenv("RECOMP_TEX_NEAREST"); env_nn = v ? atoi(v) != 0 : -1; }
+	if (env_hd == -2) { const char *v = getenv("RECOMP_HD_TEXTURES"); env_hd = v ? atoi(v) != 0 : -1; }
+	int nn = env_nn >= 0 ? env_nn : settings_int("tex_nearest", 0) != 0;
+	if (nn) return pack_pp.n ? 2 : 0;
+	int hd = env_hd >= 0 ? env_hd : settings_int("hd_textures", 1) != 0;
+	return (hd && pack_hd.n) ? 1 : 0;
+}
+static Item *find(uint64_t key) {
+	int mode = api_enabled();
+	PackList *pl = mode == 2 ? &pack_pp : mode == 1 ? &pack_hd : 0;
+	if (!pl || !pl->n) return 0;
+	Item k = { .key = key };
+	return bsearch(&k, pl->items, pl->n, sizeof *pl->items, by_key);
+}
 static int api_want(uint64_t key) {
 	Item *it = find(key); if (!it) return 0;
 	pthread_mutex_lock(&m);
@@ -170,19 +205,13 @@ static const TexpackApi api = { api_enabled, api_want, api_take, api_dumping, ap
 
 __attribute__((constructor)) static void texpack_start(void) {
 	const char *e = getenv("RECOMP_TEXPACK_DIR"); snprintf(dir, sizeof dir, "%s", e && *e ? e : "../texturas");
-	char p[1100]; mkdir(dir, 0755); snprintf(p, sizeof p, "%s/hd", dir); mkdir(p, 0755);
-	DIR *d = opendir(p); struct dirent *f; size_t cap = 0;
-	while (d && (f = readdir(d))) {
-		uint64_t k; if (!parse_key(f->d_name, &k)) continue;
-		if (nitems == cap) { cap = cap ? cap * 2 : 1024; items = realloc(items, cap * sizeof *items); }
-		char full[1400]; snprintf(full, sizeof full, "%s/%s", p, f->d_name);
-		items[nitems++] = (Item){ .key = k, .path = strdup(full) };
-	}
-	if (d) closedir(d);
-	if (nitems) qsort(items, nitems, sizeof *items, by_key);
-	snprintf(p, sizeof p, "%s/originais", dir); mkdir(p, 0755);
-	if ((d = opendir(p))) { while ((f = readdir(d))) { uint64_t k; if (parse_key(f->d_name, &k)) seen_add(k); } closedir(d); }
-	fprintf(stderr, "    texturas: %zu em HD, %zu originais salvas (%s)\n", nitems, nseen, dir);
+	mkdir(dir, 0755);
+	scan_pack("hd", &pack_hd);
+	scan_pack("pixel_perfeito", &pack_pp);
+	char p[1100]; snprintf(p, sizeof p, "%s/originais", dir); mkdir(p, 0755);
+	DIR *d = opendir(p); struct dirent *f;
+	if (d) { while ((f = readdir(d))) { uint64_t k; if (parse_key(f->d_name, &k)) seen_add(k); } closedir(d); }
+	fprintf(stderr, "    texturas: %zu em HD, %zu pixel perfeito, %zu originais salvas (%s)\n", pack_hd.n, pack_pp.n, nseen, dir);
 	texpack_api = &api;
 	for (int i = 0; i < 3; i++) { pthread_t t; pthread_attr_t a; pthread_attr_init(&a); pthread_attr_setdetachstate(&a, PTHREAD_CREATE_DETACHED); pthread_create(&t, &a, worker, 0); pthread_attr_destroy(&a); }
 }

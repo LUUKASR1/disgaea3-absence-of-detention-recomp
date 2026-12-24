@@ -14,8 +14,9 @@ Motores:
               gradiente suave (sombra, brilho, fumaca) fica em Lanczos: a IA endureceria a borda.
               Escala: 8x nas pequenas (ate 128x128, inclusive os retratos 80x80 do menu), 4x nas medias
               (ate 512x512) e 2x nas grandes (ate 1024x1800); as maiores ficam como estao.
-              Fonte: o atlas de digitos/simbolos nao passa pela IA (ela deforma os glifos); fica em
-              Lanczos 8x com contraste suave no alfa, fiel e legivel.
+              Fontes: os atlas de glifos nao passam pela IA (ela deforma as letras); ficam em
+              Lanczos (8x no atlas pequeno, 2x no atlas 1024x1720) com contraste suave no alfa,
+              fieis e legiveis.
   lanczos     sem IA; serve para qualquer PC.
 
 Baseado no d2_texture_upscale.py do Disgaea D2 Recomp (MIT). Precisa do Pillow.
@@ -29,9 +30,9 @@ BORDA = 16      # contexto em volta da textura, para a emenda nao aparecer
 LOTE = 8        # texturas por lote: o que ja terminou fica salvo se for interrompido
 RUIDO = 0.30    # fracao de gradientes pequenos (1..12) a partir da qual a textura e tratada como foto/fundo
 P2_MAX = 90_000_000   # pixels de saida da 2a passada (16x): acima disso a textura fica com uma passada so
-FONTES = {"84a15e50ea76d480"}   # atlas de fonte (digitos e simbolos): a IA deforma os glifos; usa Lanczos 8x + contraste no alfa
+ESCALA_FONTE = {"84a15e50ea76d480": 8, "2d570d91152bd89d": 2, "043449e106e8a4aa": 2}   # atlas de fonte: a IA deforma os glifos; usa Lanczos + contraste no alfa
+FONTES = set(ESCALA_FONTE)
 MANUAIS = {"6f86b5f374c25e38"}   # logo HD remasterizado a partir da arte oficial (copyright refeito): preservado, nao passa pela IA
-ESCALA_FONTE = 8
 
 
 def fim(msg): print("ERRO:", msg); sys.exit(1)
@@ -181,13 +182,16 @@ def main():
     for p in sorted(src.glob("*.png")):
         m = NOME.match(p.name)
         if not m: continue
-        w, h = int(m[2]), int(m[3]); fonte = m[1] in FONTES; s = ESCALA_FONTE if fonte else escala(w, h)
+        w, h = int(m[2]), int(m[3]); fonte = m[1] in FONTES; s = ESCALA_FONTE.get(m[1]) or escala(w, h)
         if not s: grandes += 1; continue
         ja = feitas.get(m[1], [])
         if m[1] in MANUAIS and ja: continue   # logo remasterizado fica preservado
         # refaz com IA o que so tinha Lanczos; o que voce mesmo editou (outro nome) nunca e tocado
         if any(not q.stem.endswith(("_ia", "_lz")) for q in ja): continue
-        if ja and not a.refazer and exe:
+        if fonte:
+            # fonte so vale como pronta se existir o _lz na escala certa; _ia e sempre regenerado
+            if ja and not a.refazer and any(q.stem.endswith("_lz") and tamanho_png(q) == (w * s, h * s) for q in ja): continue
+        elif ja and not a.refazer and exe:
             if any(q.stem.endswith("_ia") and tamanho_png(q) == (w * s, h * s) for q in ja): continue
         elif ja and not a.refazer and not exe and any(q.stem.endswith("_lz") for q in ja): continue
         lista.append((p, w, h, s, m[5] == "r", m[6] == "r", ja, fonte))
@@ -240,7 +244,7 @@ def main():
             for j in jobs:
                 p, w, h, s = j["p"], j["w"], j["h"], j["s"]
                 if j.get("fonte"):
-                    destino = dst / f"{p.stem}{marca}.png"
+                    destino = dst / f"{p.stem}_lz.png"
                     tmp = destino.with_suffix(".tmp"); j["out"].save(tmp, "PNG", compress_level=4); os.replace(tmp, destino)
                     for q in j["ja"]:
                         if q.name != destino.name and q.exists(): q.unlink()

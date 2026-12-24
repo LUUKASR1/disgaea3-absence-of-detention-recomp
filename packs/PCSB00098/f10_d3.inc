@@ -15,14 +15,17 @@ static const char *d3_ja(const char *en) {
 	if (!std::strcmp(en, "Changes the text of the Disgaea 3 options in this menu.")) return "このメニューの Disgaea 3 オプションの言語を変更します。";
 	if (!std::strcmp(en, "Cheats (Disgaea 3)")) return "チート (Disgaea 3)";
 	if (!std::strcmp(en, "Current HL. The safe maximum is 9,999,999.")) return "現在の HL。安全な上限は 9,999,999。";
-	if (!std::strcmp(en, "English (USA). The European dump has no Portuguese or Spanish game text; those languages are in the port's launcher.")) return "English (USA)。欧州版ダンプにはポルトガル語・スペイン語のゲームテキストが含まれないため、それらの言語はポートのランチャーにあります。";
+	if (!std::strcmp(en, "English (USA) or Portuguese (Brazil). The PT-BR translation comes from the PS3 port and applies on the next launch; the launcher and F10 stay in four languages.")) return "English (USA) またはポルトガル語 (ブラジル)。PT-BR の翻訳は PS3 版ポートから取得し、次回起動時に適用されます。ランチャーと F10 は 4 言語のままです。";
 	if (!std::strcmp(en, "Experimental: changes this session's memory only, nothing is written to disk. Save in a separate slot.")) return "実験的: このセッションのメモリのみを変更し、ディスクには書き込みません。別のスロットに保存してください。";
 	if (!std::strcmp(en, "FSR 3.1 (experimental)")) return "FSR 3.1 (実験的)";
 	if (!std::strcmp(en, "Fills current HP and SP to their current maximums, leaving the stats alone.")) return "現在の HP と SP を現在の最大値まで回復します。能力値は変えません。";
 	if (!std::strcmp(en, "Filter applied to the final frame; does not affect the F10 menu.")) return "フレームの最終画像に適用されるフィルター。F10 メニューには適用されません。";
 	if (!std::strcmp(en, "Filter strength")) return "フィルターの強さ";
 	if (!std::strcmp(en, "Game text")) return "ゲーム内テキスト";
-	if (!std::strcmp(en, "HD textures")) return "HDテクスチャ";
+	if (!std::strcmp(en, "Texture mode")) return "テクスチャモード";
+	if (!std::strcmp(en, "HD: upscaled textures (texturas/hd). Pixel-perfect: 1:1 PS3 portraits, maps & UI with no AI + crisp pixels (nearest). Original: game's original filtering. Toggles live (nearest applies on next scene).")) return "HD: 拡大テクスチャ (texturas/hd)。ピクセルパーフェクト: AIなしの1:1 PS3素材＋ニアレスト補間。オリジナル: 元のフィルタリング。即時切替 (ニアレストは次のシーンで適用)。";
+	if (!std::strcmp(en, "Pixel-perfect##d3tm")) return "ピクセルパーフェクト##d3tm";
+	if (!std::strcmp(en, "Original##d3tm")) return "オリジナル##d3tm";
 	if (!std::strcmp(en, "HP/SP always full (party)")) return "HP/SP 常に最大 (パーティー)";
 	if (!std::strcmp(en, "Heal party now")) return "今すぐパーティーを回復";
 	if (!std::strcmp(en, "Heal##d3heal")) return "回復##d3heal";
@@ -33,9 +36,7 @@ static const char *d3_ja(const char *en) {
 	if (!std::strcmp(en, "Maximum (9,999,999)##d3hlmax")) return "最大 (9,999,999)##d3hlmax";
 	if (!std::strcmp(en, "Money (HL)")) return "所持金 (HL)";
 	if (!std::strcmp(en, "Nativ's temporal anti-aliasing. Also toggled with F4.")) return "Nativ の時間的アンチエイリアス。F4 でも切り替えられます。";
-	if (!std::strcmp(en, "Original textures with no smoothing (nearest, no bilinear, smooth mips or anisotropy); turns HD off while on. Applies on the next scene.")) return "元のテクスチャをスムージングなしで表示 (ニアレスト、バイリニア・スムーズミップ・異方性なし)。オン中は HD を無効にします。次のシーンで適用。";
 	if (!std::strcmp(en, "Picture filter")) return "画像フィルター";
-	if (!std::strcmp(en, "Pixel-perfect (originals)")) return "ピクセルパーフェクト (元画像)";
 	if (!std::strcmp(en, "Port menu language")) return "ポートメニューの言語";
 	if (!std::strcmp(en, "Puts HL and the party's stats back to what they were when the first cheat was used this session. Does not undo a save already written.")) return "セッションで最初のチートを使った時点の HL とパーティー能力値に戻します。すでに保存したセーブは元に戻しません。";
 	if (!std::strcmp(en, "Refills HP and SP to the maximum every frame: the party cannot die or spend SP. Turns off when restoring.")) return "毎フレーム HP と SP を最大まで回復します。パーティーは死なず、SP も消費しません。元に戻すとオフになります。";
@@ -46,7 +47,6 @@ static const char *d3_ja(const char *en) {
 	if (!std::strcmp(en, "Screen scale")) return "画面の倍率";
 	if (!std::strcmp(en, "Skip opening and videos")) return "オープニングと動画をスキップ";
 	if (!std::strcmp(en, "Starts at the title (about 15 s instead of ~156 s). Applies the next time the game starts.")) return "タイトルまで直接開始します (~156 秒が約 15 秒に)。次回起動時に適用。";
-	if (!std::strcmp(en, "Uses the upscaled PNGs in texturas/hd; toggles live.")) return "texturas/hd の拡大済み PNG を使用。切り替えは即時反映。";
 	if (!std::strcmp(en, "Writes each shown texture to texturas/originais for later upscaling.")) return "表示した各テクスチャを texturas/originais に保存し、後で拡大できます。";
 	if (!std::strcmp(en, "+1,000,000##d3hladd")) return "+1,000,000##d3hladd";
 	if (!std::strcmp(en, "Apply##d3max")) return "適用##d3max";
@@ -174,12 +174,24 @@ static void d3_game_rows(void) {
 	}
 
 	d3_section(t("Texturas e filtros", "Textures & filters", "Texturas y filtros"));
-	ui::row(t("Texturas HD", "HD textures", "Texturas HD"),
-		t("Usa os PNGs ampliados da pasta texturas/hd; liga e desliga na hora.", "Uses the upscaled PNGs in texturas/hd; toggles live.", "Usa los PNG ampliados de texturas/hd; se activa y desactiva al instante."));
-	{ bool on = settings_int("hd_textures", 1) != 0; if (d3_toggle("d3hd", &on, off_lbl, on_lbl)) { settings_set_int("hd_textures", on ? 1 : 0); settings_save(); } }
-	ui::row(t("Pixels perfeitos (originais)", "Pixel-perfect (originals)", "Pixeles perfectos (originales)"),
-		t("Texturas originais sem suavizacao (nearest, sem bilinear, mip suave nem anisotropico); desliga as HD enquanto estiver ligado. Aplica na proxima cena.", "Original textures with no smoothing (nearest, no bilinear, smooth mips or anisotropy); turns HD off while on. Applies on the next scene.", "Texturas originales sin suavizado (nearest, sin bilinear, mip suave ni anisotropico); apaga las HD mientras esta activo. Se aplica en la proxima escena."));
-	{ bool on = settings_int("tex_nearest", 0) != 0; if (d3_toggle("d3nearest", &on, off_lbl, on_lbl)) { settings_set_int("tex_nearest", on ? 1 : 0); settings_save(); } }
+	ui::row(t("Modo de texturas", "Texture mode", "Modo de texturas"),
+		t("HD: texturas ampliadas (texturas/hd). Pixel perfeito: retratos, mapas e UI 1:1 do PS3 sem IA + pixels nitidos (nearest). Original: filtro original do jogo. Troca na hora (nearest na proxima cena).",
+		  "HD: upscaled textures (texturas/hd). Pixel-perfect: 1:1 PS3 portraits, maps & UI with no AI + crisp pixels (nearest). Original: game's original filtering. Toggles live (nearest applies on next scene).",
+		  "HD: texturas ampliadas (texturas/hd). Pixel perfecto: retratos, mapas y UI 1:1 de PS3 sin IA + pixeles nitidos (nearest). Original: filtro original del juego. Cambia al instante (nearest en la proxima cena)."));
+	{
+		const char *const names[3] = {
+			t("HD##d3tm", "HD##d3tm", "HD##d3tm"),
+			t("Pixel perfeito##d3tm", "Pixel-perfect##d3tm", "Pixel perfecto##d3tm"),
+			t("Original##d3tm", "Original##d3tm", "Original##d3tm"),
+		};
+		int nn = settings_int("tex_nearest", 0) != 0, hd = settings_int("hd_textures", 1) != 0;
+		int v = nn ? 1 : (hd ? 0 : 2);
+		if (ui::segmented(names, 3, &v)) {
+			settings_set_int("hd_textures", v != 2 ? 1 : 0);
+			settings_set_int("tex_nearest", v == 1 ? 1 : 0);
+			settings_save();
+		}
+	}
 	ui::row(t("FSR 3.1 (experimental)", "FSR 3.1 (experimental)", "FSR 3.1 (experimental)"),
 		t("Anti-aliasing temporal do Nativ. Tambem pode ser alternado com F4.", "Nativ's temporal anti-aliasing. Also toggled with F4.", "Anti-aliasing temporal de Nativ. Tambien se alterna con F4."));
 	{ bool on = settings_int("fsr", 0) != 0; if (d3_toggle("d3fsr", &on, off_lbl, on_lbl)) { settings_set_int("fsr", on ? 1 : 0); if (on) settings_set_int("post_aa", 0); settings_save(); } }
@@ -203,8 +215,16 @@ static void d3_game_rows(void) {
 
 	d3_section(t("Jogo e cheats", "Game & cheats", "Juego y trucos"));
 	ui::row(t("Texto do jogo", "Game text", "Texto del juego"),
-		t("English (USA). O dump europeu nao traz textos do jogo em portugues nem espanhol; esses idiomas ficam no launcher do port.", "English (USA). The European dump has no Portuguese or Spanish game text; those languages are in the port's launcher.", "English (USA). El dump europeo no trae textos del juego en portugues ni espanol; esos idiomas estan en el lanzador del port."));
-	ImGui::TextDisabled("English (USA)");
+		t("English (USA) ou Português (Brasil). A tradução PT-BR vem do port de PS3 e é aplicada na próxima inicialização; o launcher e o F10 continuam nos quatro idiomas.", "English (USA) or Portuguese (Brazil). The PT-BR translation comes from the PS3 port and applies on the next launch; the launcher and F10 stay in four languages.", "English (USA) o portugués (Brasil). La traducción PT-BR viene del port de PS3 y se aplica en el próximo inicio; el lanzador y el F10 siguen en los cuatro idiomas."));
+	{
+		char gtxt[16]; settings_str("game_text", "en", gtxt, sizeof gtxt);
+		int gv = !std::strncmp(gtxt, "pt", 2) ? 1 : 0;
+		static const char *const g_pten[2] = {"English (USA)##d3gt", "Português (Brasil)##d3gt"};
+		static const char *const g_es[2] = {"English (USA)##d3gt", "Portugués (Brasil)##d3gt"};
+		static const char *const g_ja[2] = {"English (USA)##d3gt", "ポルトガル語 (ブラジル)##d3gt"};
+		const char *const *gnames = is_ja ? g_ja : is_es ? g_es : g_pten;
+		if (ui::segmented(gnames, 2, &gv)) { settings_set_str("game_text", gv ? "pt-BR" : "en"); settings_save(); }
+	}
 	/* Cheats (Disgaea 3): API em packs/PCSB00098/hooks.c, enderecos validados no eboot 1.01. Ficam so na memoria. */
 	ui::row(t("Cheats (Disgaea 3)", "Cheats (Disgaea 3)", "Trucos (Disgaea 3)"),
 		t("Experimental: mexe so na memoria desta sessao, nada vai para o disco. Salve num slot separado.", "Experimental: changes this session's memory only, nothing is written to disk. Save in a separate slot.", "Experimental: cambia solo la memoria de esta sesion, nada se escribe en disco. Guarda en una ranura aparte."));

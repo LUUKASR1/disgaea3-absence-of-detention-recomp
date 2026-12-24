@@ -12,3 +12,6 @@
 *.bin binary
 *.png binary
 *.zip binary
+*.lzs binary
+*.ffm binary
+*.dat binary

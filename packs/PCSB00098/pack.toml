@@ -23,6 +23,8 @@ TEST_FRAMES = 1200
 #   0x8102e65e, 0x810c136c  escala dos sprites pela mesma camera (tanf, 1/tan(22.5) e 500): sem hook por enquanto
 #   0x810214fe  troca de quadro (sceGxmDisplayQueueAddEntry); [renderizador+0x120] escolhe onde espera o vblank
 #   0x8101fe3c  callback de exibicao (sceDisplaySetFrameBuf + sceDisplayWaitVblankStart)
+#   0x810bacf6  entrada de camera do mapa (L/R/Select): hook d3_cam_poll
+#   0x810bafa8  aplica rotacao de camera (yaw): hook d3_cam_rot (stick direito)
 #   0x81008c2c  leitura do controle
 #   0x8103ce8a, 0x8103cf74  desbloqueio de trofeu
 #   0x810206d2  sceGxmSetViewport
@@ -33,5 +35,5 @@ TEST_FRAMES = 1200
 sha256 = "e294b8b2837a3f4ee19bb0539d0a03f7c93c3c9b6fc75185637074c06e3bb9e8"
 status = "recommended"
 # d3_movie_*: a thread de audio da abertura sai antes de o player ser fechado (podia travar ao fim do video)
-HOOKS = "0x8100088e:d3_movie_open 0x810009ac:d3_movie_close 0x8101fe3c:d3_frame"
+HOOKS = "0x8100088e:d3_movie_open 0x810009ac:d3_movie_close 0x8101fe3c:d3_frame 0x810bacf6:d3_cam_poll 0x810bafa8:d3_cam_rot"
 IHOOKS = "0x81022bba:d3_aspect 0x81000bac:d3_movie_active 0x81000cd0:d3_movie_audio_end"

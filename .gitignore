@@ -9,3 +9,8 @@ __pycache__/
 *.pyc
 # Pillow instalado localmente pelo Ampliar Texturas HD.bat (baixado do PyPI quando falta)
 ferramentas/python/
+# Build do launcher (PyInstaller)
+_build/
+dist/
+*.spec
+launcher_cli.log

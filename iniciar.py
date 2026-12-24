@@ -22,7 +22,9 @@ except Exception:
 
 TITLE_ID = "PCSB00098"
 GAME_NAME = "Disgaea 3: Absence of Detention"
-PORT_DIR = Path(__file__).resolve().parent
+FROZEN = bool(getattr(sys, "frozen", False))
+RESOURCE_DIR = Path(getattr(sys, "_MEIPASS", "")) if FROZEN else Path(__file__).resolve().parent
+PORT_DIR = Path(sys.executable).resolve().parent if FROZEN else Path(__file__).resolve().parent
 CONFIG_PATH = PORT_DIR / "launcher_config.json"
 BACKUP_DIR = PORT_DIR / "saves_backup"
 LOG_PATH = PORT_DIR / "launcher.log"
@@ -38,6 +40,25 @@ def log(msg):
             f.write(f"{datetime.now():%Y-%m-%d %H:%M:%S}  {msg}\n")
     except OSError:
         pass
+
+
+def python_command(nativ=None):
+    cands = []
+    if nativ:
+        cands.append(Path(nativ) / "python" / "python.exe")
+    cands.append(PORT_DIR / "ferramentas" / "python" / "python.exe")
+    for cand in cands:
+        if cand.is_file():
+            return [str(cand)]
+    me = Path(sys.executable).resolve()
+    for name in ("python.exe", "python", "python3"):
+        found = shutil.which(name)
+        if found and Path(found).resolve() != me:
+            return [found]
+    py_launcher = shutil.which("py")
+    if py_launcher:
+        return [py_launcher, "-3"]
+    return None
 
 
 def read_ini(path):
@@ -149,8 +170,10 @@ def resolve_paths(nativ=None):
         "shared": prefs_dir(nativ) / "settings.ini",
         "saves": recomp / "fs" / "savedata0",
         "textures": base / "texturas", "orig": base / "texturas" / "originais",
-        "hd": base / "texturas" / "hd", "session": recomp / "session.log",
+        "hd": base / "texturas" / "hd", "pixel_perfeito": base / "texturas" / "pixel_perfeito",
+        "session": recomp / "session.log",
         "prev": recomp / "session.prev.log",
+        "start_pt": base / "traducao" / "START_pt.dat",
     }
 
 
@@ -207,6 +230,11 @@ def monitor_hz():
     return 60
 
 
+def norm_game_text(value):
+    t = str(value or "").strip().lower().replace("_", "-")
+    return "pt-BR" if t in ("pt-br", "ptbr", "pt", "portugues", "português") else "en"
+
+
 def load_state(paths, cfg):
     sh, gm = read_ini(paths["shared"]), read_ini(paths["settings"])
     def b(d, k, default):
@@ -227,12 +255,14 @@ def load_state(paths, cfg):
         "fsr": b(sh, "fsr", False),
         "post_aa": b(sh, "post_aa", True),
         "hd_textures": b(sh, "hd_textures", True),
+        "tex_nearest": b(gm, "tex_nearest", False),
         "texture_dump": b(sh, "texture_dump", False),
         "full_res_world": b(sh, "full_res_world", True),
         "frame_gen": b(sh, "frame_gen", False),
         "sharpen": max(0.0, min(1.0, float(sh.get("sharpen", "0.35") or 0.35))),
         "frame_rate": 60 if frv >= 60 else 30,
         "skip_movies": b(gm, "skip_movies", True),
+        "game_text": norm_game_text(gm.get("game_text", sh.get("game_text", cfg.get("game_text", "en")))),
         "watchdog_enabled": bool(cfg.get("watchdog_enabled", True)),
         "watchdog_minutes": int(cfg.get("watchdog_minutes", 20)) if str(cfg.get("watchdog_minutes", 20)).isdigit() else 20,
     }
@@ -259,8 +289,10 @@ def apply_state(paths, state, cfg):
     }
     game = {
         "skip_movies": 1 if state["skip_movies"] else 0,
+        "tex_nearest": 1 if state.get("tex_nearest") else 0,
         "ui_lang": state["ui_lang"],
         "game_language": "english_us",
+        "game_text": norm_game_text(state.get("game_text")),
     }
     write_ini(paths["shared"], shared)
     write_ini(paths["settings"], game)
@@ -268,6 +300,7 @@ def apply_state(paths, state, cfg):
     cfg["watchdog_enabled"] = bool(state["watchdog_enabled"])
     cfg["watchdog_minutes"] = int(state["watchdog_minutes"])
     cfg["native_res"] = bool(state["native_res"])
+    cfg["game_text"] = norm_game_text(state.get("game_text"))
     save_config(cfg)
 
 
@@ -312,6 +345,13 @@ def game_env(paths, state, entry):
         "RECOMP_SKIP_MOVIES": "1" if state.get("skip_movies") else "0",
         "RECOMP_MODULES": ",".join(str(paths["recomp"] / (m + ".img")) for m in mods),
     })
+    env.pop("RECOMP_D3_START", None)
+    if norm_game_text(state.get("game_text")) == "pt-BR":
+        start_pt = paths.get("start_pt")
+        if start_pt and Path(start_pt).is_file():
+            env["RECOMP_D3_START"] = str(Path(start_pt).resolve())
+        else:
+            log("game_text=pt-BR, mas START_pt.dat nao existe; usando o texto original em ingles")
     return env
 
 
@@ -500,8 +540,11 @@ T = {
     "preparing": ("Preparando...", "Preparing...", "Preparando..."),
     "upscaling": ("Ampliando texturas...", "Upscaling textures...", "Ampliando texturas..."),
     "status_no_nativ": ("Project Nativ não encontrado ao lado da pasta port.", "Project Nativ was not found beside the port folder.", "No se encontró Project Nativ junto a la carpeta port."),
+    "status_no_python": ("Python externo não encontrado. Extraia o Project Nativ ao lado da pasta port ou instale o Python 3.", "External Python not found. Extract Project Nativ next to the port folder or install Python 3.", "No se encontró Python externo. Extrae Project Nativ junto a la carpeta port o instala Python 3."),
     "status_not_ready": ("Jogo ainda não preparado. Clique em Preparar / Recompilar.", "Game is not prepared yet. Click Prepare / Rebuild.", "El juego aún no está preparado. Pulsa Preparar / Recompilar."),
-    "status_ready": ("Pronto para jogar — {hd} texturas HD — {orig} originais", "Ready to play — {hd} HD textures — {orig} originals", "Listo para jugar — {hd} texturas HD — {orig} originales"),
+    "status_ready": ("Pronto para jogar — {hd} HD — {pp} pixel perfeito — {orig} originais",
+                     "Ready to play — {hd} HD — {pp} pixel-perfect — {orig} originals",
+                     "Listo para jugar — {hd} HD — {pp} pixel perfecto — {orig} originales"),
     "status_running": ("Jogo em execução (PID {pid})", "Game running (PID {pid})", "Juego en ejecución (PID {pid})"),
     "ready_msg": ("Pronto.", "Ready.", "Listo."),
     "tab_graphics": ("Gráficos", "Graphics", "Gráficos"),
@@ -528,7 +571,10 @@ T = {
     "fit_stretch": ("Esticar (Stretch)", "Stretch", "Estirar (Stretch)"),
     "fit_fill": ("Preencher (Fill)", "Fill", "Rellenar (Fill)"),
     "g_quality_card": ("Qualidade de imagem", "Image quality", "Calidad de imagen"),
-    "g_hd": ("Texturas HD", "HD textures", "Texturas HD"),
+    "g_tex_mode": ("Modo de texturas", "Texture mode", "Modo de texturas"),
+    "tm_hd": ("HD", "HD", "HD"),
+    "tm_pp": ("Pixel perfeito", "Pixel-perfect", "Pixel perfecto"),
+    "tm_orig": ("Original", "Original", "Original"),
     "g_dump": ("Salvar texturas originais para ampliar", "Save original textures for upscaling", "Guardar texturas originales para ampliar"),
     "g_fsr": ("FSR 3.1 (experimental)", "FSR 3.1 (experimental)", "FSR 3.1 (experimental)"),
     "g_fullres": ("Mundo em resolução total", "Full-resolution world", "Mundo a resolución completa"),
@@ -537,15 +583,18 @@ T = {
     "g_sharpen": ("Nitidez", "Sharpening", "Nitidez"),
     "g_upscale": ("Ampliar texturas HD agora", "Upscale HD textures now", "Ampliar texturas HD ahora"),
     "g_open_tex": ("Abrir pasta de texturas", "Open textures folder", "Abrir carpeta de texturas"),
-    "g_tex_info": ("HD: {hd} — originais: {orig} — motor: Real-ESRGAN se instalado; senão Lanczos.", "HD: {hd} — originals: {orig} — engine: Real-ESRGAN if installed, otherwise Lanczos.", "HD: {hd} — originales: {orig} — motor: Real-ESRGAN si está instalado; si no, Lanczos."),
+    "g_tex_info": ("HD: {hd} — Pixel perfeito: {pp} — originais: {orig} — motor: Real-ESRGAN se instalado; senão Lanczos.",
+                   "HD: {hd} — Pixel-perfect: {pp} — originals: {orig} — engine: Real-ESRGAN if installed, otherwise Lanczos.",
+                   "HD: {hd} — Pixel perfecto: {pp} — originales: {orig} — motor: Real-ESRGAN si está instalado; si no, Lanczos."),
     "game_open_card": ("Abertura e vídeos", "Opening and videos", "Apertura y vídeos"),
     "game_skip": ("Pular abertura e vídeos ao iniciar", "Skip opening and videos at startup", "Saltar apertura y vídeos al iniciar"),
     "game_skip_hint": ("Inicia direto no título: cerca de 15 s em vez de ~156 s neste PC. Pode ser mudado também no F10 > Game.", "Starts straight at the title: about 15 s instead of ~156 s on this PC. Also available in F10 > Game.", "Inicia directo en el título: unos 15 s en vez de ~156 s en este PC. También se cambia en F10 > Game."),
     "game_lang_card": ("Idiomas do port", "Port languages", "Idiomas del port"),
     "game_lang_ui": ("Idioma do launcher e da seção Disgaea 3 no F10", "Launcher and Disgaea 3 F10 section language", "Idioma del lanzador y de la sección Disgaea 3 en F10"),
-    "game_text": ("Texto do jogo: English (USA). O dump europeu não traz os textos do jogo em português nem espanhol; PT-BR, EN e ES estão no launcher e nas opções do port no F10.", "Game text: English (USA). The European dump has no Portuguese or Spanish game text; PT-BR, EN and ES are in the launcher and in the port options on F10.", "Texto del juego: English (USA). El dump europeo no trae textos del juego en portugués ni español; PT-BR, EN y ES están en el lanzador y en las opciones del port en F10."),
     "game_f10_card": ("Opções dentro do jogo", "In-game options", "Opciones dentro del juego"),
-    "game_f10_hint": ("Pressione F10 > Game: resolução interna (1× a 6×), texturas HD, FSR, salvar texturas, pular abertura e idioma do menu do port. O restante do menu F10 é a base em inglês do Nativ.", "Press F10 > Game: internal resolution (1× to 6×), HD textures, FSR, save textures, skip opening and port menu language. The rest of F10 is Nativ's English base menu.", "Pulsa F10 > Game: resolución interna (1× a 6×), texturas HD, FSR, guardar texturas, saltar apertura e idioma del menú del port. El resto de F10 es el menú base en inglés de Nativ."),
+    "game_f10_hint": ("Pressione F10 > Game: resolução nativa e interna (1× a 6×), 30/60 fps, taxa do monitor, widescreen, HUD, modo de texturas (HD / Pixel perfeito / Original), FSR, filtros, salvar texturas, pular abertura, idioma e cheats. O restante do menu F10 é a base em inglês do Nativ.",
+                      "Press F10 > Game: native and internal resolution (1× to 6×), 30/60 fps, monitor refresh, widescreen, HUD, texture mode (HD / Pixel-perfect / Original), FSR, filters, save textures, skip opening, language and cheats. The rest of F10 is Nativ's English base menu.",
+                      "Pulsa F10 > Game: resolución nativa e interna (1× a 6×), 30/60 fps, frecuencia del monitor, pantalla ancha, HUD, modo de texturas (HD / Pixel perfecto / Original), FSR, filtros, guardar texturas, saltar apertura, idioma y trucos. El resto de F10 es el menú base en inglés de Nativ."),
     "game_other": ("Outras opções do Nativ (anti-aliasing, anisotrópico, sombras, controles) continuam nas abas Display, Performance, Controls e Help do F10.", "Other Nativ options (anti-aliasing, anisotropic filter, shadows, controls) remain on F10's Display, Performance, Controls and Help tabs.", "Las demás opciones de Nativ (anti-aliasing, anisotrópico, sombras, controles) siguen en las pestañas Display, Performance, Controls y Help de F10."),
     "saves_card": ("Saves do port", "Port saves", "Partidas del port"),
     "saves_folder": ("Pasta: {path}", "Folder: {path}", "Carpeta: {path}"),
@@ -590,12 +639,13 @@ T.update({
     "g_refresh_info": ("Monitor: {hz} Hz detectado — a apresentação acompanha essa taxa automaticamente.",
                        "Monitor: {hz} Hz detected — presentation follows this rate automatically.",
                        "Monitor: {hz} Hz detectado — la presentación sigue esta frecuencia automáticamente."),
-    "game_text": ("Texto do jogo: English (USA). O dump europeu não traz os textos do jogo em português nem espanhol; PT-BR, EN, ES e JA estão no launcher e nas opções do port no F10.",
-                  "Game text: English (USA). The European dump has no Portuguese or Spanish game text; PT-BR, EN, ES and JA are in the launcher and in the port options on F10.",
-                  "Texto del juego: English (USA). El dump europeo no trae los textos del juego en portugués ni español; PT-BR, EN, ES y JA están en el lanzador y en las opciones del port en F10."),
-    "game_f10_hint": ("Pressione F10 > Game: resolução nativa e interna (1× a 6×), 30/60 fps, taxa do monitor, widescreen, HUD, texturas HD, FSR, filtros, salvar texturas, pular abertura, idioma e cheats. O restante do menu F10 é a base em inglês do Nativ.",
-                      "Press F10 > Game: native and internal resolution (1× to 6×), 30/60 fps, monitor refresh, widescreen, HUD, HD textures, FSR, filters, save textures, skip opening, language and cheats. The rest of F10 is Nativ's English base menu.",
-                      "Pulsa F10 > Game: resolución nativa e interna (1× a 6×), 30/60 fps, frecuencia del monitor, pantalla ancha, HUD, texturas HD, FSR, filtros, guardar texturas, saltar apertura, idioma y trucos. El resto de F10 es el menú base en inglés de Nativ."),
+    "game_text_label": ("Texto do jogo", "Game text", "Texto del juego"),
+    "game_text": ("Texto do jogo: PT-BR (tradução do port PS3) ou English (USA), aplicado na próxima inicialização. O launcher e o menu F10 continuam nos quatro idiomas.",
+                  "Game text: PT-BR (translated from the PS3 port) or English (USA), applied on the next launch. The launcher and F10 menu stay in all four languages.",
+                  "Texto del juego: PT-BR (traducción del port de PS3) o English (USA), aplicado en el próximo inicio. El lanzador y el menú F10 siguen en los cuatro idiomas."),
+    "game_f10_hint": ("Pressione F10 > Game: resolução nativa e interna (1× a 6×), 30/60 fps, taxa do monitor, widescreen, HUD, modo de texturas (HD / Pixel perfeito / Original), FSR, filtros, salvar texturas, pular abertura, idioma e cheats. O restante do menu F10 é a base em inglês do Nativ.",
+                      "Press F10 > Game: native and internal resolution (1× to 6×), 30/60 fps, monitor refresh, widescreen, HUD, texture mode (HD / Pixel-perfect / Original), FSR, filters, save textures, skip opening, language and cheats. The rest of F10 is Nativ's English base menu.",
+                      "Pulsa F10 > Game: resolución nativa e interna (1× a 6×), 30/60 fps, frecuencia del monitor, pantalla ancha, HUD, modo de texturas (HD / Pixel perfecto / Original), FSR, filtros, guardar texturas, saltar apertura, idioma y trucos. El resto de F10 es el menú base en inglés de Nativ."),
     "game_exited": ("Jogo encerrado (código {code}).", "Game closed (code {code}).", "Juego cerrado (código {code})."),
     "confirm_cancel": ("Cancelar?", "Cancel?", "¿Cancelar?"),
     "task_running_close": ("Tarefa em andamento. Fechar mesmo assim?", "A task is running. Close anyway?", "Tarea en curso. ¿Cerrar de todos modos?"),
@@ -613,8 +663,9 @@ T_JA = {
     "preparing": "準備中...",
     "upscaling": "テクスチャを拡大中...",
     "status_no_nativ": "ポートフォルダーの隣に Project Nativ が見つかりません。",
+    "status_no_python": "外部 Python が見つかりません。ポートフォルダーの隣に Project Nativ を展開するか、Python 3 をインストールしてください。",
     "status_not_ready": "ゲームの準備がまだ完了していません。「準備 / 再ビルド」をクリックしてください。",
-    "status_ready": "プレイ可能 — HDテクスチャ {hd} 件 — オリジナル {orig} 件",
+    "status_ready": "プレイ可能 — HD {hd} 件 — ピクセルパーフェクト {pp} 件 — オリジナル {orig} 件",
     "status_running": "ゲーム実行中 (PID {pid})",
     "ready_msg": "準備完了。",
     "tab_graphics": "グラフィック",
@@ -641,7 +692,10 @@ T_JA = {
     "fit_stretch": "伸ばす",
     "fit_fill": "埋める",
     "g_quality_card": "画質",
-    "g_hd": "HDテクスチャ",
+    "g_tex_mode": "テクスチャモード",
+    "tm_hd": "HD",
+    "tm_pp": "ピクセルパーフェクト",
+    "tm_orig": "オリジナル",
     "g_dump": "拡大用に元のテクスチャを保存",
     "g_fsr": "FSR 3.1 (実験的)",
     "g_fullres": "ワールドをフル解像度で描画",
@@ -650,15 +704,16 @@ T_JA = {
     "g_sharpen": "シャープネス",
     "g_upscale": "今すぐHDテクスチャを拡大",
     "g_open_tex": "テクスチャフォルダーを開く",
-    "g_tex_info": "HD: {hd} — 元画像: {orig} — エンジン: Real-ESRGAN があれば使用、なければ Lanczos。",
+    "g_tex_info": "HD: {hd} — ピクセルパーフェクト: {pp} — 元画像: {orig} — エンジン: Real-ESRGAN があれば使用、なければ Lanczos。",
     "game_open_card": "オープニングと動画",
     "game_skip": "起動時にオープニングと動画をスキップ",
     "game_skip_hint": "タイトルまで直接開始します (このPCでは約156秒が約15秒に)。F10 > Game からも変更できます。",
     "game_lang_card": "ポートの言語",
     "game_lang_ui": "ランチャーと F10 の Disgaea 3 セクションの言語",
-    "game_text": "ゲーム内テキスト: English (USA)。欧州版ダンプにはポルトガル語・スペイン語のゲームテキストが含まれないため、PT-BR・EN・ES・JA はランチャーと F10 のポート設定にあります。",
+    "game_text_label": "ゲーム内テキスト",
+    "game_text": "ゲーム内テキスト: PT-BR（PS3版ポートの翻訳）と English (USA) を次回起動時に切り替えます。ランチャーと F10 メニューは4言語のままです。",
     "game_f10_card": "ゲーム内オプション",
-    "game_f10_hint": "F10 > Game でネイティブ／内部解像度 (1×〜6×)、30/60 fps、モニターのリフレッシュレート、ワイドスクリーン、HUD、HDテクスチャ、FSR、フィルター、テクスチャ保存、オープニング スキップ、言語、チートを変更できます。F10 のその他の部分は Nativ 標準の英語メニューです。",
+    "game_f10_hint": "F10 > Game でネイティブ／内部解像度 (1×〜6×)、30/60 fps、モニターのリフレッシュレート、ワイドスクリーン、HUD、テクスチャモード (HD / ピクセルパーフェクト / オリジナル)、FSR、フィルター、テクスチャ保存、オープニング スキップ、言語、チートを変更できます。F10 のその他の部分は Nativ 標準の英語メニューです。",
     "game_other": "Nativ のその他の設定 (アンチエイリアス、異方性フィルター、影、操作) は F10 の Display、Performance、Controls、Help タブにあります。",
     "saves_card": "ポートのセーブ",
     "saves_folder": "フォルダー: {path}",
@@ -697,8 +752,7 @@ T_JA = {
     "lang_label": "言語 / Language",
     "g_framerate": "フレームレート",
     "g_refresh_info": "モニター: {hz} Hz を検出 — 表示はこのリフレッシュレートに自動追従します。",
-    "game_text": "ゲーム内テキスト: English (USA)。欧州版ダンプにはポルトガル語・スペイン語のゲームテキストが含まれないため、PT-BR・EN・ES・JA はランチャーと F10 のポート設定にあります。",
-    "game_f10_hint": "F10 > Game でネイティブ／内部解像度 (1×〜6×)、30/60 fps、モニターのリフレッシュレート、ワイドスクリーン、HUD、HDテクスチャ、FSR、フィルター、テクスチャ保存、オープニング スキップ、言語、チートを変更できます。F10 のその他の部分は Nativ 標準の英語メニューです。",
+    "game_f10_hint": "F10 > Game でネイティブ／内部解像度 (1×〜6×)、30/60 fps、モニターのリフレッシュレート、ワイドスクリーン、HUD、テクスチャモード (HD / ピクセルパーフェクト / オリジナル)、FSR、フィルター、テクスチャ保存、オープニング スキップ、言語、チートを変更できます。F10 のその他の部分は Nativ 標準の英語メニューです。",
     "game_exited": "ゲームが終了しました (コード {code})。",
     "confirm_cancel": "キャンセルしますか？",
     "task_running_close": "タスクが実行中です。このまま閉じますか？",
@@ -709,21 +763,28 @@ T_JA = {
 
 
 class Launcher(tk.Tk):
-    BG, PANEL, PANEL2 = "#0f141a", "#18202a", "#222c38"
-    FG, MUTED, ACCENT, ACCENT2, DANGER = "#edf2f7", "#98a6b5", "#f2a33a", "#ffc266", "#f07178"
+    BG, PANEL, PANEL2 = "#0d0a18", "#161229", "#211b3b"
+    BORDER = "#3b3066"
+    FG, MUTED, ACCENT, ACCENT2, GOLD, CYAN, DANGER = (
+        "#f1f5f9", "#a39bc4", "#e11d48", "#fb7185", "#f5b041", "#38bdf8", "#f43f5e"
+    )
     LANG_LABELS = {"pt-BR": "Português (Brasil)", "en": "English", "es": "Español", "ja": "日本語"}
+    GAME_TEXT_LABELS = {"en": "English (USA)", "pt-BR": "Português (Brasil)"}
     FONT = "Segoe UI"
 
     def __init__(self):
         super().__init__()
-        self.title("Disgaea 3: Absence of Detention - Launcher")
-        self.geometry("980x760")
-        self.minsize(920, 700)
+        self.title("Disgaea 3: Absence of Detention — Netherworld Launcher")
+        self.geometry("1020x820")
+        self.minsize(940, 740)
         self.configure(bg=self.BG)
         self.cfg = load_config()
         self.paths = resolve_paths()
         self.state = load_state(self.paths, self.cfg)
         self._pick_font()
+        self._images = []
+        self._hero_bg = self._hero_icon = None
+        self._load_theme_assets()
         self.proc = self.logf = None
         self.task_proc = None
         self.task_kind = None
@@ -736,6 +797,47 @@ class Launcher(tk.Tk):
         self._build()
         self.after(1200, self._poll)
         self.protocol("WM_DELETE_WINDOW", self._on_close)
+
+    def _asset_path(self, *parts):
+        roots = []
+        if self.paths.get("app0"):
+            roots.append(Path(self.paths["app0"]) / "sce_sys")
+        roots.append(PORT_DIR.parent / TITLE_ID / "sce_sys")
+        roots.append(PORT_DIR / "assets")
+        if RESOURCE_DIR != PORT_DIR:
+            roots.append(RESOURCE_DIR / "assets")
+        for root in roots:
+            cand = root.joinpath(*parts)
+            if cand.is_file():
+                return cand
+        return None
+
+    def _load_theme_assets(self):
+        self._images.clear()
+        if os.name == "nt":
+            ico_win = self._asset_path("disgaea3.ico")
+            if ico_win:
+                try:
+                    self.iconbitmap(default=str(ico_win))
+                except tk.TclError:
+                    pass
+        ico = self._asset_path("icon0.png") or self._asset_path("launcher_icon.png")
+        if ico:
+            try:
+                im = tk.PhotoImage(file=str(ico))
+                self._hero_icon = im
+                self._images.append(im)
+                self.iconphoto(True, im)
+            except tk.TclError:
+                pass
+        bg = self._asset_path("livearea", "contents", "background.png")
+        if bg:
+            try:
+                im = tk.PhotoImage(file=str(bg))
+                self._hero_bg = im
+                self._images.append(im)
+            except tk.TclError:
+                pass
 
     def _pick_font(self):
         fam = "Segoe UI"
@@ -754,34 +856,58 @@ class Launcher(tk.Tk):
             st.theme_use("clam")
         except tk.TclError:
             pass
+        self.option_add("*TCombobox*Listbox.background", "#120e22")
+        self.option_add("*TCombobox*Listbox.foreground", self.FG)
+        self.option_add("*TCombobox*Listbox.selectBackground", self.ACCENT)
+        self.option_add("*TCombobox*Listbox.selectForeground", "#ffffff")
         st.configure("TFrame", background=self.BG)
         st.configure("Panel.TFrame", background=self.PANEL)
         st.configure("TLabel", background=self.BG, foreground=self.FG, font=(self.FONT, 10))
         st.configure("Panel.TLabel", background=self.PANEL, foreground=self.FG, font=(self.FONT, 10))
         st.configure("Muted.TLabel", background=self.PANEL, foreground=self.MUTED, font=(self.FONT, 9))
-        st.configure("TCheckbutton", background=self.PANEL, foreground=self.FG, font=(self.FONT, 10))
-        st.map("TCheckbutton", background=[("active", self.PANEL)], foreground=[("disabled", self.MUTED)])
-        st.configure("TRadiobutton", background=self.PANEL, foreground=self.FG, font=(self.FONT, 9))
-        st.map("TRadiobutton", background=[("active", self.PANEL)])
-        st.configure("TButton", background="#2a3542", foreground=self.FG, padding=(10, 7), borderwidth=0, font=(self.FONT, 9))
-        st.map("TButton", background=[("active", "#39495b"), ("disabled", "#1e2731")], foreground=[("disabled", self.MUTED)])
-        st.configure("Primary.TButton", background=self.ACCENT, foreground="#151515", padding=(20, 11), font=(self.FONT, 11, "bold"), borderwidth=0)
-        st.map("Primary.TButton", background=[("active", self.ACCENT2), ("disabled", "#665638")], foreground=[("disabled", "#2d2d2d")])
-        st.configure("Danger.TButton", background="#6b3038", foreground="#ffd9dc", padding=(10, 7), borderwidth=0, font=(self.FONT, 9))
-        st.map("Danger.TButton", background=[("active", "#8a3e48")])
-        st.configure("TNotebook", background=self.BG, borderwidth=0, tabmargins=(0, 6, 0, 0))
-        st.configure("TNotebook.Tab", background="#222c38", foreground=self.FG, padding=(16, 9), font=(self.FONT, 10, "bold"))
-        st.map("TNotebook.Tab", background=[("selected", self.PANEL)], foreground=[("selected", self.ACCENT)])
-        st.configure("TLabelframe", background=self.PANEL, bordercolor="#2c3947", borderwidth=1)
-        st.configure("TLabelframe.Label", background=self.PANEL, foreground=self.ACCENT, font=(self.FONT, 10, "bold"))
-        st.configure("TCombobox", fieldbackground="#111820", background="#2a3542", foreground=self.FG, arrowcolor=self.FG, padding=4)
-        st.map("TCombobox", fieldbackground=[("readonly", "#111820")], foreground=[("readonly", self.FG)])
-        st.configure("TSpinbox", fieldbackground="#111820", background="#2a3542", foreground=self.FG, arrowcolor=self.FG, padding=4)
-        st.configure("Horizontal.TScale", background=self.PANEL, troughcolor="#0e141a")
+        st.configure("TCheckbutton", background=self.PANEL, foreground=self.FG, font=(self.FONT, 10),
+                     indicatorcolor="#120e22", indicatorrelief="flat", indicatordiameter=14)
+        st.map("TCheckbutton", background=[("active", self.PANEL)], foreground=[("disabled", self.MUTED)],
+               indicatorcolor=[("selected", self.GOLD), ("!selected", "#120e22"), ("active", "#3c316b")])
+        st.configure("TRadiobutton", background=self.PANEL, foreground=self.FG, font=(self.FONT, 9),
+                     indicatorcolor="#120e22", indicatorrelief="flat", indicatordiameter=13)
+        st.map("TRadiobutton", background=[("active", self.PANEL)],
+               indicatorcolor=[("selected", self.ACCENT), ("!selected", "#120e22"), ("active", "#3c316b")])
+        st.configure("TButton", background="#272047", foreground=self.FG, padding=(12, 8), borderwidth=1,
+                     bordercolor=self.BORDER, focuscolor=self.BORDER, font=(self.FONT, 9, "bold"))
+        st.map("TButton", background=[("active", "#382f66"), ("disabled", "#1b1630")],
+               foreground=[("disabled", "#6a628a")], bordercolor=[("active", self.GOLD)])
+        st.configure("Primary.TButton", background=self.ACCENT, foreground="#ffffff", padding=(24, 11),
+                     borderwidth=1, bordercolor="#ff6b86", focuscolor=self.GOLD, font=(self.FONT, 11, "bold"))
+        st.map("Primary.TButton", background=[("active", self.ACCENT2), ("disabled", "#4a2433")],
+               foreground=[("disabled", "#948aa8")], bordercolor=[("active", self.GOLD)])
+        st.configure("Danger.TButton", background="#681d30", foreground="#ffe4e8", padding=(12, 8),
+                     borderwidth=1, bordercolor="#962d47", font=(self.FONT, 9, "bold"))
+        st.map("Danger.TButton", background=[("active", "#8a263f")])
+        st.configure("TNotebook", background=self.BG, borderwidth=0, tabmargins=(2, 6, 2, 0))
+        st.configure("TNotebook.Tab", background="#1a1530", foreground=self.MUTED, padding=(18, 9),
+                     borderwidth=1, bordercolor=self.BORDER, font=(self.FONT, 10, "bold"))
+        st.map("TNotebook.Tab", background=[("selected", self.PANEL), ("active", "#261f45")],
+               foreground=[("selected", self.GOLD), ("active", self.FG)],
+               expand=[("selected", (0, 2, 0, 0))])
+        st.configure("TLabelframe", background=self.PANEL, bordercolor=self.BORDER,
+                     lightcolor=self.BORDER, darkcolor="#090712", relief="solid", borderwidth=1)
+        st.configure("TLabelframe.Label", background=self.PANEL, foreground=self.GOLD, font=(self.FONT, 10, "bold"))
+        st.configure("TCombobox", fieldbackground="#0f0c1d", background="#272047", foreground=self.FG,
+                     arrowcolor=self.GOLD, bordercolor=self.BORDER, lightcolor=self.BORDER, darkcolor="#090712", padding=5)
+        st.map("TCombobox", fieldbackground=[("readonly", "#0f0c1d"), ("disabled", "#17132b")],
+               foreground=[("readonly", self.FG), ("disabled", self.MUTED)])
+        st.configure("TSpinbox", fieldbackground="#0f0c1d", background="#272047", foreground=self.FG,
+                     arrowcolor=self.GOLD, bordercolor=self.BORDER, padding=5)
+        st.configure("Horizontal.TScale", background=self.PANEL, troughcolor="#0c0918",
+                     sliderrelief="flat", bordercolor=self.BORDER)
+        st.configure("Vertical.TScrollbar", background="#272047", troughcolor="#0c0918",
+                     arrowcolor=self.GOLD, bordercolor=self.BORDER)
 
     def _vars(self):
         s = self.state
         self.v_lang = tk.StringVar(value=self.LANG_LABELS.get(s["ui_lang"], self.LANG_LABELS["pt-BR"]))
+        self.v_game_text = tk.StringVar(value=self.GAME_TEXT_LABELS.get(s.get("game_text", "en"), self.GAME_TEXT_LABELS["en"]))
         self.v_native = tk.BooleanVar(value=s["native_res"])
         self.v_render = tk.StringVar(value=str(s["render_scale"]))
         self.v_ws = tk.StringVar(value=s["aspect_ratio"])
@@ -789,7 +915,7 @@ class Launcher(tk.Tk):
         self.v_fit = tk.StringVar(value=s["aspect"])
         self.v_fullscreen = tk.BooleanVar(value=s["fullscreen"])
         self.v_fsr = tk.BooleanVar(value=s["fsr"])
-        self.v_hd = tk.BooleanVar(value=s["hd_textures"])
+        self.v_texmode = tk.StringVar(value="pp" if s.get("tex_nearest") else ("hd" if s["hd_textures"] else "orig"))
         self.v_dump = tk.BooleanVar(value=s["texture_dump"])
         self.v_fullres = tk.BooleanVar(value=s["full_res_world"])
         self.v_framegen = tk.BooleanVar(value=s["frame_gen"])
@@ -814,6 +940,7 @@ class Launcher(tk.Tk):
     def _collect_state(self):
         s = self.state
         s["ui_lang"] = next((k for k, v in self.LANG_LABELS.items() if v == self.v_lang.get()), s["ui_lang"])
+        s["game_text"] = "pt-BR" if self.v_game_text.get() == self.GAME_TEXT_LABELS["pt-BR"] else "en"
         s["native_res"] = bool(self.v_native.get())
         try:
             s["render_scale"] = max(1, min(6, int(self.v_render.get())))
@@ -824,7 +951,9 @@ class Launcher(tk.Tk):
         s["aspect"] = self.v_fit.get() or "fit"
         s["fullscreen"] = bool(self.v_fullscreen.get())
         s["fsr"] = bool(self.v_fsr.get())
-        s["hd_textures"] = bool(self.v_hd.get())
+        tm = self.v_texmode.get()
+        s["hd_textures"] = tm in ("hd", "pp")
+        s["tex_nearest"] = tm == "pp"
         s["texture_dump"] = bool(self.v_dump.get())
         s["full_res_world"] = bool(self.v_fullres.get())
         s["frame_gen"] = bool(self.v_framegen.get())
@@ -854,48 +983,101 @@ class Launcher(tk.Tk):
         self._style()
         self._build()
 
+    def _redraw_hero(self, _event=None):
+        c = self.hero
+        c.delete("all")
+        w = max(900, c.winfo_width() or 1020)
+        h = 158
+        # Fundo Evil Academy + faixas laterais Geo-Panel
+        c.create_rectangle(0, 0, w, h, fill="#110d20", outline="")
+        if self._hero_bg:
+            # Posiciona o elenco principal de Disgaea 3 (metade esquerda de background.png) no painel direito do banner
+            split_x = max(465, int(w * 0.45))
+            c.create_image(split_x - 38, -142, anchor="nw", image=self._hero_bg)
+            # Mascara diagonal escura cobrindo o lado esquerdo sobre a emenda da arte
+            c.create_polygon(0, 0, split_x + 42, 0, split_x - 24, h, 0, h, fill="#110d20", outline="")
+            c.create_line(split_x + 42, 0, split_x - 24, h, fill=self.ACCENT, width=3)
+            c.create_line(split_x + 50, 0, split_x - 16, h, fill=self.GOLD, width=2)
+            c.create_line(split_x + 56, 0, split_x - 10, h, fill=self.CYAN, width=1)
+        else:
+            # Emblemas geometricos Geo-Panel caso o dump ainda nao tenha sido extraido
+            for dx, col in ((w - 220, "#241b42"), (w - 135, "#331630"), (w - 55, "#192642")):
+                c.create_polygon(dx, 24, dx + 52, 76, dx, 128, dx - 52, 76, fill=col, outline=self.BORDER, width=1)
+
+        # Barras Geo superior/inferior
+        c.create_rectangle(0, 0, w, 3, fill=self.ACCENT, outline="")
+        c.create_rectangle(0, h - 2, w, h, fill=self.BORDER, outline="")
+
+        # Retrato/icone do Mao com moldura dourada e vermelha (1:1 de sce_sys/icon0.png)
+        x_txt = 24
+        if self._hero_icon:
+            c.create_rectangle(20, 14, 150, 144, fill="#090712", outline=self.GOLD, width=2)
+            c.create_rectangle(17, 11, 153, 147, outline=self.ACCENT, width=1)
+            c.create_image(21, 15, anchor="nw", image=self._hero_icon)
+            x_txt = 170
+
+        # Titulo e selo do port
+        c.create_text(x_txt + 1, 31, anchor="w", text="DISGAEA 3", fill="#07050e", font=(self.FONT, 23, "bold"))
+        c.create_text(x_txt, 30, anchor="w", text="DISGAEA 3", fill=self.GOLD, font=(self.FONT, 23, "bold"))
+        c.create_text(x_txt, 62, anchor="w", text="ABSENCE OF DETENTION", fill=self.ACCENT2, font=(self.FONT, 12, "bold"))
+        c.create_text(x_txt, 90, anchor="w", text=self.t("subtitle"), fill=self.FG, font=(self.FONT, 9))
+        # Pequenos blocos Geo-Panel decorativos
+        for i, col in enumerate((self.ACCENT, self.GOLD, self.CYAN, "#a855f7")):
+            bx = x_txt + i * 18
+            c.create_polygon(bx, 116, bx + 6, 122, bx, 128, bx - 6, 122, fill=col, outline="")
+        c.create_text(x_txt + 78, 122, anchor="w", text="PCSB00098  •  EVIL ACADEMY EDITION",
+                      fill=self.MUTED, font=(self.FONT, 8, "bold"))
+
     def _build(self):
         for w in self.winfo_children():
             w.destroy()
-        head = tk.Frame(self, bg=self.PANEL, padx=22, pady=14)
-        head.pack(fill="x")
-        tk.Label(head, text="DISGAEA 3  —  ABSENCE OF DETENTION", bg=self.PANEL, fg=self.FG, font=(self.FONT, 18, "bold")).pack(side="left")
-        cf = tk.Frame(head, bg=self.PANEL)
-        cf.pack(side="right")
-        tk.Label(cf, text=self.t("lang_label"), bg=self.PANEL, fg=self.MUTED, font=(self.FONT, 8)).pack(anchor="e")
-        cb = ttk.Combobox(cf, textvariable=self.v_lang, values=list(self.LANG_LABELS.values()), state="readonly", width=19)
-        cb.pack()
+        hero_wrap = tk.Frame(self, bg=self.BG)
+        hero_wrap.pack(fill="x")
+        self.hero = tk.Canvas(hero_wrap, height=158, bg="#110d20", highlightthickness=0, bd=0)
+        self.hero.pack(fill="x")
+        self.hero.bind("<Configure>", self._redraw_hero)
+
+        # Caixa de idioma flutuando no canto superior esquerdo/direito sobre fundo escuro garantido
+        cf = tk.Frame(hero_wrap, bg="#141026", highlightbackground=self.BORDER, highlightthickness=1, padx=8, pady=5)
+        cf.place(relx=1.0, x=-14, y=12, anchor="ne")
+        tk.Label(cf, text=self.t("lang_label"), bg="#141026", fg=self.GOLD, font=(self.FONT, 8, "bold")).pack(anchor="e")
+        cb = ttk.Combobox(cf, textvariable=self.v_lang, values=list(self.LANG_LABELS.values()), state="readonly", width=18)
+        cb.pack(pady=(2, 0))
         cb.bind("<<ComboboxSelected>>", self._lang_changed)
-        sub = tk.Frame(self, bg=self.BG, padx=22, pady=10)
-        sub.pack(fill="x")
-        tk.Label(sub, text=self.t("subtitle"), bg=self.BG, fg=self.MUTED, font=(self.FONT, 9)).pack(side="left")
-        bar = tk.Frame(self, bg=self.BG, padx=22, pady=4)
-        bar.pack(fill="x")
+
+        bar = tk.Frame(self, bg="#141026", padx=20, pady=12, highlightbackground=self.BORDER, highlightthickness=1)
+        bar.pack(fill="x", padx=18, pady=(10, 4))
         self.btn_play = ttk.Button(bar, text=self.t("play"), style="Primary.TButton", command=self._play)
         self.btn_play.pack(side="left")
         self.btn_prepare = ttk.Button(bar, text=self.t("prepare"), command=self._prepare)
         self.btn_prepare.pack(side="left", padx=(10, 0))
-        self.lbl_status = tk.Label(bar, text="", bg=self.BG, fg=self.MUTED, font=(self.FONT, 9))
-        self.lbl_status.pack(side="left", padx=(18, 0))
+        pill = tk.Frame(bar, bg="#0d0a18", highlightbackground=self.BORDER, highlightthickness=1, padx=12, pady=8)
+        pill.pack(side="left", fill="x", expand=True, padx=(16, 0))
+        self.lbl_dot = tk.Label(pill, text="●", bg="#0d0a18", fg=self.GOLD, font=(self.FONT, 10))
+        self.lbl_dot.pack(side="left", padx=(0, 8))
+        self.lbl_status = tk.Label(pill, text="", bg="#0d0a18", fg=self.FG, font=(self.FONT, 9), anchor="w")
+        self.lbl_status.pack(side="left", fill="x", expand=True)
+
         nb = ttk.Notebook(self)
-        nb.pack(fill="both", expand=True, padx=18, pady=(8, 4))
+        nb.pack(fill="both", expand=True, padx=18, pady=(6, 4))
         f1, f2, f3, f4 = tk.Frame(nb, bg=self.BG), tk.Frame(nb, bg=self.BG), tk.Frame(nb, bg=self.BG), tk.Frame(nb, bg=self.BG)
-        nb.add(f1, text="  " + self.t("tab_graphics") + "  ")
-        nb.add(f2, text="  " + self.t("tab_game") + "  ")
-        nb.add(f3, text="  " + self.t("tab_saves") + "  ")
-        nb.add(f4, text="  " + self.t("tab_watchdog") + "  ")
+        nb.add(f1, text="  ◆ " + self.t("tab_graphics") + "  ")
+        nb.add(f2, text="  ◆ " + self.t("tab_game") + "  ")
+        nb.add(f3, text="  ◆ " + self.t("tab_saves") + "  ")
+        nb.add(f4, text="  ◆ " + self.t("tab_watchdog") + "  ")
         self._tab_graphics(f1)
         self._tab_game(f2)
         self._tab_saves(f3)
         self._tab_watchdog(f4)
-        foot = tk.Frame(self, bg=self.BG, padx=20, pady=7)
-        foot.pack(fill="x")
-        tk.Label(foot, textvariable=self.msg_var, bg=self.BG, fg=self.ACCENT2, font=(self.FONT, 9), anchor="w").pack(fill="x")
+        foot = tk.Frame(self, bg="#110d20", padx=20, pady=8, highlightbackground=self.BORDER, highlightthickness=1)
+        foot.pack(fill="x", padx=18, pady=(2, 12))
+        tk.Label(foot, textvariable=self.msg_var, bg="#110d20", fg=self.GOLD, font=(self.FONT, 9, "bold"), anchor="w").pack(fill="x")
+        self._redraw_hero()
         self._update_status()
         self._update_wd_label()
 
     def _card(self, parent, title):
-        f = ttk.LabelFrame(parent, text="  " + title + "  ", padding=12)
+        f = ttk.LabelFrame(parent, text="  ◆ " + title + "  ", padding=12)
         return f
 
     def _hint(self, parent, text, wraplength=410):
@@ -905,14 +1087,17 @@ class Launcher(tk.Tk):
         if not hasattr(self, "lbl_status"):
             return
         if not self.paths.get("nativ"):
-            txt = self.t("status_no_nativ")
+            txt, dot = self.t("status_no_nativ"), self.DANGER
         elif not is_installed(self.paths):
-            txt = self.t("status_not_ready")
+            txt, dot = self.t("status_not_ready"), self.GOLD
         else:
             hd = sum(1 for _ in self.paths["hd"].glob("*.png")) if self.paths["hd"].is_dir() else 0
+            pp = sum(1 for _ in self.paths["pixel_perfeito"].glob("*.png")) if self.paths["pixel_perfeito"].is_dir() else 0
             orig = sum(1 for _ in self.paths["orig"].glob("*.png")) if self.paths["orig"].is_dir() else 0
-            txt = self.t("status_ready").format(hd=hd, orig=orig)
+            txt, dot = self.t("status_ready").format(hd=hd, pp=pp, orig=orig), ("#38bdf8" if self._game_running() else "#22c55e")
         self.lbl_status.configure(text=txt)
+        if hasattr(self, "lbl_dot"):
+            self.lbl_dot.configure(fg=dot)
         if hasattr(self, "btn_play"):
             self.btn_play.configure(state="normal" if is_installed(self.paths) and not self.task_proc else "disabled")
         if hasattr(self, "btn_prepare"):
@@ -962,7 +1147,11 @@ class Launcher(tk.Tk):
         self._hint(c1, self.t("g_refresh_info").format(hz=monitor_hz())).grid(row=13, column=0, columnspan=2, sticky="w", pady=(5, 0))
 
         c2 = self._card(right, self.t("g_quality_card")); c2.pack(fill="x", pady=(0, 10))
-        for txt, var in ((self.t("g_hd"), self.v_hd), (self.t("g_dump"), self.v_dump), (self.t("g_fsr"), self.v_fsr),
+        tk.Label(c2, text=self.t("g_tex_mode"), bg=self.PANEL, fg=self.FG, font=(self.FONT, 9, "bold")).pack(anchor="w", pady=(0, 2))
+        tmr = tk.Frame(c2, bg=self.PANEL); tmr.pack(fill="x", pady=(0, 6))
+        for txt, val in ((self.t("tm_hd"), "hd"), (self.t("tm_pp"), "pp"), (self.t("tm_orig"), "orig")):
+            ttk.Radiobutton(tmr, text=txt, value=val, variable=self.v_texmode).pack(side="left", padx=(0, 10))
+        for txt, var in ((self.t("g_dump"), self.v_dump), (self.t("g_fsr"), self.v_fsr),
                          (self.t("g_fullres"), self.v_fullres), (self.t("g_framegen"), self.v_framegen), (self.t("g_fullscreen"), self.v_fullscreen)):
             ttk.Checkbutton(c2, text=txt, variable=var).pack(anchor="w", pady=2)
         tk.Label(c2, text=self.t("g_sharpen"), bg=self.PANEL, fg=self.FG).pack(anchor="w", pady=(8, 0))
@@ -978,8 +1167,9 @@ class Launcher(tk.Tk):
 
     def _tex_info(self):
         hd = sum(1 for _ in self.paths["hd"].glob("*.png")) if self.paths["hd"].is_dir() else 0
+        pp = sum(1 for _ in self.paths["pixel_perfeito"].glob("*.png")) if self.paths["pixel_perfeito"].is_dir() else 0
         orig = sum(1 for _ in self.paths["orig"].glob("*.png")) if self.paths["orig"].is_dir() else 0
-        return self.t("g_tex_info").format(hd=hd, orig=orig)
+        return self.t("g_tex_info").format(hd=hd, pp=pp, orig=orig)
 
     def _toggle_native(self):
         if hasattr(self, "cb_scale"):
@@ -1013,6 +1203,9 @@ class Launcher(tk.Tk):
         cb = ttk.Combobox(c2, textvariable=self.v_lang, values=list(self.LANG_LABELS.values()), state="readonly", width=24)
         cb.pack(anchor="w", pady=(5, 8))
         cb.bind("<<ComboboxSelected>>", self._lang_changed)
+        tk.Label(c2, text=self.t("game_text_label"), bg=self.PANEL, fg=self.FG, justify="left", wraplength=410).pack(anchor="w", pady=(6, 0))
+        gcb = ttk.Combobox(c2, textvariable=self.v_game_text, values=list(self.GAME_TEXT_LABELS.values()), state="readonly", width=24)
+        gcb.pack(anchor="w", pady=(5, 8))
         self._hint(c2, self.t("game_text")).pack(anchor="w")
 
         c3 = self._card(right, self.t("game_f10_card")); c3.pack(fill="x", pady=(0, 10))
@@ -1030,8 +1223,8 @@ class Launcher(tk.Tk):
                  font=(self.FONT, 9), wraplength=540, justify="left").pack(anchor="w", pady=(0, 8))
         lf = tk.Frame(c1, bg=self.PANEL); lf.pack(fill="both", expand=True)
         sb = ttk.Scrollbar(lf, orient="vertical")
-        self.save_list = tk.Listbox(lf, bg="#0d131a", fg=self.FG, selectbackground=self.ACCENT, selectforeground="#111111",
-                                    borderwidth=0, highlightthickness=1, highlightbackground="#2c3947", font=("Consolas", 9),
+        self.save_list = tk.Listbox(lf, bg="#0f0c1d", fg=self.FG, selectbackground=self.ACCENT, selectforeground="#ffffff",
+                                    borderwidth=0, highlightthickness=1, highlightbackground=self.BORDER, font=("Consolas", 9),
                                     yscrollcommand=sb.set)
         sb.configure(command=self.save_list.yview)
         self.save_list.pack(side="left", fill="both", expand=True)
@@ -1117,13 +1310,14 @@ class Launcher(tk.Tk):
             return
         if self.task_proc:
             return
-        py = self.paths["nativ"] / "python" / "python.exe"
-        if not py.is_file():
-            py = Path(sys.executable)
+        cmd = python_command(self.paths.get("nativ"))
+        if not cmd:
+            messagebox.showerror(self.t("error"), self.t("status_no_python"))
+            return
         log_path = PORT_DIR / log_name
         logf = open(log_path, "wb")
         try:
-            self.task_proc = subprocess.Popen([str(py), str(script)] + args, cwd=str(PORT_DIR), stdout=logf,
+            self.task_proc = subprocess.Popen(cmd + [str(script)] + args, cwd=str(PORT_DIR), stdout=logf,
                                               stderr=subprocess.STDOUT, creationflags=NO_WINDOW)
         except Exception as e:
             logf.close()
@@ -1400,14 +1594,18 @@ def selftest():
         assert (ex / "data0000_0.bin").read_bytes() == b"imported"
         print("[selftest] saves ok")
         if os.name == "nt":
-            p = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(8)"], creationflags=NO_WINDOW)
-            try:
-                time.sleep(0.8)
-                visible, hung = window_state(p.pid)
-                print(f"[selftest] janela do processo sem janela: visible={visible} hung={hung}")
-                assert visible is False
-            finally:
-                p.terminate(); p.wait(timeout=5)
+            py_cmd = python_command()
+            if py_cmd:
+                p = subprocess.Popen(py_cmd + ["-c", "import time; time.sleep(8)"], creationflags=NO_WINDOW)
+                try:
+                    time.sleep(0.8)
+                    visible, hung = window_state(p.pid)
+                    print(f"[selftest] janela do processo sem janela: visible={visible} hung={hung}")
+                    assert visible is False
+                finally:
+                    p.terminate(); p.wait(timeout=5)
+            else:
+                print("[selftest] python externo ausente; teste de janela pulado")
         paths = resolve_paths(); cfg = load_config(); st = load_state(paths, cfg)
         print("[selftest] nativ:", paths["nativ"])
         print("[selftest] library:", paths["lib"])
@@ -1421,8 +1619,23 @@ def selftest():
         shutil.rmtree(td, ignore_errors=True)
 
 
+def cli_streams():
+    if sys.stdout is not None and sys.stderr is not None:
+        return
+    try:
+        stream = open(PORT_DIR / "launcher_cli.log", "w", encoding="utf-8")
+    except OSError:
+        return
+    if sys.stdout is None:
+        sys.stdout = stream
+    if sys.stderr is None:
+        sys.stderr = stream
+
+
 def main():
     args = sys.argv[1:]
+    if any(a in args for a in ("--selftest", "--print-paths", "--launch")):
+        cli_streams()
     if "--selftest" in args:
         selftest()
         return
