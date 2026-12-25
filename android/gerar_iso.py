@@ -4,7 +4,10 @@
 Copie a ISO para o aparelho (cartao SD, pasta Download, rede...) e, no app: Dados do jogo > Escolher ISO, ZIP ou VPK.
 A ISO contem o seu jogo: e para uso pessoal, nao distribua.
 
-uso: python android/gerar_iso.py [--sem-texturas] [--saida dist/Disgaea3-Android-dados.iso]
+Vao junto o programa do jogo (eboot.bin e sce_module da atualizacao 1.01), que o app converte no aparelho, e o PSVUPDAT.PUP, se estiver
+ao lado da pasta port (ou em --firmware).
+
+uso: python android/gerar_iso.py [--sem-texturas] [--firmware PSVUPDAT.PUP] [--saida dist/Disgaea3-Android-dados.iso]
 """
 import argparse, os, shutil, struct, sys, time
 
@@ -26,7 +29,7 @@ def poe(raiz, rel, arq):
     n.filhos.append(No(f, n, arq))
 
 
-def monta(lib, texturas):
+def monta(lib, texturas, firmware=None):
     raiz = No(""); raiz.pai = raiz
     def pasta(local, rel, filtro=lambda f: True):
         for d, ds, fs in os.walk(local):
@@ -39,8 +42,12 @@ def monta(lib, texturas):
     for f in ("param.sfo", "icon0.png", "pic0.png"):
         if os.path.isfile(os.path.join(app0, "sce_sys", f)): poe(raiz, "app0/sce_sys/" + f, os.path.join(app0, "sce_sys", f))
     pasta(os.path.join(app0, "sce_sys", "trophy"), "app0/sce_sys/trophy")
+    if not os.path.isfile(os.path.join(app0, "eboot.bin")): sys.exit("Falta o eboot.bin na biblioteca: rode Preparar Disgaea 3.bat")
+    poe(raiz, "app0/eboot.bin", os.path.join(app0, "eboot.bin")); pasta(os.path.join(app0, "sce_module"), "app0/sce_module", lambda f: f.endswith(".suprx"))
+    if firmware: poe(raiz, "PSVUPDAT.PUP", firmware)
     if texturas:
         for t in ("hd", "pixel_perfeito"): pasta(os.path.join(lib, "texturas", t), "texturas/" + t, lambda f: f.endswith(".png"))
+        pasta(os.path.join(lib, "texturas", "vita3k"), "texturas/vita3k", lambda f: f.endswith(".png") or f in ("index.bin", "map.txt"))
     return raiz
 
 
@@ -79,7 +86,10 @@ def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--sem-texturas", action="store_true"); p.add_argument("--saida", default=os.path.join(PORT, "dist", "Disgaea3-Android-dados.iso"))
     p.add_argument("--biblioteca", default=os.path.join(os.environ.get("ATIV_DUMP") or os.path.join(os.environ.get("LOCALAPPDATA", ""), "ProjectNativ", "Nativ", "library"), "decrypted", TITLE))
-    x = p.parse_args(); raiz = monta(x.biblioteca, not x.sem_texturas); agora = time.localtime(); pastas = [raiz]
+    p.add_argument("--firmware", default=os.path.join(os.path.dirname(PORT), "PSVUPDAT.PUP")); x = p.parse_args()
+    fw = x.firmware if os.path.isfile(x.firmware) else None
+    if not fw: print("Sem PSVUPDAT.PUP: escolha-o a parte, no app")
+    raiz = monta(x.biblioteca, not x.sem_texturas, fw); agora = time.localtime(); pastas = [raiz]
     for d in pastas: pastas.extend(f for f in d.filhos if not f.arq)   # em largura: a ordem da tabela de caminhos
     arqs = [f for d in pastas for f in d.filhos if f.arq]; total = sum(f.tam for f in arqs)
     if any(f.tam >= 1 << 32 for f in arqs): sys.exit("arquivo com 4 GB ou mais: nao cabe em ISO 9660")

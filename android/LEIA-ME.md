@@ -2,27 +2,39 @@
 
 Port nativo para ARM64, sem emulador: o mesmo código recompilado do port de Windows, compilado para o processador do aparelho e rodando em Vulkan. Requer Android 10 ou mais novo. Dá para jogar com controle ou com os botões na tela.
 
-> O APK contém o código compilado do **seu** jogo, e a ISO contém os dados dele. São para uso pessoal: não distribua nenhum dos dois.
+**O APK não leva nada do jogo.** Cada pessoa escolhe a própria cópia, e o app monta o programa do jogo no aparelho dela, uma vez só.
 
-## Do PC para o aparelho
+> O que é seu continua só seu: não distribua a ISO nem os arquivos que o app cria a partir dela.
 
-Antes, o port de Windows precisa estar preparado (`Preparar Disgaea 3.bat`). No PC, na pasta `port`:
+## Como jogar
 
-1. `python android/construir_apk.py` cria `dist/Disgaea3-Android-arm64.apk`. A primeira compilação leva uns 10 minutos.
-2. `python android/gerar_iso.py` cria `dist/Disgaea3-Android-dados.iso` com o jogo e as texturas HD (2,7 GB). Com `--sem-texturas`, só o jogo (2,1 GB).
-3. Copie os dois para o aparelho, instale o APK e abra o app.
-4. **Dados do jogo > Escolher ISO, ZIP ou VPK** e escolha a ISO. Depois, **JOGAR**. A ISO pode ser apagada do aparelho no fim.
+Você precisa de:
 
-Com o aparelho no USB e a depuração ligada, `python android/instalar_android.py` faz tudo de uma vez, sem ISO.
+- O APK `Disgaea3-Android-arm64.apk` (82 MB).
+- Uma cópia sua do **Disgaea 3: Absence of Detention de Vita, europeu (PCSB00098)**, já **descriptografada** e com a **atualização 1.01**: a pasta `Data`, o `eboot.bin` e a pasta `sce_module`, numa ISO, ZIP, VPK ou pasta.
+- O `PSVUPDAT.PUP`, a atualização oficial do console, 3.65 ou mais nova. O jogo usa quatro bibliotecas que só existem nela.
+- Cerca de 6 GB livres (a cópia escolhida, mais o que o app instala e usa na montagem) e, na montagem, pelo menos 1 GB de memória livre.
 
-O passo 1 usa o kit do Android em `C:\Android\disgaea3-kit` (outro lugar: `--kit`): NDK r28c, build-tools 35, platform 35, JDK 17 e SDL3 3.4.16.
+No app, em **Dados do jogo**:
+
+1. **Escolher ISO, ZIP ou VPK** (ou **Escolher pasta**) e escolha a sua cópia.
+2. **Escolher PSVUPDAT.PUP**. Se ele já estiver dentro da ISO, este passo some.
+3. **MONTAR O JOGO**. No Odin 2 Portal levou 4 minutos; em aparelhos mais simples demora mais. Deixe o app aberto e o aparelho na tomada. Se parar no meio, monte de novo: continua de onde estava.
+
+Depois é só **JOGAR**. A ISO e o PUP podem ser apagados do aparelho. Uma versão nova do app, quando precisa montar de novo, usa o que já ficou guardado.
+
+### Com o port de Windows preparado no PC
+
+- `python android/gerar_iso.py` cria `dist/Disgaea3-Android-dados.iso` com tudo: jogo, programa, `PSVUPDAT.PUP` (se estiver ao lado da pasta `port`) e texturas HD. São 2,9 GB, ou 2,2 GB com `--sem-texturas`.
+- Com o aparelho no USB e a depuração ligada, `python android/instalar_android.py` instala o APK e envia os dados, sem ISO.
 
 ## O que o app instala
 
 - **ISO, ZIP ou VPK**, reconhecido pelo conteúdo, ou uma **pasta**. A `Data` do jogo pode estar em qualquer lugar dentro dele, então o seu próprio dump compactado também serve.
-- O jogo precisa ser o **Vita europeu PCSB00098**, descriptografado. Cada arquivo é conferido por tamanho e CRC.
+- O jogo precisa ser o **Vita europeu PCSB00098**, descriptografado. Cada arquivo é conferido por tamanho e CRC, e o programa, por SHA-256.
 - A **ISO de PS3 não serve** para jogar: o port roda o programa da versão de Vita. O app reconhece e avisa. No PC, ela serve para gerar as texturas HD.
-- A tradução PT-BR e o programa já vêm no APK; o app monta o texto traduzido em cima do seu `START.dat`.
+- O app monta o texto PT-BR em cima do seu `START.dat`. No APK, a tradução vai sem os textos originais em inglês (só um resumo criptográfico de cada um).
+- Na montagem, o conversor do Project Nativ transforma o seu `eboot.bin` em C, e um clang incluído no app compila esse C para o processador. O resultado (`libjogo.so`) fica na pasta interna do app.
 - Uma instalação interrompida continua de onde parou. **Verificar arquivos** relê tudo e remove o que estiver estragado, para a próxima instalação repor só isso.
 
 ## Launcher
@@ -30,7 +42,7 @@ O passo 1 usa o kit do Android em `C:\Android\disgaea3-kit` (outro lugar: `--kit
 Português, inglês, espanhol e japonês, por toque ou controle (L1/R1 troca de página, Start joga).
 
 - **Configurações**: idioma, texto do jogo, resolução, texturas, 60/30 fps, proporção, encaixe e vídeo de abertura. O restante (filtros, FSR, HUD, volume, cheats) fica no menu do jogo, em **Select + Start**.
-- **Novidades**: o que mudou em cada versão e o aviso de versão nova. O app lê só o `android/novidades.json` do repositório no GitHub, no máximo uma vez por dia ao abrir (dá para desligar), e não envia nada do aparelho. Ele não baixa o APK, que leva o código do seu jogo: a versão nova é montada no PC e instalada por cima.
+- **Novidades**: o que mudou em cada versão e o aviso de versão nova. O app lê só o `android/novidades.json` do repositório no GitHub, no máximo uma vez por dia ao abrir (dá para desligar), e não envia nada do aparelho. Ele não baixa o APK: a versão nova é instalada por cima, e dados e saves ficam.
 - **Saves**: backup e restauração em ZIP, no mesmo formato do launcher do PC. Antes de restaurar, os saves atuais vão para `saves_backup`.
 - Os dados ficam em `Android/data/br.disgaea3.port/files`. Desinstalar o app apaga tudo, inclusive os saves: faça um backup antes.
 
@@ -45,7 +57,15 @@ O que é tocado fora deles continua sendo o toque da tela do Vita. Em telas 16:9
 
 ## Estado testado (24/12/2026, AYN Odin 2 Portal)
 
-Conferido no aparelho:
+Versão 1.3.0, a que monta o jogo no aparelho:
+
+- Instalação do zero, com ISO sem firmware e `PSVUPDAT.PUP` à parte, e por cima da 1.2.0, com a ISO completa. Montagem em 3 min 51 s, com cerca de 1,7 GB de memória em uso.
+- O código gerado no Odin é igual ao gerado no PC, arquivo por arquivo, e o texto PT-BR também.
+- Cancelar, deixar o app em segundo plano, fechá-lo à força no meio e montar de novo.
+- Jogo montado no aparelho: abertura, título, Opções, carregar save, base, diálogos e batalha do Tutorial 3, 8 minutos a 60 fps (menor média: 58,2, ao carregar). Os saves ficaram idênticos.
+- Avisos (no PC): sem `eboot.bin`, `eboot.bin` criptografado, `eboot.bin` alterado, PUP cortado e sem PUP.
+
+Versões anteriores, com o mesmo launcher e o mesmo motor:
 
 - Instalação pela ISO completa (2,7 GB), por um VPK feito do dump original e por pasta; os arquivos ficaram idênticos aos do PC.
 - Recusa com aviso: arquivos de PS3, dados criptografados, versão incompleta, arquivo corrompido e arquivo que não é ISO/ZIP. Cancelar e continuar.
@@ -55,10 +75,14 @@ Conferido no aparelho:
 - Botões na tela: título, carregar save, andar, câmera, menus do jogo e do port, três dedos ao mesmo tempo e 60 fps na base. O modo sem controle foi testado ignorando o controle do Odin e ligando e desligando um simulado; a tela 20:9 também foi simulada.
 - Novidades: lista dentro do app, aviso de versão nova (com um servidor de teste), falta de internet e lista ainda não publicada.
 
-Não testado: uma batalha inteira só com os botões na tela, outros aparelhos, FSR, 21:9 e proporção da tela, filtros, sessões longas, troféus e escala 4×. Parte dos diálogos ainda está em inglês, como no Windows.
+Não testado: aparelhos com pouca memória (menos de 6 GB) ou processador mais lento na montagem, outras versões do firmware além da usada aqui, uma batalha inteira só com os botões na tela, outros aparelhos, FSR, 21:9 e proporção da tela, filtros, sessões longas, troféus e escala 4×. Parte dos diálogos ainda está em inglês, como no Windows.
 
 ## Para quem for mexer
 
+- **Montar o APK**: `python android/baixar_ferramentas.py` (uma vez, 95 MB: clang, lld, Python e capstone para Android, conferidos por SHA-256) e `python android/construir_apk.py`. Precisa do kit em `C:\Android\disgaea3-kit` (outro lugar: `--kit`): NDK r28c, build-tools 35, platform 35, JDK 17 e SDL3 3.4.16.
+- **Antes de publicar**: `python android/conferir_apk.py` procura no APK trechos do executável, dos módulos, dos dados e dos textos do jogo e reprova se achar algum.
+- `aparelho/`: o que roda no Android. `montar.py` é a montagem; `enxuga.py` tira do C os destinos de salto impossíveis (sem isso, um arquivo só levava mais de 9 minutos e 1,4 GB); `traducao.json` e `dados.txt` são refeitos com `construir_apk.py --refaz-listas` quando a tradução muda.
+- O aparelho só monta de novo quando muda algo que entra na `libjogo.so` (a chave na primeira linha de `assets/dados.txt`).
 - `construir_apk.py`: compila uma **cópia** do runtime do Nativ com os ajustes da lista `AJUSTES`; o Nativ instalado não é alterado. Mudar uma flag comum recompila tudo.
 - **Versão nova**: acrescente uma entrada no topo de `novidades.json` (`versao`, `codigo` maior que o anterior e as notas nos 4 idiomas). A versão do APK sai dali, e os aparelhos avisam quando esse arquivo chega à branch `main` do GitHub.
 - `nativo/`: entrada do programa, o MediaCodec no lugar do FFmpeg e os botões na tela (`d3_toque.c`, um controle virtual da SDL). `app/java/`: launcher, novidades, botões, instalador e leitor de ISO/ZIP.

@@ -18,6 +18,7 @@
 #include <unistd.h>
 
 int nativ_main(int argc, char **argv);   /* runtime/core/main.c, compilado com -Dmain=nativ_main */
+const char *d3_jogo_abre(const char *caminho, char *erro, size_t n);   /* d3_jogo.c */
 void texpack_start(void);                /* packs/PCSB00098/texpack.c: no PC, um construtor (ver AJUSTES em construir_apk.py) */
 
 static int log_file = -1, log_rd = -1;
@@ -107,6 +108,12 @@ __attribute__((visibility("default"))) int SDL_main(int argc, char **argv) {
 	env_file("../env.txt");
 	texpack_start();   /* depois da pasta de trabalho e das variaveis */
 
-	char *av[] = { "game_host", "game.img", D3_ENTRY, "100000000000", 0 };
+	/* o codigo do jogo, montado neste aparelho: por ultimo, quando o runtime ja tem o que os construtores dele usam */
+	char why[600]; const char *in = SDL_GetAndroidInternalStoragePath();
+	snprintf(p, sizeof p, "%s/jogo/libjogo.so", in ? in : ".");
+	const char *entry = d3_jogo_abre(p, why, sizeof why);
+	if (!entry) { fprintf(stderr, "libjogo.so: %s\n", why); return fail("O programa do jogo ainda nao foi montado, ou nao abriu.", why); }
+
+	char *av[] = { "game_host", "game.img", (char *)entry, "100000000000", 0 };
 	exit(nativ_main(4, av));
 }
