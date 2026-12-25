@@ -5,7 +5,7 @@
  *   originais/<chave>_<L>x<A>_f<formato>_<r|c><r|c>.png   gravadas com "texture_dump" ligado
  *   hd/<chave>*.png                                       usadas no modo HD (hd_textures=1, tex_nearest=0)
  *   pixel_perfeito/<chave>*.png                           usadas no modo Pixel perfeito (tex_nearest=1; 1:1 RGBA sem IA)
- *   vita3k/{index.bin,<vita16>.png,map.txt,misses.txt}    pack de texturas do Vita3K casado nativamente
+ *   vita3k/{index.bin,<vita16>.png,map.txt,misses_v2.txt} pack de texturas do Vita3K casado nativamente
  * A chave (16 digitos hexadecimais) vem do conteudo, do formato, do tamanho e da paleta: e a mesma em qualquer PC.
  * Tudo que e lento (ler, descomprimir, gerar mips, casar, gravar) roda em threads proprias.
  */
@@ -188,7 +188,7 @@ static void load_v3k_cache(void) {
 			pack_hd.n = w;
 		}
 	}
-	snprintf(p, sizeof p, "%s/vita3k/misses.txt", dir);
+	snprintf(p, sizeof p, "%s/vita3k/misses_v2.txt", dir);
 	f = fopen(p, "r");
 	if (f) {
 		char line[128];
@@ -242,6 +242,7 @@ static int write_png(const char *path, const uint8_t *px, int w, int h) {   /* R
 
 static int v3k_aspect_ok(int sw, int sh, uint16_t vw, uint16_t vh) {
 	if ((uint32_t)vw * 10u < (uint32_t)sw * 8u || (uint32_t)vh * 10u < (uint32_t)sh * 8u) return 0;
+	if ((uint32_t)vw > (uint32_t)sw * 6u + 4u || (uint32_t)vh > (uint32_t)sh * 6u + 4u) return 0;
 	uint64_t a1 = (uint64_t)sw * vh, a2 = (uint64_t)sh * vw;
 	uint64_t ad = a1 > a2 ? a1 - a2 : a2 - a1, am = a1 > a2 ? a1 : a2;
 	return ad * 5u <= am;
@@ -290,16 +291,91 @@ static void compute_sig16(const uint8_t *px, int w, int h, uint8_t out[1024]) {
 	}
 }
 
+static void compute_sig128(const uint8_t *px, int w, int h, uint8_t *out) {
+	for (int oy = 0; oy < 128; oy++) {
+		int y0 = (oy * h) / 128, y1 = ((oy + 1) * h) / 128;
+		if (y1 <= y0) y1 = y0 + 1;
+		if (y1 > h) y1 = h;
+		for (int ox = 0; ox < 128; ox++) {
+			int x0 = (ox * w) / 128, x1 = ((ox + 1) * w) / 128;
+			if (x1 <= x0) x1 = x0 + 1;
+			if (x1 > w) x1 = w;
+			uint64_t sr = 0, sg = 0, sb = 0, sa = 0, cnt = 0;
+			for (int y = y0; y < y1; y++) {
+				const uint8_t *row = px + ((size_t)y * w + x0) * 4;
+				for (int x = x0; x < x1; x++, row += 4) {
+					uint32_t a = row[3];
+					sr += (uint64_t)row[0] * a;
+					sg += (uint64_t)row[1] * a;
+					sb += (uint64_t)row[2] * a;
+					sa += a;
+					cnt++;
+				}
+			}
+			uint8_t *d = out + (oy * 128 + ox) * 4;
+			uint32_t avg_a = (uint32_t)((sa + cnt / 2) / cnt);
+			d[3] = (uint8_t)(avg_a > 255u ? 255u : avg_a);
+			if (sa > 0) {
+				uint64_t rr = (sr + sa / 2) / sa;
+				uint64_t gg = (sg + sa / 2) / sa;
+				uint64_t bb = (sb + sa / 2) / sa;
+				d[0] = (uint8_t)(rr > 255u ? 255u : rr);
+				d[1] = (uint8_t)(gg > 255u ? 255u : gg);
+				d[2] = (uint8_t)(bb > 255u ? 255u : bb);
+			} else {
+				d[0] = d[1] = d[2] = 0;
+			}
+		}
+	}
+}
+
+static float cmp_sig128(const uint8_t *o128, const uint8_t *v128, float *out_iou, float *out_rgb, float *out_opp) {
+	uint32_t u = 0, inter = 0, rgb_d = 0, rgb_c = 0, col_d = 0, col_c = 0, tot_a = 0;
+	for (size_t i = 0; i < 128u * 128u * 4u; i += 4) {
+		int oa = o128[i + 3], va = v128[i + 3];
+		if (oa > 32 || va > 32) {
+			u++;
+			int da = oa - va; if (da < 0) da = -da;
+			tot_a += (uint32_t)da;
+			if (oa > 32 && va > 32) inter++;
+		}
+		if (oa > 128 && va > 128) {
+			int or_ = o128[i], og = o128[i + 1], ob = o128[i + 2];
+			int vr = v128[i], vg = v128[i + 1], vb = v128[i + 2];
+			int dr = or_ - vr; if (dr < 0) dr = -dr;
+			int dg = og - vg; if (dg < 0) dg = -dg;
+			int db = ob - vb; if (db < 0) db = -db;
+			rgb_d += (uint32_t)(dr + dg + db);
+			rgb_c += 3;
+			if ((or_ + og + ob > 100) || (vr + vg + vb > 100)) {
+				int d1 = (or_ - og) - (vr - vg); if (d1 < 0) d1 = -d1;
+				int d2 = (og - ob) - (vg - vb); if (d2 < 0) d2 = -d2;
+				col_d += (uint32_t)(d1 + d2);
+				col_c += 2;
+			}
+		}
+	}
+	float iou = u ? (float)inter / (float)u : 0.0f;
+	float rgb = rgb_c ? (float)rgb_d / (float)rgb_c : (u ? (float)tot_a / (float)u : 999.0f);
+	float opp = col_c ? (float)col_d / (float)col_c : 0.0f;
+	*out_iou = iou; *out_rgb = rgb; *out_opp = opp;
+	return (1.0f - iou) * 120.0f + rgb + opp * 0.5f;
+}
+
+typedef struct V3kCand { const V3kEntry *e; float coarse; float d16; } V3kCand;
+typedef struct V3kEval { const V3kEntry *e; float sc; float iou; float rgb; float opp; float d16; } V3kEval;
+
 static const V3kEntry *match_v3k(const uint8_t *rgba, int w, int h) {
-	if (!v3k_n || rgba_trivial(rgba, w, h)) return 0;
+	if (!v3k_n || w < 16 || h < 16 || (w < 32 && h < 32) || rgba_trivial(rgba, w, h)) return 0;
 	uint8_t sig[1024];
 	compute_sig16(rgba, w, h, sig);
-	const V3kEntry *best = 0;
-	float best_d = 999.0f;
+	enum { TOP_K = 10 };
+	V3kCand top[TOP_K];
+	int n_top = 0;
 	for (size_t i = 0; i < v3k_n; i++) {
 		const V3kEntry *e = &v3k[i];
 		if (!v3k_aspect_ok(w, h, e->w, e->h)) continue;
-		uint32_t tot = 0, cnt = 0;
+		uint32_t tot = 0, cnt = 0, uc = 0, ic = 0, rgb_d = 0, rgb_c = 0;
 		for (int k = 0; k < 256; k++) {
 			const uint8_t *p = sig + k * 4, *q = e->sig16 + k * 4;
 			if (p[3] > 2 || q[3] > 2) {
@@ -310,12 +386,76 @@ static const V3kEntry *match_v3k(const uint8_t *rgba, int w, int h) {
 				tot += (uint32_t)(dr + dg + db + da);
 				cnt += 4;
 			}
+			if (p[3] > 4 || q[3] > 4) {
+				uc++;
+				if (p[3] > 4 && q[3] > 4) {
+					int dr = (int)p[0] - (int)q[0]; if (dr < 0) dr = -dr;
+					int dg = (int)p[1] - (int)q[1]; if (dg < 0) dg = -dg;
+					int db = (int)p[2] - (int)q[2]; if (db < 0) db = -db;
+					ic++;
+					rgb_d += (uint32_t)(dr + dg + db);
+					rgb_c += 3;
+				}
+			}
 		}
 		if (!cnt) continue;
-		float d = (float)tot / (float)cnt;
-		if (d < best_d) { best_d = d; best = e; }
+		float d16 = (float)tot / (float)cnt;
+		float iou16 = uc ? (float)ic / (float)uc : 0.0f;
+		float rgb16 = rgb_c ? (float)rgb_d / (float)rgb_c : 999.0f;
+		float coarse = (1.0f - iou16) * 80.0f + rgb16;
+		if (n_top < TOP_K || coarse < top[n_top - 1].coarse) {
+			int pos = n_top < TOP_K ? n_top++ : TOP_K - 1;
+			while (pos > 0 && coarse < top[pos - 1].coarse) { top[pos] = top[pos - 1]; pos--; }
+			top[pos] = (V3kCand){ e, coarse, d16 };
+		}
 	}
-	return (best && best_d <= 4.5f) ? best : 0;
+	if (!n_top) return 0;
+
+	uint8_t *o128 = malloc(128u * 128u * 4u);
+	uint8_t *v128 = malloc(128u * 128u * 4u);
+	if (!o128 || !v128) { free(o128); free(v128); return 0; }
+	compute_sig128(rgba, w, h, o128);
+
+	int n_eval = n_top;
+	if (top[0].d16 <= 2.5f && (n_top == 1 || top[1].coarse - top[0].coarse >= 8.0f))
+		n_eval = n_top < 2 ? n_top : 2;
+
+	V3kEval ev[TOP_K];
+	int n_checked = 0, best_idx = -1;
+	for (int i = 0; i < n_eval; i++) {
+		char path[1400];
+		snprintf(path, sizeof path, "%s/vita3k/%016llx.png", dir, (unsigned long long)top[i].e->vita_key);
+		int vw = 0, vh = 0, comp = 0;
+		uint8_t *px = stbi_load(path, &vw, &vh, &comp, 4);
+		if (!px) continue;
+		compute_sig128(px, vw, vh, v128);
+		stbi_image_free(px);
+		float iou = 0, rgb = 0, opp = 0;
+		float sc = cmp_sig128(o128, v128, &iou, &rgb, &opp);
+		ev[n_checked] = (V3kEval){ top[i].e, sc, iou, rgb, opp, top[i].d16 };
+		if (best_idx < 0 || sc < ev[best_idx].sc) best_idx = n_checked;
+		n_checked++;
+	}
+	free(o128);
+	free(v128);
+	if (best_idx < 0) return 0;
+
+	V3kEval b = ev[best_idx];
+	float s_rgb = 999.0f;
+	for (int i = 0; i < n_checked; i++)
+		if (i != best_idx && ev[i].rgb < s_rgb) s_rgb = ev[i].rgb;
+
+	int accept = 0;
+	if (b.iou >= 0.95f) {
+		if (b.rgb <= 14.0f || b.d16 <= 2.5f || (n_checked >= 2 && b.rgb <= 30.0f && (s_rgb - b.rgb) >= 15.0f))
+			accept = 1;
+	} else if (b.iou >= 0.78f && ((b.rgb <= 33.0f && b.opp <= 21.5f) || (b.rgb <= 40.0f && b.opp <= 14.0f))) {
+		accept = 1;
+	} else if (b.iou >= 0.72f && n_checked >= 2 && b.rgb <= 55.0f && (s_rgb - b.rgb) >= 18.0f) {
+		accept = 1;
+	}
+
+	return accept ? b.e : 0;
 }
 
 static Item *oldest_ready(PackList *pl, Item *skip, Item *best) {
@@ -370,7 +510,7 @@ static void *worker(void *arg) {
 				it->state = FAILED;
 				if (!hit && set_add(&miss_set, j->key)) {
 					char line[32]; snprintf(line, sizeof line, "%016llx\n", (unsigned long long)j->key);
-					record_v3k_line("misses.txt", line);
+					record_v3k_line("misses_v2.txt", line);
 				}
 			}
 		} else if (j->it) {
@@ -462,13 +602,14 @@ static void api_dump(uint64_t key, uint32_t format, int w, int h, int u_mode, in
 	pthread_mutex_lock(&m); *dumps_end = j; dumps_end = &j->next; ndumps++; pthread_cond_signal(&cv); pthread_mutex_unlock(&m);
 }
 static int api_want_match(uint64_t key, uint32_t addr, int w, int h) {
-	if (!v3k_n || w < 8 || h < 8 || api_enabled() != 1) return 0;
+	if (!v3k_n || w < 16 || h < 16 || (w < 32 && h < 32) || api_enabled() != 1) return 0;
+	if (key == 0x043449e106e8a4aaULL || key == 0x84a15e50ea76d480ULL || key == 0x2d570d91152bd89dULL) return 0;
 	static struct { uint32_t addr; int n; time_t t; } rate[1024];
 	unsigned k = (addr >> 6) * 2654435761u >> 22; time_t now = time(0);
 	int ok = 0;
 	pthread_mutex_lock(&m);
 	if (rate[k].addr != addr || now - rate[k].t > 10) { rate[k].addr = addr; rate[k].n = 0; rate[k].t = now; }
-	if (rate[k].n < 8 && nmatches < 256 && !find_locked(1, key) && !set_has(&miss_set, key)) {
+	if (rate[k].n < 64 && nmatches < 256 && !find_locked(1, key) && !set_has(&miss_set, key)) {
 		for (size_t i = 0; i < v3k_n; i++) if (v3k_aspect_ok(w, h, v3k[i].w, v3k[i].h)) { ok = 1; break; }
 		if (ok) rate[k].n++;
 	}
