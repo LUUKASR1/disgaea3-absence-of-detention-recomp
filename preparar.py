@@ -335,10 +335,8 @@ def corrige_overlay_d3(nativ):
     diz("Correcao F10 Disgaea 3 aplicada")
 
 
-def _atualiza_texpack_gpu(nativ):
+def atualiza_texpack_gpu_texto(t):
     """Atualiza o bloco TexpackApi anterior em runtime/gfx/gfx_gpu.c para incluir o casamento nativo Vita3K."""
-    p = os.path.join(nativ, "runtime", "gfx", "gfx_gpu.c")
-    with open(p, encoding="utf-8", newline="") as f: t = f.read()
     old_api = 'typedef struct { int (*enabled)(void); int (*want)(uint64_t); uint8_t *(*take)(uint64_t, int *, int *, int *, int *); int (*dumping)(uint64_t, uint32_t); void (*dump)(uint64_t, uint32_t, int, int, int, int, uint8_t *); } TexpackApi;'
     new_api = 'typedef struct { int (*enabled)(void); int (*want)(uint64_t); uint8_t *(*take)(uint64_t, int *, int *, int *, int *); int (*dumping)(uint64_t, uint32_t); void (*dump)(uint64_t, uint32_t, int, int, int, int, uint8_t *); int (*want_match)(uint64_t, uint32_t, int, int); void (*match)(uint64_t, int, int, uint8_t *); } TexpackApi;'
     old_up = '\tif (texpack_api->dumping(e->hdkey, t->data)) {\n\t\tuint8_t *px = malloc(4u * t->width * t->height);\n\t\tif (px) { GfxTexture l0; gfx_texture_level(t, 0, &l0); gfx_decode_texture_rgba8(&l0, px); texpack_api->dump(e->hdkey, t->format, t->width, t->height, t->u_mode, t->v_mode, px); }\n\t}\n\tconst int mode = texpack_api->enabled();\n\te->hdmode = (uint8_t)mode;\n\tif (mode && texpack_api->want(e->hdkey)) e->hd = 1;'
@@ -349,6 +347,13 @@ def _atualiza_texpack_gpu(nativ):
     if old_api in nt: nt = nt.replace(old_api, new_api, 1)
     if old_up in nt: nt = nt.replace(old_up, new_up, 1)
     if old_get in nt: nt = nt.replace(old_get, new_get, 1)
+    return nt
+
+
+def _atualiza_texpack_gpu(nativ):
+    p = os.path.join(nativ, "runtime", "gfx", "gfx_gpu.c")
+    with open(p, encoding="utf-8", newline="") as f: t = f.read()
+    nt = atualiza_texpack_gpu_texto(t)
     if nt != t:
         with open(p, "w", encoding="utf-8", newline="") as f: f.write(nt)
 
@@ -406,6 +411,25 @@ def prepara_traducao(jogo, w):
     diz("Gerando traducao PT-BR (START_pt.dat)...")
     for linha in traduzir.gerar(start, saida, os.path.join(AQUI, "traducao", "mapas.json"), lzs, ffm):
         diz("  " + linha)
+
+
+def _acha_pup(dump_arg):
+    cands = [AQUI, os.path.dirname(AQUI)]
+    if dump_arg:
+        da = os.path.abspath(dump_arg)
+        cands.extend([da if os.path.isdir(da) else os.path.dirname(da), os.path.dirname(os.path.dirname(da))])
+    for d in cands:
+        if not d or not os.path.isdir(d):
+            continue
+        try:
+            for nome in sorted(os.listdir(d)):
+                if nome.lower() in ("psvupdat.pup", "psp2updat.pup"):
+                    p = os.path.join(d, nome)
+                    if os.path.isfile(p):
+                        return p
+        except OSError:
+            pass
+    return None
 
 
 def prepara_texturas_vita3k(jogo, w):
@@ -518,8 +542,16 @@ def main():
     prepara_texturas_vita3k(jogo, w)
     if a.so_preparar: diz("Pronto. Falta: analyze, recompile e build."); return
     fw = os.path.join(lib, "firmware")
-    if not (os.path.isdir(fw) and any(os.path.isfile(os.path.join(fw, v, "os0", "us", "libgxm_es4.suprx.elf")) for v in os.listdir(fw))):
-        fim("o firmware ainda nao foi instalado no Nativ. Abra o Project Nativ, adicione o PSVUPDAT.PUP e rode este script de novo")
+    tem_fw = os.path.isdir(fw) and any(os.path.isfile(os.path.join(fw, v, "os0", "us", "libgxm_es4.suprx.elf")) for v in os.listdir(fw))
+    if not tem_fw:
+        pup = _acha_pup(dump_arg)
+        if pup:
+            diz("Instalando firmware do PS Vita automaticamente:", pup)
+            if roda(vr + ["firmware", pup]):
+                fim("falha ao instalar o firmware a partir de " + pup)
+            tem_fw = os.path.isdir(fw) and any(os.path.isfile(os.path.join(fw, v, "os0", "us", "libgxm_es4.suprx.elf")) for v in os.listdir(fw))
+    if not tem_fw:
+        fim("o firmware ainda nao foi instalado no Nativ. Coloque o PSVUPDAT.PUP ao lado da pasta port (ou abra o Project Nativ, adicione o PSVUPDAT.PUP) e rode este script de novo")
     for etapa in ("analyze", "recompile", "build"):
         diz("==", etapa)
         if roda(vr + [etapa, TITLE]): fim(f"a etapa {etapa} falhou (veja acima)")

@@ -446,6 +446,9 @@ def acha_pack_padrao():
     for cand in (
         AQUI / "texturas_vita3k",
         AQUI / "vita3k_pack.zip",
+        AQUI / "Disgaea3-Vita3K-HD-Pack.zip",
+        raiz / "vita3k_pack.zip",
+        raiz / "Disgaea3-Vita3K-HD-Pack.zip",
         raiz / "PCSB00098" / "PCSB00098",
         AQUI / "PCSB00098" / "PCSB00098",
     ):
