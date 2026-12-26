@@ -150,7 +150,16 @@ def gera(obra, elf, pack, and_, pronto):
         py("recomp.py", d, c, "--split", "2", "--module", m, *(["--hooks", f"{base[m] + 0x15c38:#x}:gxm_register"] if m == "libgxm_es4" else []))
         py("mkimage.py", d, os.path.join(rec, m + ".img"), arq[m], "--module"); os.remove(d); and_.soma(9, "conversao"); pronto(f"mod_{m}", m)
     def jogo():
-        d = os.path.join(an, "eboot.data.json"); py("analyze.py", eboot, d, *liga("")); and_.soma(75, "conversao")
+        d = os.path.join(an, "eboot.data.json")
+        seeds_eboot = []
+        if pack.get("FUNCTION_SEEDS"):
+            ps = os.path.join(an, "pack_seeds.txt")
+            with open(ps, "w", encoding="utf-8") as sf:
+                for s in pack["FUNCTION_SEEDS"].split():
+                    a, _, kind = s.partition(":")
+                    sf.write(f"{a} {kind}\n")
+            seeds_eboot = ["--seeds", ps]
+        py("analyze.py", eboot, d, *liga(""), *seeds_eboot); and_.soma(75, "conversao")
         py("recomp.py", d, os.path.join(rec, "game.c"), "--split", pack["SPLIT"], "--hooks", pack["HOOKS"], "--insn-hooks", pack["IHOOKS"]); and_.soma(170, "conversao")
         py("mkimage.py", d, os.path.join(rec, "game.img"), eboot)
         with open(d) as f: ent = "%x" % (json.load(f)["functions"]["module_start"] & ~1)

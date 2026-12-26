@@ -37,3 +37,4 @@ status = "recommended"
 # d3_movie_*: a thread de audio da abertura sai antes de o player ser fechado (podia travar ao fim do video)
 HOOKS = "0x8100088e:d3_movie_open 0x810009ac:d3_movie_close 0x8101fe3c:d3_frame 0x810bacf6:d3_cam_poll 0x810bafa8:d3_cam_rot"
 IHOOKS = "0x81022bba:d3_aspect 0x81000bac:d3_movie_active 0x81000cd0:d3_movie_audio_end"
+FUNCTION_SEEDS = "0x8120dbd0:thumb"

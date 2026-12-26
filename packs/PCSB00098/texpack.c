@@ -5,7 +5,7 @@
  *   originais/<chave>_<L>x<A>_f<formato>_<r|c><r|c>.png   gravadas com "texture_dump" ligado
  *   hd/<chave>*.png                                       usadas no modo HD (hd_textures=1, tex_nearest=0)
  *   pixel_perfeito/<chave>*.png                           usadas no modo Pixel perfeito (tex_nearest=1; 1:1 RGBA sem IA)
- *   vita3k/{index.bin,<vita16>.png,map.txt,misses_v3.txt} pack de texturas do Vita3K casado nativamente
+ *   vita3k/{index.bin,<vita16>.png,map.txt,misses_v4.txt} pack de texturas do Vita3K casado nativamente
  * A chave (16 digitos hexadecimais) vem do conteudo, do formato, do tamanho e da paleta: e a mesma em qualquer PC.
  * Tudo que e lento (ler, descomprimir, gerar mips, casar, gravar) roda em threads proprias.
  */
@@ -188,7 +188,7 @@ static void load_v3k_cache(void) {
 			pack_hd.n = w;
 		}
 	}
-	snprintf(p, sizeof p, "%s/vita3k/misses_v3.txt", dir);
+	snprintf(p, sizeof p, "%s/vita3k/misses_v4.txt", dir);
 	f = fopen(p, "r");
 	if (f) {
 		char line[128];
@@ -459,7 +459,7 @@ static const V3kEntry *match_v3k(const uint8_t *rgba, int w, int h) {
 		accept = 1;
 	} else if (b.i32 >= 0.76f && b.i64 >= 0.72f && b.i16 >= 0.88f && b.r64 <= 33.5f && b.o64 <= 21.5f && b.r64 <= s_rgb) {
 		accept = 1;
-	} else if (b.i32 >= 0.80f && b.i64 >= 0.78f && n_checked >= 2 && b.r64 <= 48.0f && ((s_rgb - b.r64) >= 18.0f || (b.i64 >= 0.86f && (s_rgb - b.r64) >= 10.0f))) {
+	} else if (b.i32 >= 0.80f && b.i64 >= 0.78f && n_checked >= 2 && b.r64 <= 48.0f && ((s_rgb - b.r64) >= 18.0f || (b.i64 >= 0.86f && (s_rgb - b.r64) >= 9.0f))) {
 		accept = 1;
 	}
 
@@ -518,7 +518,7 @@ static void *worker(void *arg) {
 				it->state = FAILED;
 				if (!hit && set_add(&miss_set, j->key)) {
 					char line[32]; snprintf(line, sizeof line, "%016llx\n", (unsigned long long)j->key);
-					record_v3k_line("misses_v3.txt", line);
+					record_v3k_line("misses_v4.txt", line);
 				}
 			}
 		} else if (j->it) {
