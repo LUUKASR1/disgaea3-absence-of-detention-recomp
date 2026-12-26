@@ -1,6 +1,15 @@
 {
   "versoes": [
     {
+      "versao": "1.4.0", "codigo": 6, "data": "2026-12-26",
+      "notas": {
+        "pt-BR": ["Opções do port dentro da tela Opções do jogo: L e R trocam de página (vídeo, filtros, controles, troféus, cheats e personagens).", "O pack de texturas do Vita3K usa a imagem certa em cada lugar.", "A platina também chega para quem já tinha todos os outros troféus.", "Na primeira vez, o app monta o jogo de novo, com os arquivos que já tem. Leva alguns minutos."],
+        "en": ["Port settings inside the game's own Settings screen: L and R change the page (video, filters, controls, trophies, cheats and characters).", "The Vita3K texture pack uses the right picture in each place.", "The platinum also arrives if you already had every other trophy.", "The first time, the app builds the game again from the files it already has. It takes a few minutes."],
+        "es": ["Opciones del port dentro de la pantalla Opciones del juego: L y R cambian de página (vídeo, filtros, controles, trofeos, trucos y personajes).", "El pack de texturas de Vita3K usa la imagen correcta en cada lugar.", "El platino también llega si ya tenías todos los demás trofeos.", "La primera vez, la app monta el juego de nuevo con los archivos que ya tiene. Tarda unos minutos."],
+        "ja": ["ゲーム本来の設定画面に移植版の設定を追加。LとRでページを切り替えます (映像、フィルター、操作、トロフィー、チート、キャラクター)。", "Vita3Kテクスチャパックが、それぞれの場所に正しい画像を使用。", "他のトロフィーをすべて獲得済みの場合も、プラチナが届きます。", "初回は、保存済みのファイルからゲームを再構築します。数分かかります。"]
+      }
+    },
+    {
       "versao": "1.3.1", "codigo": 5, "data": "2026-12-26",
       "notas": {
         "pt-BR": ["Pack de texturas do Vita3K: a instalação mantém todas as fontes em HD, e cancelar no meio não perde as texturas de antes.", "Texturas em texturas/hd_antigas são usadas onde o pack não tem par.", "Corrigido: às vezes uma faixa escura cobria o topo do jogo."],

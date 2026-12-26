@@ -10,7 +10,7 @@ Port nativo para ARM64, sem emulador: o mesmo código recompilado do port de Win
 
 Você precisa de:
 
-- O APK `Disgaea3-Android-arm64.apk` (82 MB): **[baixar a versão 1.3.1](https://github.com/LUUKASR1/disgaea3-absence-of-detention-recomp/releases/tag/android-v1.3.1)**.
+- O APK `Disgaea3-Android-arm64.apk` (82 MB): **[baixar a versão 1.4.0](https://github.com/LUUKASR1/disgaea3-absence-of-detention-recomp/releases/tag/android-v1.4.0)**.
 - Uma cópia sua do **Disgaea 3: Absence of Detention de Vita, europeu (PCSB00098)**, já **descriptografada** e com a **atualização 1.01**: a pasta `Data`, o `eboot.bin` e a pasta `sce_module`, numa ISO, ZIP, VPK ou pasta.
 - O `PSVUPDAT.PUP`, a atualização oficial do console, 3.65 ou mais nova. O jogo usa quatro bibliotecas que só existem nela.
 - Cerca de 6 GB livres (a cópia escolhida, mais o que o app instala e usa na montagem) e, na montagem, pelo menos 1 GB de memória livre.
@@ -58,6 +58,14 @@ O que é tocado fora deles continua sendo o toque da tela do Vita. Em telas 16:9
 
 ## Estado testado (26/12/2026, AYN Odin 2 Portal)
 
+Versão 1.4.0, por cima da 1.3.1:
+
+- Montagem do jogo de novo no aparelho, em 3 min 43 s. Saves idênticos byte a byte depois de tudo.
+- Opções: as nove páginas, com o controle embutido, com os botões na tela e tocando no título. No controle, L e R são os gatilhos (L2 e R2).
+- Pack de texturas do Vita3K no título, na base e em uma batalha do capítulo 1 (mover, atacar, contra-ataque e turno inimigo), a 60 fps.
+- Cheat "Curar o time", lista de troféus, página Personagens (só leitura), contador de FPS e menu do port.
+- Não testado: instalação do zero nesta versão, desbloqueio de troféu, mudar atributos em Personagens, golpes especiais e outros aparelhos.
+
 Versão 1.3.1, por cima da 1.3.0 e sem montar o jogo de novo: instalação do `vita3k_pack.zip` pelo app, título e base com as texturas novas a 60 fps, e saves idênticos. Batalha com o pack não foi testada.
 
 Versão 1.3.0, a que monta o jogo no aparelho:
@@ -88,6 +96,7 @@ Não testado: aparelhos com pouca memória (menos de 6 GB) ou processador mais l
 - O aparelho só monta de novo quando muda algo que entra na `libjogo.so` (a chave na primeira linha de `assets/dados.txt`).
 - `construir_apk.py`: compila uma **cópia** do runtime do Nativ com os ajustes da lista `AJUSTES`; o Nativ instalado não é alterado. Mudar uma flag comum recompila tudo.
 - **Versão nova**: acrescente uma entrada no topo de `novidades.json` (`versao`, `codigo` maior que o anterior e as notas nos 4 idiomas). A versão do APK sai dali, e os aparelhos avisam quando esse arquivo chega à branch `main` do GitHub.
+- Um gancho novo no `pack.toml` entra em `nativo/d3_exporta.h`, e uma função do jogo chamada pelo pack, em `nativo/d3_funcoes.c`.
 - `nativo/`: entrada do programa, o MediaCodec no lugar do FFmpeg e os botões na tela (`d3_toque.c`, um controle virtual da SDL). `app/java/`: launcher, novidades, botões, instalador e leitor de ISO/ZIP.
 - `disgaea3.keystore` assina o APK e fica fora do git. Guarde uma cópia: sem ela, uma versão nova só instala desinstalando a anterior.
 - Diagnóstico: `files/recomp/session.log`; um `files/env.txt` com `VARIAVEL=valor` por linha define variáveis do Nativ.
