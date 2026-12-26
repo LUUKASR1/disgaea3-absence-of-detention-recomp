@@ -1,6 +1,15 @@
 {
   "versoes": [
     {
+      "versao": "1.4.1", "codigo": 7, "data": "2026-12-26",
+      "notas": {
+        "pt-BR": ["Corrigido o ruído no áudio (som picotado e estalos)."],
+        "en": ["Fixed the audio noise (choppy, crackling sound)."],
+        "es": ["Corregido el ruido en el audio (sonido entrecortado y chasquidos)."],
+        "ja": ["音声のノイズ (音切れやプチプチ音) を修正。"]
+      }
+    },
+    {
       "versao": "1.4.0", "codigo": 6, "data": "2026-12-26",
       "notas": {
         "pt-BR": ["Opções do port dentro da tela Opções do jogo: L e R trocam de página (vídeo, filtros, controles, troféus, cheats e personagens).", "O pack de texturas do Vita3K usa a imagem certa em cada lugar.", "A platina também chega para quem já tinha todos os outros troféus.", "Na primeira vez, o app monta o jogo de novo, com os arquivos que já tem. Leva alguns minutos."],

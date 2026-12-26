@@ -10,7 +10,7 @@ Port nativo para ARM64, sem emulador: o mesmo código recompilado do port de Win
 
 Você precisa de:
 
-- O APK `Disgaea3-Android-arm64.apk` (82 MB): **[baixar a versão 1.4.0](https://github.com/LUUKASR1/disgaea3-absence-of-detention-recomp/releases/tag/android-v1.4.0)**.
+- O APK `Disgaea3-Android-arm64.apk` (82 MB): **[baixar a versão 1.4.1](https://github.com/LUUKASR1/disgaea3-absence-of-detention-recomp/releases/tag/android-v1.4.1)**.
 - Uma cópia sua do **Disgaea 3: Absence of Detention de Vita, europeu (PCSB00098)**, já **descriptografada** e com a **atualização 1.01**: a pasta `Data`, o `eboot.bin` e a pasta `sce_module`, numa ISO, ZIP, VPK ou pasta.
 - O `PSVUPDAT.PUP`, a atualização oficial do console, 3.65 ou mais nova. O jogo usa quatro bibliotecas que só existem nela.
 - Cerca de 6 GB livres (a cópia escolhida, mais o que o app instala e usa na montagem) e, na montagem, pelo menos 1 GB de memória livre.
@@ -57,6 +57,8 @@ Direcional, ✕ ○ □ △, L, R, Select, Start, o analógico da câmera e o bo
 O que é tocado fora deles continua sendo o toque da tela do Vita. Em telas 16:9 eles ficam por cima da imagem, bem transparentes; nas mais largas, parte deles cai nas faixas laterais. Não há analógico esquerdo: o direcional também anda pelo mapa.
 
 ## Estado testado (26/12/2026, AYN Odin 2 Portal)
+
+Versão 1.4.1, por cima da 1.4.0 e sem montar o jogo de novo: ruído no áudio corrigido. Antes, 12% do som virava silêncio; agora, na abertura, no título, na base e em batalha, o aparelho recebe todos os blocos, e em 80 s gravados o que sai é igual ao que o jogo entregou. Só no alto-falante; Bluetooth não foi testado.
 
 Versão 1.4.0, por cima da 1.3.1:
 

@@ -26,6 +26,14 @@ AJUSTES = [
     ("runtime/audio/audiodec.c",
      "\treturn avcodec_open2(d->av, codec, 0) < 0 ? -1 : 0;",
      "\td->av->sample_rate = (int)rate; d->av->channels = (int)ch; d->av->is_adts = (int)adts;\n\treturn avcodec_open2(d->av, codec, 0) < 0 ? -1 : 0;"),
+    # som sem chiado. O Android puxa o som em rajadas de uns 20 ms; com os blocos de 256 amostras do PC a SDL so guarda 16 ms, e o que
+    # faltava em cada rajada saia como silencio (12% do tempo, medido no Odin 2 Portal). 960 = 20 ms, o padrao da SDL no Android
+    ("runtime/ui/window.c", 'getenv("RECOMP_AUDIO_FRAMES") : "256");', 'getenv("RECOMP_AUDIO_FRAMES") : "960");'),
+    ("runtime/ui/window.c", 'atoi(getenv("RECOMP_AUDIO_FRAMES")) : 256;', 'atoi(getenv("RECOMP_AUDIO_FRAMES")) : 960;'),
+    # ... a fila nunca menor que um bloco do aparelho, e silencio so quando ela seca: um bloco do jogo um pouco atrasado punha silencio
+    # no meio da musica com 40 ms ainda por tocar. Fora disso a espera la embaixo deixa o jogo repor a fila com som
+    ("runtime/ui/window.c", "\t\tint dms = av_auto_delay(dev - 1);\n", "\t\tint dms = av_auto_delay(dev - 1); if (dms < 20) dms = 20;\n"),
+    ("runtime/ui/window.c", "\t\tif (extra && q < extra) {", "\t\tif (extra && q < frame) {"),
     # atomics em float: o clang do NDK nao os aceita; uma leitura/escrita volatile alinhada ja e indivisivel no ARM64
     ("runtime/ui/window.c", "return __atomic_load_n(&win_refresh_hz, __ATOMIC_RELAXED);", "return win_refresh_hz;"),
     ("runtime/ui/window.c", "\t\t\tif (dm && dm->refresh_rate > 1) __atomic_store_n(&win_refresh_hz, dm->refresh_rate, __ATOMIC_RELAXED);", "\t\t\tif (dm && dm->refresh_rate > 1) win_refresh_hz = dm->refresh_rate;"),
