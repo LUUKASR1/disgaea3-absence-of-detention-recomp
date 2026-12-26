@@ -158,35 +158,45 @@ static void load_v3k_index(void) {
 	v3k_n = ok;
 }
 
+static void add_v3k_hd_item(size_t orig_hd_n, size_t *cap, uint64_t nk, uint64_t vk, size_t *added) {
+	Item key_it = { .key = nk };
+	if (orig_hd_n && bsearch(&key_it, pack_hd.items, orig_hd_n, sizeof *pack_hd.items, by_key)) return;
+	char full[1400]; snprintf(full, sizeof full, "%s/vita3k/%016llx.png", dir, (unsigned long long)vk);
+	struct stat st; if (stat(full, &st) != 0) return;
+	if (pack_hd.n == *cap) { *cap = *cap ? *cap * 2 : 1024; pack_hd.items = realloc(pack_hd.items, *cap * sizeof *pack_hd.items); }
+	pack_hd.items[pack_hd.n++] = (Item){ .key = nk, .path = strdup(full) };
+	(*added)++;
+}
+
 static void load_v3k_cache(void) {
 	if (!v3k_n) return;
+	size_t orig_hd_n = pack_hd.n, cap = pack_hd.n, added = 0;
 	char p[1100]; snprintf(p, sizeof p, "%s/vita3k/map.txt", dir);
 	FILE *f = fopen(p, "r");
 	if (f) {
-		char line[256]; size_t added = 0;
-		size_t cap = pack_hd.n;
+		char line[256];
 		while (fgets(line, sizeof line, f)) {
 			uint64_t nk = 0, vk = 0;
 			if (strlen(line) < 33 || !parse_hex16(line, &nk) || line[16] != ' ' || !parse_hex16(line + 17, &vk)) continue;
-			Item key_it = { .key = nk };
-			if (pack_hd.n && bsearch(&key_it, pack_hd.items, pack_hd.n, sizeof *pack_hd.items, by_key)) continue;
-			char full[1400]; snprintf(full, sizeof full, "%s/vita3k/%016llx.png", dir, (unsigned long long)vk);
-			struct stat st; if (stat(full, &st) != 0) continue;
-			if (pack_hd.n == cap) { cap = cap ? cap * 2 : 1024; pack_hd.items = realloc(pack_hd.items, cap * sizeof *pack_hd.items); }
-			pack_hd.items[pack_hd.n++] = (Item){ .key = nk, .path = strdup(full) };
-			added++;
+			add_v3k_hd_item(orig_hd_n, &cap, nk, vk, &added);
 		}
 		fclose(f);
-		if (added && pack_hd.n) {
-			qsort(pack_hd.items, pack_hd.n, sizeof *pack_hd.items, by_key);
-			/* dedup mantendo o primeiro caso map.txt tenha repeticoes */
-			size_t w = 0;
-			for (size_t i = 0; i < pack_hd.n; i++) {
-				if (w && pack_hd.items[w - 1].key == pack_hd.items[i].key) free(pack_hd.items[i].path);
-				else pack_hd.items[w++] = pack_hd.items[i];
-			}
-			pack_hd.n = w;
+	}
+	/* aliases confirmados cujo redesenho HD alterou quadros secundarios (ex.: Mao parado/sentado) */
+	static const uint64_t aliases[][2] = {
+		{ 0xed0c979911434aa7ULL, 0x8df7e8048db01952ULL },
+	};
+	for (size_t i = 0; i < sizeof aliases / sizeof aliases[0]; i++)
+		add_v3k_hd_item(orig_hd_n, &cap, aliases[i][0], aliases[i][1], &added);
+	if (added && pack_hd.n) {
+		qsort(pack_hd.items, pack_hd.n, sizeof *pack_hd.items, by_key);
+		/* dedup mantendo o primeiro caso map.txt tenha repeticoes */
+		size_t w = 0;
+		for (size_t i = 0; i < pack_hd.n; i++) {
+			if (w && pack_hd.items[w - 1].key == pack_hd.items[i].key) free(pack_hd.items[i].path);
+			else pack_hd.items[w++] = pack_hd.items[i];
 		}
+		pack_hd.n = w;
 	}
 	snprintf(p, sizeof p, "%s/vita3k/misses_v4.txt", dir);
 	f = fopen(p, "r");
