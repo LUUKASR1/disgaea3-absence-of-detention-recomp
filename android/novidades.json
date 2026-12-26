@@ -1,6 +1,15 @@
 {
   "versoes": [
     {
+      "versao": "1.3.1", "codigo": 5, "data": "2026-12-26",
+      "notas": {
+        "pt-BR": ["Pack de texturas do Vita3K: a instalação mantém todas as fontes em HD, e cancelar no meio não perde as texturas de antes.", "Texturas em texturas/hd_antigas são usadas onde o pack não tem par.", "Corrigido: às vezes uma faixa escura cobria o topo do jogo."],
+        "en": ["Vita3K texture pack: installing it keeps every HD font, and cancelling halfway no longer loses the previous textures.", "Textures in texturas/hd_antigas are used where the pack has no match.", "Fixed: a dark strip sometimes covered the top of the game."],
+        "es": ["Pack de texturas de Vita3K: la instalación conserva todas las fuentes en HD, y cancelar a medias no pierde las texturas anteriores.", "Las texturas en texturas/hd_antigas se usan donde el pack no tiene equivalente.", "Corregido: a veces una franja oscura cubría la parte superior del juego."],
+        "ja": ["Vita3Kテクスチャパック: インストール時にHDフォントをすべて保持し、途中で中止しても以前のテクスチャは失われません。", "パックに該当がない場合は texturas/hd_antigas のテクスチャを使用。", "修正: ゲーム画面の上部が暗い帯で隠れることがある問題。"]
+      }
+    },
+    {
       "versao": "1.3.0", "codigo": 4, "data": "2026-12-24",
       "notas": {
         "pt-BR": ["O APK não leva mais nada do jogo: cada pessoa escolhe a própria ISO, ZIP, VPK ou pasta, e o PSVUPDAT.PUP.", "O programa do jogo é montado no próprio aparelho, uma vez só. Se parar no meio, continua de onde estava.", "Código do jogo mais enxuto."],
