@@ -12,7 +12,7 @@ uso: python preparar.py --nativ <pasta ProjectNativ> [--dump <pasta do dump | pa
 
 Sem --dump, procura PCSB00098/PCSB00098_patch ao lado da pasta port (ou dentro dela) e arquivos ISO/ZIP/VPK/PKG.
 """
-import argparse, hashlib, os, shutil, struct, subprocess, sys, traceback, zlib
+import argparse, hashlib, os, re, shutil, struct, subprocess, sys, traceback, zlib
 
 TITLE = "PCSB00098"
 AQUI = os.path.dirname(os.path.abspath(__file__))
@@ -609,12 +609,24 @@ def prepara_texturas_vita3k(jogo, w):
 def conserta_texturas_ps3(jogo, w):
     """Pedacos que o Vita trocou em folhas geradas do PS3 (o pedestal da base, por exemplo): sem isto o modo Pixel os mostra errados."""
     if not os.path.isdir(os.path.join(w, "texturas", "pixel_perfeito")): return
-    try:
-        import cenarios_ps3
-        n = cenarios_ps3.conserta(os.path.join(w, "texturas"), os.path.join(jogo, "Data"))
-        if n: diz(f"Texturas do PS3: {n} consertada(s)")
-    except Exception as e:
-        diz("Aviso: texturas do PS3 sem conserto:", e)
+    # o Python do Nativ vem sem o Pillow: ele esta em port/ferramentas/python (Ampliar Texturas HD.bat) ou no Python do sistema
+    pasta = os.path.join(AQUI, "ferramentas", "python")
+    prog = ("import sys; sys.path.insert(0, sys.argv[1]); import cenarios_ps3 as c; print('CONSERTADAS', c.conserta(sys.argv[2], sys.argv[3]))")
+    erro = "Pillow nao encontrado"
+    for py in dict.fromkeys(filter(None, (sys.executable, shutil.which("py"), shutil.which("python")))):
+        amb = dict(os.environ, PYTHONDONTWRITEBYTECODE="1")
+        if py == sys.executable: amb["PYTHONPATH"] = pasta
+        try:
+            if subprocess.run([py, "-c", "import PIL.Image"], env=amb, capture_output=True, timeout=60).returncode: continue
+            r = subprocess.run([py, "-c", prog, AQUI, os.path.join(w, "texturas"), os.path.join(jogo, "Data")], env=amb, capture_output=True, text=True, timeout=600)
+        except (OSError, subprocess.TimeoutExpired) as e:
+            erro = str(e); continue
+        m = re.search(r"^CONSERTADAS (\d+)", r.stdout, re.M)
+        if m:
+            if int(m.group(1)): diz(f"Texturas do PS3: {m.group(1)} consertada(s)")
+            return
+        erro = (r.stderr.strip().splitlines() or ["sem resposta"])[-1]
+    diz(f"Aviso: 4 texturas do modo Pixel perfeito ficaram sem conserto ({erro}). Rode Ampliar Texturas HD.bat uma vez e prepare de novo.")
 
 
 def grava(path, dados):

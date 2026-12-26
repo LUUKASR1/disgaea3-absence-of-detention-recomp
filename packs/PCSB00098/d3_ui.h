@@ -44,3 +44,4 @@ extern int d3op_valor[OP_N], d3op_pedido[OP_N], d3op_max[OP_N];   /* atomicos: v
 /* o icone que o overlay desenha por cima, na tela de trofeus */
 typedef struct { int id, x, y, lado, apagado; } D3Icone;
 int d3_icones(D3Icone *v, int max);
+int d3_opcoes_fps(void);                               /* onde o contador de FPS nao cobre nada: 0 no canto escolhido, 1 na area livre a direita (tela Opcoes), 2 em lugar nenhum (trofeus) */

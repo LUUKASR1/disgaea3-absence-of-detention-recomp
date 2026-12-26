@@ -59,7 +59,7 @@ Código: `packs/PCSB00098/d3_mouse.c` (menus) e `d3_mapa.c` (base e batalha). Co
 A tela **Opções** do próprio jogo (no título, na base e na batalha) ganhou páginas, com as janelas e a letra dele. **L** e **R** trocam de página, ou clique no título da página:
 
 1. **Opções do jogo**: a tela original.
-2. **Jogo**: texto do jogo, 30/60 quadros, volume geral, pular a abertura, contador de FPS (simples, detalhado ou texto completo) e o canto dele, idioma do F10.
+2. **Jogo**: texto do jogo, 30/60 quadros, volume geral, pular a abertura, contador de FPS (simples, detalhado ou texto completo) e o canto dele, idioma do F10. Com Opções aberta, o contador vai para a área livre à direita, para não cobrir o texto; na lista de troféus ele some.
 3. **Vídeo**: tela cheia, resolução interna, proporção, menus em tela larga, preenchimento, suavização, anisotrópico.
 4. **Filtros**: texturas (HD, Pixel, Original), filtro de imagem, força, nitidez.
 5. **Controles**: mouse no jogo, câmera com o mouse, velocidade, esconder a mãozinha, botões na tela.
@@ -152,11 +152,11 @@ Uso: `python cenarios_ps3.py --nativ <ProjectNativ> --ps3 "<Data do PS3, pasta d
 
 O port também carrega packs de texturas do **Vita3K** (`texturas/vita3k/`), preservando a fonte PT-BR em `texturas/hd/`:
 
-- **Pelo launcher**: em **Gráficos > Importar pack (.zip)**, selecione `vita3k_pack.zip` (disponível na página de Releases) ou um `.zip` bruto do Vita3K.
+- **Pelo launcher**: em **Gráficos > Importar pack (.zip)**, selecione [`vita3k_pack.zip`](https://github.com/LUUKASR1/disgaea3-absence-of-detention-recomp/releases/download/v1.0.4/vita3k_pack.zip) (publicado na versão 1.0.4, serve em todas) ou um `.zip` bruto do Vita3K.
 - **Automático ao preparar**: se `vita3k_pack.zip` (ou a pasta `texturas_vita3k`) estiver dentro da pasta `port`, `preparar.py` instala o pack automaticamente.
 - **Pela linha de comando**: `python vita3k_pack.py --origem <pasta_PCSB00098 | arquivo.zip> --nativ <ProjectNativ>` (copia as texturas e gera o `index.bin`).
 
-Cada textura é achada pela **assinatura exata** que o próprio Vita3K usa no nome do arquivo (XXH3 dos pontos da textura, combinado com paleta e formato), e não mais por semelhança: o que não tem par no pack fica com a textura do port.
+Cada textura é achada pela **assinatura exata** que o próprio Vita3K usa no nome do arquivo (XXH3 dos pontos da textura, combinado com paleta e formato), e não mais por semelhança: o que não tem par no pack fica com a textura do port. O `vita3k_pack.zip` guarda uma vez só as imagens idênticas usadas por mais de uma textura; `packs/PCSB00098/v3k_iguais.h` diz quais são, e o resultado é o do pack inteiro.
 
 ## Saves
 
@@ -181,7 +181,7 @@ Cada textura é achada pela **assinatura exata** que o próprio Vita3K usa no no
 - Logs do port: `port\preparar.log`, `port\launcher.log`.
 - Não adicione as pastas do dump pelo launcher do Nativ: ele exige licença para a atualização e o `eboot.bin` dela foi alterado pelo dumper. O `preparar.py` usa o original e não mexe no dump.
 
-## Estado validado (24/12/2026)
+## Estado validado (26/12/2026)
 
 PC de teste: Windows, RTX 5070, tela 2560×1440; 6× em 6144×3264 e 21:9.
 

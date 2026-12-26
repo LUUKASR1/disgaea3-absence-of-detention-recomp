@@ -36,7 +36,9 @@
 > **Projeto comunitário em melhoria contínua. Qualquer ajuda é bem-vinda**: testes em outros PCs, relatos de erro com log, capturas de tela, tradução e código.
 > **Nenhum arquivo do jogo, atualização, firmware, chave, save ou código compilado do jogo é distribuído.** Você precisa da sua própria cópia. Projeto independente, sem vínculo com os detentores dos direitos.
 
-> **1.1.0:** o código e as imagens desta página já são da 1.1.0. O download em Releases ainda é a 1.0.4, até a próxima release.
+> **Esta página descreve a 1.1.0.** Se a versão do Windows em Releases ainda for a 1.0.4, a 1.1.0 ainda não saiu.
+>
+> **Já joga em uma versão anterior?** Extraia a nova por cima da pasta `port` e rode `Preparar Disgaea 3.bat` de novo. Saves, opções e texturas ficam. O [pack HD opcional](https://github.com/LUUKASR1/disgaea3-absence-of-detention-recomp/releases/download/v1.0.4/vita3k_pack.zip) é o mesmo da 1.0.4: quem já instalou não precisa baixar outra vez.
 
 ### ✨ Destaques
 
@@ -53,7 +55,7 @@
 
 ### 📱 Android (experimental)
 
-Port nativo ARM64 com launcher próprio, que instala o jogo no aparelho a partir de uma **ISO, ZIP/VPK ou pasta** do seu dump de Vita. Joga-se com controle ou com botões na tela. O APK não leva nada do jogo: na primeira vez, o próprio aparelho monta o programa a partir da sua cópia (Vita europeu, atualização 1.01) e do `PSVUPDAT.PUP`. Testado em um AYN Odin 2 Portal. Passo a passo e limites: [android/LEIA-ME.md](android/LEIA-ME.md).
+Port nativo ARM64 com launcher próprio, que instala o jogo no aparelho a partir de uma **ISO, ZIP/VPK ou pasta** do seu dump de Vita. Joga-se com controle ou com botões na tela. O APK não leva nada do jogo: na primeira vez, o próprio aparelho monta o programa a partir da sua cópia (Vita europeu, atualização 1.01) e do `PSVUPDAT.PUP`. Testado em um AYN Odin 2 Portal até a versão 1.3.1. Passo a passo e limites: [android/LEIA-ME.md](android/LEIA-ME.md).
 
 ### 🎮 Compatibilidade / Compatibility
 
@@ -158,7 +160,9 @@ Nasceu da paixão por Disgaea, em especial **Disgaea 3**, e é um projeto comuni
 > **Community project, improved continuously. Any help is welcome**: testing on other PCs, bug reports with logs, screenshots, translations and code.
 > **No game files, updates, firmware, keys, saves or compiled game code are distributed.** You need your own copy. Independent project, not affiliated with the rights holders.
 
-> **1.1.0:** the code and the pictures on this page are already 1.1.0. The download in Releases is still 1.0.4 until the next release.
+> **This page describes 1.1.0.** If the Windows version in Releases is still 1.0.4, 1.1.0 is not out yet.
+>
+> **Already playing an earlier version?** Extract the new one over the `port` folder and run `Preparar Disgaea 3.bat` again. Saves, settings and textures stay. The [optional HD pack](https://github.com/LUUKASR1/disgaea3-absence-of-detention-recomp/releases/download/v1.0.4/vita3k_pack.zip) is the same one from 1.0.4: if you already installed it, you do not need to download it again.
 
 **Highlights.** 🖥️ **Windows x64, native port**: **`Disgaea3Launcher.exe`** with an icon, in Portuguese, English, Spanish and Japanese, launching the Project Nativ `game_host.exe` without a console window. 🎞️ **Real 60 fps** matching the monitor refresh rate, internal resolution 1×–6× (default 6×), automatic native resolution, FSR 3.1. 🖼️ **Image and HUD**: 16:9 / 21:9 / 32:9 widescreen, HUD layouts, image filters (CRT, scanlines, LCD grid, vivid, warm, cool, sepia, black and white, vignette) with strength. 🧵 **HD textures**: 730 textures (PS3 menu portraits at 768×768, PS3 stages/3D objects/backgrounds/UI, remastered 2560×1440 logo, 8× Lanczos font), native **Vita3K texture pack** support (3,348 textures via `vita3k_pack.zip` or **Import pack (.zip)** in the launcher), plus a **Pixel-perfect** mode with 638 1:1 PS3 textures and the Vita originals. 🎮 **F10 menu** with a four-language Disgaea 3 section, texture/filter switching and **memory cheats** (HL, max stats, full HP/SP, heal, restore). 🖱️ **Mouse and keyboard** in the menus, the base and battle, with the camera on a right or middle drag, zoom on the wheel and WASD; on-screen buttons follow the device in use. 🧭 **Settings inside the game**: the game's own Settings screen has pages for game, video, filters, controls, keys, trophies, cheats and characters. 🌍 **Brazilian Portuguese translation** of the game text generated from the PS3 port, selectable between English and Portuguese. 💾 Launcher save backup/restore/import/export ZIP and an optional **watchdog** that powers off the PC if the game hangs without a window for too long (with 60 s to cancel). 🏆 Trophies: NPWR02979_00 (54 trophies) and the Nativ toast, with a page inside the game; unlocking was confirmed in game.
 
@@ -166,7 +170,7 @@ Nasceu da paixão por Disgaea, em especial **Disgaea 3**, e é um projeto comuni
 
 **Quick start.** You need your own PS Vita **PCSB00098 1.01** dump + `PSVUPDAT.PUP`, and [Project Nativ v0.1.6 for Windows](https://github.com/TheLostPantheon/nativ). Extract the port folder next to Project Nativ, open Project Nativ once to add the update PUP, place your dump (`PCSB00098` and `PCSB00098_patch`, or `PCSB00098` + a **`.pkg`** 1.01 update) — or an **ISO, ZIP or VPK** of the PS Vita dump (drag the archive onto `Preparar Disgaea 3.bat` to pick one) — beside the port folder, run `Preparar Disgaea 3.bat` once (it reads the folders or the archive without modifying it, builds the game and the PT-BR translation on your PC), then open **`Disgaea3Launcher.exe`** and press **Play**. A PS3 ISO is only for the optional PS3 texture extras and is rejected as an install source. In game, **F10 > Game** opens the Disgaea 3 section. Full manual: [LEIA-ME.md](LEIA-ME.md).
 
-**Android (experimental).** Native ARM64 port with its own launcher, which installs the game on the device from an **ISO, ZIP/VPK or folder** made from your Vita dump. The APK carries nothing from the game: the first time, the device itself builds the program from your own copy (European Vita, update 1.01) and `PSVUPDAT.PUP`. Tested on an AYN Odin 2 Portal; play with a gamepad or on-screen buttons. Guide (Portuguese): [android/LEIA-ME.md](android/LEIA-ME.md).
+**Android (experimental).** Native ARM64 port with its own launcher, which installs the game on the device from an **ISO, ZIP/VPK or folder** made from your Vita dump. The APK carries nothing from the game: the first time, the device itself builds the program from your own copy (European Vita, update 1.01) and `PSVUPDAT.PUP`. Tested on an AYN Odin 2 Portal up to version 1.3.1; play with a gamepad or on-screen buttons. Guide (Portuguese): [android/LEIA-ME.md](android/LEIA-ME.md).
 
 **Help.** Open an [issue](https://github.com/LUUKASR1/disgaea3-absence-of-detention-recomp/issues) with your log (`port\preparar.log` or `port\launcher.log`) and a screenshot if possible. Pull requests are welcome.
 

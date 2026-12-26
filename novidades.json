@@ -14,7 +14,10 @@
      "Contador de FPS novo, simples ou detalhado, em qualquer canto.",
      "Troféus de verdade, com lista no jogo e no launcher. A platina também chega para quem já tinha todos os outros.",
      "Cheats novos: derrotar com 1 golpe, HL que nunca diminui e multiplicador de EXP. A página Personagens muda nível, mana e atributos.",
-     "Launcher: abas Troféus e Novidades, aviso de versão nova e tema claro."
+     "Launcher: abas Troféus e Novidades, aviso de versão nova e tema claro.",
+     "Telas 21:9 e 32:9 e modo janela: menus inteiros e personagens no lugar certo.",
+     "Modo Pixel perfeito: corrigidas quatro texturas, entre elas o pedestal da estátua da base.",
+     "Importar um pack errado ou cortado não apaga mais as texturas que você já tinha."
     ],
     "en": [
      "The Vita3K texture pack goes in whole, with the right picture in each place.",
@@ -26,7 +29,10 @@
      "New FPS counter, simple or detailed, in any corner.",
      "Real trophies, listed in the game and in the launcher. The platinum also arrives if you already had all the others.",
      "New cheats: one hit kills, HL that never drops and an EXP multiplier. The Characters page changes level, mana and stats.",
-     "Launcher: Trophies and What's new tabs, new version notice and a light theme."
+     "Launcher: Trophies and What's new tabs, new version notice and a light theme.",
+     "21:9 and 32:9 screens and windowed mode: whole menus, and characters in the right place.",
+     "Pixel-perfect mode: four textures fixed, among them the pedestal of the statue in the base.",
+     "Importing a wrong or cut-off pack no longer erases the textures you already had."
     ],
     "es": [
      "El pack de texturas de Vita3K entra completo, con la imagen correcta en cada lugar.",
@@ -38,7 +44,10 @@
      "Nuevo contador de FPS, simple o detallado, en cualquier esquina.",
      "Trofeos de verdad, con lista en el juego y en el launcher. El platino también llega a quien ya tenía todos los demás.",
      "Trucos nuevos: derrotar de 1 golpe, HL que nunca baja y multiplicador de EXP. La página Characters cambia nivel, maná y atributos.",
-     "Launcher: pestañas Trofeos y Novedades, aviso de versión nueva y tema claro."
+     "Launcher: pestañas Trofeos y Novedades, aviso de versión nueva y tema claro.",
+     "Pantallas 21:9 y 32:9 y modo ventana: menús completos y personajes en su lugar.",
+     "Modo Pixel perfecto: corregidas cuatro texturas, entre ellas el pedestal de la estatua de la base.",
+     "Importar un pack equivocado o cortado ya no borra las texturas que tenías."
     ],
     "ja": [
      "Vita3Kテクスチャパックがすべて正しい場所に適用されます。",
@@ -50,7 +59,10 @@
      "新しいFPS表示。簡易または詳細で、どの隅にも置けます。",
      "トロフィーに対応し、ゲーム内とランチャーで一覧を見られます。",
      "新しいチートとキャラクター編集ページを追加しました。",
-     "ランチャーにトロフィー、更新情報、新バージョンの通知、ライトテーマを追加しました。"
+     "ランチャーにトロフィー、更新情報、新バージョンの通知、ライトテーマを追加しました。",
+     "21:9・32:9画面とウィンドウモードで、メニューが欠けず、キャラクターも正しい位置に表示されます。",
+     "ピクセルパーフェクト: 拠点の像の台座など、4枚のテクスチャを修正しました。",
+     "誤ったパックや途中で切れたパックを読み込んでも、既存のテクスチャは消えません。"
     ]
    }
   }

@@ -101,6 +101,7 @@ extern "C" {
 	extern int d3op_valor[], d3op_pedido[], d3op_max[];
 	typedef struct { int id, x, y, lado, apagado; } D3Icone;
 	int d3_icones(D3Icone *v, int max);
+	int d3_opcoes_fps(void);
 	uint8_t *trophy_icone_png(int id, uint32_t *n);
 	void window_painel_ponto(int x, int y, float *wx, float *wy);
 	extern char d3_tecla_nome[16][24]; extern int d3_tecla_espera, d3_tecla_padrao;
@@ -125,7 +126,14 @@ static void d3_aparelho(int quer) {   /* quer: 0 automatico, 1 PlayStation, 2 Xb
 	char b[7][12]; const char *k[7]; for (int i = 0; i < 7; i++) k[i] = d3_curto(d3_tecla_nome[qual[i]], b[i], sizeof b[i]);
 	int modo = quer == 2 ? 1 : quer == 3 ? 3 : 0;
 	if (!quer) {
-		static int fam_v = D3FAM_PS, conta, tem; if (conta++ % 8 == 0) { const char *l, *r, *a; bool tp; pad_names(&l, &r, &a, &tp, &fam_v); int n = 0; SDL_JoystickID *ids = SDL_GetGamepads(&n); SDL_free(ids); tem = n > 0; }
+		static int fam_v = D3FAM_PS, conta, tem; if (conta++ % 8 == 0) { const char *l, *r, *a; bool tp; pad_names(&l, &r, &a, &tp, &fam_v); int n = 0; SDL_JoystickID *ids = SDL_GetGamepads(&n); 
+#ifdef __ANDROID__
+			extern int d3_toque_virtual(SDL_JoystickID); int so = 1; for (int i = 0; i < n; i++) so &= d3_toque_virtual(ids[i]) != 0;
+			tem = 1; if (so) fam_v = D3FAM_PS;   /* so os botoes na tela, que sao os do PlayStation */
+#else
+			tem = n > 0;
+#endif
+			SDL_free(ids); }
 		modo = window_kbm_active() || !tem ? 3 : fam_v == D3FAM_XBOX ? 1 : fam_v == D3FAM_SWITCH ? 2 : 0;
 	}
 	d3_botoes_poe(modo, k);
@@ -133,6 +141,7 @@ static void d3_aparelho(int quer) {   /* quer: 0 automatico, 1 PlayStation, 2 Xb
 /* o contador de FPS: simples, ou com o tempo do quadro, o 1% pior e o grafico; no canto escolhido. 0: o texto do Nativ */
 static int d3_fps_desenha(ImDrawList *dl, float barra) {
 	const char *flag = std::getenv("RECOMP_D3_PAGE"); const int nivel = metrics_osd_level();
+	const int onde = d3_opcoes_fps(); if (onde == 2) return 1;
 	if (!flag || std::strcmp(flag, "1") || (nivel == 2 && settings_int("d3_fps_texto", 0))) return 0;
 	const ImVec2 tela = ImGui::GetIO().DisplaySize; const float s = tela.y / 720 < 0.8f ? 0.8f : tela.y / 720 > 3 ? 3 : tela.y / 720;
 	static float ms[120]; static int n; static double fps, media, pior, quando = -1; double f, a, p; n = metrics_quadros(ms, 120, &f, &a, &p);
@@ -141,7 +150,7 @@ static int d3_fps_desenha(ImDrawList *dl, float barra) {
 	snprintf(num, sizeof num, "%d", (int)lround(fps)); if (extra > fps * 1.125) snprintf(ex, sizeof ex, "> %u", extra);
 	ImFont *fo = ImGui::GetFont(); const float fn = 19 * s, fl = 14 * s, wn = fmaxf(fo->CalcTextSizeA(fn, FLT_MAX, 0, "00").x, fo->CalcTextSizeA(fn, FLT_MAX, 0, num).x), we = ex[0] ? fo->CalcTextSizeA(14 * s, FLT_MAX, 0, ex).x + 6 * s : 0;
 	const float w = fmaxf(mais ? 180 * s : 0, 68 * s + wn + we), h = (mais ? 80 : 30) * s, pad = 10 * s; const int canto = settings_int("d3_fps_canto", 0);
-	const ImVec2 o(roundf(canto & 1 ? tela.x - w - pad : pad), roundf(canto & 2 ? tela.y - h - pad : pad + barra));
+	const ImVec2 o(roundf(onde || canto & 1 ? tela.x - w - pad : pad), roundf(onde ? tela.y * 0.42f - h / 2 : canto & 2 ? tela.y - h - pad : pad + barra));
 	const auto P = [&](float x, float y) { return ImVec2(o.x + x, o.y + y); };
 	dl->AddRectFilled(o, P(w, h), IM_COL32(20, 16, 44, 178), 11 * s); dl->AddRect(o, P(w, h), IM_COL32(255, 255, 255, 60), 11 * s, s);
 	const ImU32 tom = fps >= 57 ? IM_COL32(122, 224, 150, 255) : fps >= 45 || (fps >= 29 && settings_int("frame_rate", 60) < 60) ? IM_COL32(250, 206, 84, 255) : IM_COL32(255, 108, 120, 255), fraca = IM_COL32(205, 200, 225, 255);

@@ -77,6 +77,13 @@ static atomic_int aberta;                                  /* a tela Opcoes esta
 extern int (*pack_hud)(void);
 static int hud_inteiro(void) { if (atomic_load(&aberta) <= 0) return 0; atomic_fetch_sub(&aberta, 1); return 1; }
 __attribute__((constructor)) static void liga_hud(void) { pack_hud = hud_inteiro; }
+static atomic_int fps_vivo, fps_onde;
+int d3_opcoes_fps(void) { if (atomic_load(&fps_vivo) <= 0) return 0; atomic_fetch_sub(&fps_vivo, 1); return atomic_load(&fps_onde); }
+static int no_canto(void) {                                /* na linha Lugar do FPS ele fica no canto, para se ver a escolha */
+	int k = 0; if (pag != P_SISTEMA) return 0;
+	for (int i = 0; i < NI; i++) if (itens[i].pag == P_SISTEMA && k++ == lin[P_SISTEMA]) return itens[i].id == OP_CANTO;
+	return 0;
+}
 int d3_icones(D3Icone *v, int max) {                       /* chamada pelo overlay, na thread da janela, a cada imagem */
 	if (atomic_load(&icone_vivo) <= 0) return 0;
 	atomic_fetch_sub(&icone_vivo, 1);
@@ -288,6 +295,7 @@ int recomp_hook_sai_d3_opcoes(Cpu *c) {
 	const int e = ui_botao(c, B_L) == 2 || ui_botao(c, B_L1) == 2, d = ui_botao(c, B_R) == 2 || ui_botao(c, B_R1) == 2;
 	if ((e || d) && !espera) { ui_usado(c); ui_som(c, S_ANDA); pag = (pag + (d ? 1 : P_N - 1)) % P_N; }
 	if (pag && !espera && ui_botao(c, (int)ui_bt_volta()) == 2) { pag = 0; return 0; }   /* a funcao do jogo ve o mesmo botao e sai */
+	atomic_store(&fps_onde, pag == P_TROFEUS ? 2 : !no_canto()); atomic_store(&fps_vivo, 16);
 	guia(c);
 	if (!pag) return 0;
 	if (pag == P_TROFEUS) { d3_mouse_opcoes = 2; pagina_trofeus(c); } else if (pag == P_TECLAS) pagina_teclas(c); else if (pag == P_PESSOAS) pagina_pessoas(c); else pagina_itens(c);

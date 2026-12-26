@@ -169,7 +169,7 @@ def nativo(kit, nativ, work, cpu):
     run_env = '-DRECOMP_BUILTIN_ENV="' + pack["RUN_ENV"] + '"'
     for n in lista_host(os.path.join(nativ, "runtime", "build.py")) + ["platform_posix"]:
         add(fonte(n), {"main": ["-Dmain=nativ_main", run_env], "hooks": [run_env], "window": [run_env]}.get(n, []))
-    for s in sorted(glob.glob(os.path.join(src, "packs", TITLE, "*.c"))) + sorted(glob.glob(os.path.join(src, "third_party", "libatrac9", "*.c"))) + [os.path.join(src, "nativo", f) for f in ("d3_mediacodec.c", "d3_toque.c", "d3_jogo.c")]:
+    for s in sorted(glob.glob(os.path.join(src, "packs", TITLE, "*.c"))) + sorted(glob.glob(os.path.join(src, "third_party", "libatrac9", "*.c"))) + [os.path.join(src, "nativo", f) for f in ("d3_mediacodec.c", "d3_toque.c", "d3_jogo.c", "d3_funcoes.c")]:
         add(s, ["-include", "stdint.h"] if s.endswith("d3_fx.c") else [])
     add(os.path.join(src, "nativo", "d3_android.c"), [f'-DD3_MODULES="{" ".join(mods)}"'])
     for s in ("imgui.cpp", "imgui_draw.cpp", "imgui_tables.cpp", "imgui_widgets.cpp", "backends/imgui_impl_sdl3.cpp", "backends/imgui_impl_sdlgpu3.cpp"): add(os.path.join(im, *s.split("/")), cpp=True)
@@ -246,11 +246,12 @@ def ferramentas(kit, nativ, work):
     poe(os.path.join(PORT, "traduzir.py"), "conversor/traduzir.py"); poe(os.path.join(PORT, "packs", TITLE, "pack.toml"), "conversor/pack.toml")
     arvore(os.path.join(nativ, "recompiler"), "conversor/recompiler", lambda r: r.endswith((".py", ".txt", "rt.h"))); arvore(os.path.join(nativ, "decrypt", "vitadecrypt"), "conversor/vitadecrypt"); poe(os.path.join(nativ, "decrypt", "nidmap.tsv"), "conversor/decrypt/nidmap.tsv")
     # os cabecalhos e as pecas de ligacao que o C gerado usa: os do NDK, e os do proprio clang do aparelho
-    ndk = um(os.path.join(kit, "ndk", "*", "toolchains", "llvm", "prebuilt", "windows-x86_64"), "NDK"); inc = os.path.join(ndk, "sysroot", "usr", "include"); prova = os.path.join(work, "prova.c")
+    ndk = os.path.realpath(um(os.path.join(kit, "ndk", "*", "toolchains", "llvm", "prebuilt", "windows-x86_64"), "NDK")); inc = os.path.join(ndk, "sysroot", "usr", "include"); prova = os.path.join(work, "prova.c")
     with open(prova, "w") as o: o.write('#include "rt.h"\n')
     usados = roda([os.path.join(ndk, "bin", "clang.exe"), f"--target=aarch64-linux-android{API}", "-w", "-D_GNU_SOURCE", "-DRECOMP_GENERATED=1", "-I", os.path.join(nativ, "recompiler"), "-M", prova]).replace("\\\n", " ").replace("\\ ", "\0").split()
     for h in {os.path.normpath(x.replace("\0", " ")) for x in usados}:
         if h.startswith(os.path.normpath(inc)): r = os.path.relpath(h, inc).replace(os.sep, "/"); poe(h, "conversor/sysroot/usr/" + r.replace("aarch64-linux-android/", "", 1))
+    if not os.path.isfile(os.path.join(c, "sysroot", "usr", "stdlib.h")): die("os cabecalhos do NDK nao foram copiados: o aparelho nao conseguiria montar o jogo")
     clinc = um(os.path.join(P, "clang", "lib", "clang", "[0-9]*", "include"), "cabecalhos do clang")
     for h in glob.glob(os.path.join(clinc, "*.h")):
         if re.match(r"(__std|std|float|limits|__float)", os.path.basename(h)): poe(h, "conversor/sysroot/clang/" + os.path.basename(h))

@@ -144,6 +144,7 @@ static void scan_pack(const char *sub, PackList *pl) {
 
 static int v3k_by_key(const void *a, const void *b) { uint64_t x = ((const V3kEntry *)a)->key, y = ((const V3kEntry *)b)->key; return x < y ? -1 : x > y; }
 static const V3kEntry *v3k_find(uint64_t key) { V3kEntry k = { .key = key }; return v3k_n ? bsearch(&k, v3k, v3k_n, sizeof k, v3k_by_key) : 0; }
+#include "v3k_iguais.h"
 static void load_v3k(void) {
 	char p[1100]; snprintf(p, sizeof p, "%s/vita3k", dir);
 	DIR *d = opendir(p); if (!d) return;
@@ -156,7 +157,13 @@ static void load_v3k(void) {
 		v3k[v3k_n++] = (V3kEntry){ k, strdup(full) };
 	}
 	closedir(d);
-	if (v3k_n) qsort(v3k, v3k_n, sizeof *v3k, v3k_by_key);
+	if (!v3k_n) return;
+	qsort(v3k, v3k_n, sizeof *v3k, v3k_by_key);
+	enum { NIG = sizeof v3k_iguais / sizeof *v3k_iguais }; V3kEntry mais[NIG]; size_t n = 0;
+	for (size_t i = 0; i < NIG; i++) { const V3kEntry *e; if (!v3k_find(v3k_iguais[i][0]) && (e = v3k_find(v3k_iguais[i][1]))) mais[n++] = (V3kEntry){ v3k_iguais[i][0], strdup(e->path) }; }
+	if (!n) return;
+	v3k = realloc(v3k, (v3k_n + n) * sizeof *v3k); memcpy(v3k + v3k_n, mais, n * sizeof *mais); v3k_n += n;
+	qsort(v3k, v3k_n, sizeof *v3k, v3k_by_key);
 }
 
 /*
