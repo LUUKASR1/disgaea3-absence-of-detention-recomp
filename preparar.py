@@ -39,6 +39,10 @@ CORRECOES = [
     ("runtime/gfx/gfx_soft.c",
      '\t\tfull = sw >= 2;\n',
      '\t\tstatic int video = -1; if (video < 0) { const char *e = getenv("RECOMP_YUV_VIDEO"); video = e && *e == \'1\'; }   /* o pack diz que o CSC1 deste jogo e faixa de video (Y 16-235) */\n\t\tfull = sw >= 2 && !video;\n'),
+    # Seeds de funcoes observadas em execucao (--seeds / FUNCTION_SEEDS) nao podem ser descartadas como ponteiros fracos
+    ("recompiler/analyze.py",
+     "    todo = list(dict.fromkeys(list(seeds) + run_seeds))\n    strong |= {a for a, _ in run_seeds}   # observed being called: real entries, never dropped as weak\n",
+     "    todo = list(dict.fromkeys(list(seeds) + run_seeds))\n    strong |= {a for a, _ in run_seeds}   # observed being called: real entries, never dropped as weak\n    pointer_seeds -= set(run_seeds)\n"),
     # WaitThreadEnd numa thread criada mas nunca iniciada volta na hora no Vita; o Nativ esperava para sempre.
     # O jogo faz isso ao parar a musica antes de ela ter tocado.
     ("runtime/core/kernel.c",
