@@ -5,6 +5,7 @@
  *   originais/<chave>_<L>x<A>_f<formato>_<r|c><r|c>.png   gravadas com "texture_dump" ligado
  *   hd/<chave>*.png                                       usadas no modo HD (hd_textures=1, tex_nearest=0)
  *   pixel_perfeito/<chave>*.png                           usadas no modo Pixel perfeito (tex_nearest=1; 1:1 RGBA sem IA)
+ *   hd_antigas/<chave>*.png                               opcional: usadas no modo HD so quando o pack do Vita3K nao tem par
  *   vita3k/{index.bin,<vita16>.png,map.txt,misses_v4.txt} pack de texturas do Vita3K casado nativamente
  * A chave (16 digitos hexadecimais) vem do conteudo, do formato, do tamanho e da paleta: e a mesma em qualquer PC.
  * Tudo que e lento (ler, descomprimir, gerar mips, casar, gravar) roda em threads proprias.
@@ -37,7 +38,7 @@ typedef struct KeySet { uint64_t *t; size_t n, c; } KeySet;
 typedef struct MatchSlot { uint64_t key; Item *it; } MatchSlot;
 
 static pthread_mutex_t m = PTHREAD_MUTEX_INITIALIZER; static pthread_cond_t cv = PTHREAD_COND_INITIALIZER;
-static PackList pack_hd, pack_pp;
+static PackList pack_hd, pack_pp, pack_old;
 static Job *loads, **loads_end = &loads, *dumps, **dumps_end = &dumps; static int ndumps, nmatches;
 static size_t ready_bytes; static uint64_t tick;
 static KeySet seen_set, miss_set;
@@ -120,6 +121,7 @@ static Item *match_add_locked(uint64_t key, const char *path) {
 	return it;
 }
 
+static Item *old_find(uint64_t key) { Item k = { .key = key }; return pack_old.n ? bsearch(&k, pack_old.items, pack_old.n, sizeof k, by_key) : 0; }
 static void scan_pack(const char *sub, PackList *pl) {
 	char p[1100]; snprintf(p, sizeof p, "%s/%s", dir, sub); mkdir(p, 0755);
 	DIR *d = opendir(p); struct dirent *f; size_t cap = 0;
@@ -520,7 +522,7 @@ static void *worker(void *arg) {
 				char line[64]; snprintf(line, sizeof line, "%016llx %016llx\n", (unsigned long long)j->key, (unsigned long long)hit->vita_key);
 				record_v3k_line("map.txt", line);
 				while (ready_bytes > (512u << 20)) {
-					Item *o = oldest_ready(&pack_pp, it, oldest_ready(&pack_hd, it, oldest_ready_matches(it, 0)));
+					Item *o = oldest_ready(&pack_pp, it, oldest_ready(&pack_hd, it, oldest_ready(&pack_old, it, oldest_ready_matches(it, 0))));
 					if (!o) break;
 					ready_bytes -= o->bytes; free(o->px); o->px = 0; o->state = IDLE;
 				}
@@ -537,7 +539,7 @@ static void *worker(void *arg) {
 			pthread_mutex_lock(&m);
 			Item *it = j->it; it->px = r.px; it->bytes = r.bytes; it->w = r.w; it->h = r.h; it->levels = r.levels; it->state = ok ? READY : FAILED; it->when = ++tick; ready_bytes += r.bytes;
 			while (ready_bytes > (512u << 20)) {   /* prontas que ninguem buscou (a textura saiu de cena): a mais antiga sai */
-				Item *o = oldest_ready(&pack_pp, it, oldest_ready(&pack_hd, it, oldest_ready_matches(it, 0)));
+				Item *o = oldest_ready(&pack_pp, it, oldest_ready(&pack_hd, it, oldest_ready(&pack_old, it, oldest_ready_matches(it, 0))));
 				if (!o) break;
 				ready_bytes -= o->bytes; free(o->px); o->px = 0; o->state = IDLE;
 			}
@@ -569,8 +571,10 @@ static Item *find_locked(int mode, uint64_t key) {
 		Item *it = bsearch(&k, pl->items, pl->n, sizeof *pl->items, by_key);
 		if (it) return it;
 	}
-	if (mode == 1) return match_find_locked(key);
-	return 0;
+	if (mode != 1) return 0;
+	Item *it = match_find_locked(key), *o;
+	if ((it ? it->state == FAILED : set_has(&miss_set, key)) && (o = old_find(key))) return o;   /* sem par no pack: a antiga, se houver */
+	return it;
 }
 static int api_want(uint64_t key) {
 	int mode = api_enabled();
@@ -620,7 +624,8 @@ static void api_dump(uint64_t key, uint32_t format, int w, int h, int u_mode, in
 	pthread_mutex_lock(&m); *dumps_end = j; dumps_end = &j->next; ndumps++; pthread_cond_signal(&cv); pthread_mutex_unlock(&m);
 }
 static int api_want_match(uint64_t key, uint32_t addr, int w, int h) {
-	if (!v3k_n || w < 16 || h < 16 || (w < 32 && h < 32) || api_enabled() != 1) return 0;
+	const int old = old_find(key) != 0;   /* tem antiga: passa pelo casamento mesmo pequena demais, para ser dada como sem par */
+	if (!v3k_n || (!old && (w < 16 || h < 16 || (w < 32 && h < 32))) || api_enabled() != 1) return 0;
 	if (key == 0x043449e106e8a4aaULL || key == 0x84a15e50ea76d480ULL || key == 0x2d570d91152bd89dULL) return 0;
 	static struct { uint32_t addr; int n; time_t t; } rate[1024];
 	unsigned k = (addr >> 6) * 2654435761u >> 22; time_t now = time(0);
@@ -628,7 +633,8 @@ static int api_want_match(uint64_t key, uint32_t addr, int w, int h) {
 	pthread_mutex_lock(&m);
 	if (rate[k].addr != addr || now - rate[k].t > 10) { rate[k].addr = addr; rate[k].n = 0; rate[k].t = now; }
 	if (rate[k].n < 64 && nmatches < 256 && !find_locked(1, key) && !set_has(&miss_set, key)) {
-		for (size_t i = 0; i < v3k_n; i++) if (v3k_aspect_ok(w, h, v3k[i].w, v3k[i].h)) { ok = 1; break; }
+		ok = old;
+		for (size_t i = 0; !ok && i < v3k_n; i++) ok = v3k_aspect_ok(w, h, v3k[i].w, v3k[i].h);
 		if (ok) rate[k].n++;
 	}
 	pthread_mutex_unlock(&m);
@@ -656,10 +662,11 @@ __attribute__((constructor)) static void texpack_start(void) {
 	scan_pack("pixel_perfeito", &pack_pp);
 	load_v3k_index();
 	load_v3k_cache();
-	char p[1100]; snprintf(p, sizeof p, "%s/originais", dir); mkdir(p, 0755);
+	char p[1100]; struct stat st; snprintf(p, sizeof p, "%s/hd_antigas", dir); if (v3k_n && !stat(p, &st)) scan_pack("hd_antigas", &pack_old);
+	snprintf(p, sizeof p, "%s/originais", dir); mkdir(p, 0755);
 	DIR *d = opendir(p); struct dirent *f;
 	if (d) { while ((f = readdir(d))) { uint64_t k; if (parse_key(f->d_name, &k)) set_add(&seen_set, k); } closedir(d); }
-	fprintf(stderr, "    texturas: %zu em HD, %zu pixel perfeito, %zu Vita3K, %zu originais salvas (%s)\n", pack_hd.n, pack_pp.n, v3k_n, seen_set.n, dir);
+	fprintf(stderr, "    texturas: %zu em HD, %zu pixel perfeito, %zu Vita3K, %zu antigas de reserva, %zu originais salvas (%s)\n", pack_hd.n, pack_pp.n, v3k_n, pack_old.n, seen_set.n, dir);
 	texpack_api = &api;
 	for (int i = 0; i < 3; i++) { pthread_t t; pthread_attr_t a; pthread_attr_init(&a); pthread_attr_setdetachstate(&a, PTHREAD_CREATE_DETACHED); pthread_create(&t, &a, worker, 0); pthread_attr_destroy(&a); }
 }

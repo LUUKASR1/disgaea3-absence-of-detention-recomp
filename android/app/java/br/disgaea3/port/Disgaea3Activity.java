@@ -16,6 +16,7 @@ public class Disgaea3Activity extends SDLActivity {
         getExternalFilesDir(null); // cria Android/data/br.disgaea3.port/files, onde ficam os dados do jogo
         super.onCreate(state);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        getWindow().setStatusBarColor(0); getWindow().setNavigationBarColor(0);   // o fundo opaco da barra de status as vezes ficava sobre o topo do jogo, mesmo com a barra escondida
         if (mLayout != null) {   // (null: a SDL nao carregou, e ja mostrou o erro)
             Map<String, String> ini = LauncherActivity.leIni(new File(getExternalFilesDir(null), "settings_shared.ini")); ini.putAll(LauncherActivity.leIni(new File(getExternalFilesDir(null), "recomp/settings.ini")));
             toque = Toque.liga(this, mLayout, ini);

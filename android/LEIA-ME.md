@@ -32,6 +32,7 @@ Depois é só **JOGAR**. A ISO e o PUP podem ser apagados do aparelho. Uma vers�
 
 - **ISO, ZIP ou VPK**, reconhecido pelo conteúdo, ou uma **pasta**. A `Data` do jogo pode estar em qualquer lugar dentro dele, então o seu próprio dump compactado também serve.
 - O jogo precisa ser o **Vita europeu PCSB00098**, descriptografado. Cada arquivo é conferido por tamanho e CRC, e o programa, por SHA-256.
+- **Pack de texturas do Vita3K**: o APK não traz texturas. Copie o `vita3k_pack.zip` para o aparelho e escolha-o em **Dados do jogo**; ele ocupa o lugar das texturas de `texturas/hd` (as fontes ficam). Texturas antigas postas em `texturas/hd_antigas` são usadas só onde o pack não tem par.
 - A **ISO de PS3 não serve** para jogar: o port roda o programa da versão de Vita. O app reconhece e avisa. No PC, ela serve para gerar as texturas HD.
 - O app monta o texto PT-BR em cima do seu `START.dat`. No APK, a tradução vai sem os textos originais em inglês (só um resumo criptográfico de cada um).
 - Na montagem, o conversor do Project Nativ transforma o seu `eboot.bin` em C, e um clang incluído no app compila esse C para o processador. O resultado (`libjogo.so`) fica na pasta interna do app.

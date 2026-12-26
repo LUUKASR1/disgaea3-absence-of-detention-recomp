@@ -13,9 +13,11 @@ import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.zip.CRC32;
 
 /**
@@ -29,6 +31,7 @@ class Instalador {
     interface Progresso { void passo(String nome, long feito, long total); }
     static class Arq { String nome; long tam, crc; boolean obrig; }
 
+    static final String[] FONTES = { "043449e106e8a4aa", "84a15e50ea76d480", "2d570d91152bd89d" };
     final Context ctx; final File raiz; final List<Arq> dados = new ArrayList<>(); String versao = "", ferramentas = "";
     volatile boolean cancelar;
 
@@ -79,7 +82,7 @@ class Instalador {
             byte[] m = new byte[7]; try (InputStream s = f.abre(por.get(base + "data/start.dat"))) { cheio(s, m); }
             if (!new String(m, StandardCharsets.US_ASCII).equals("NISPACK")) throw new Aviso("e_cripto", "");
         } else if (ps3) throw new Aviso("e_ps3", "");
-        int tex = 0; boolean temV3kIdx = false;
+        int tex = 0; boolean temV3kIdx = false, novoIdx = false; Set<String> vieram = new HashSet<>();
         for (Fonte.Item i : f.itens) for (String sub : new String[] { "hd", "pixel_perfeito", "vita3k" }) {
             String n = i.nome, nl = n.toLowerCase(Locale.ROOT), fn = null;
             String k = "texturas/" + sub + "/";
@@ -95,11 +98,8 @@ class Instalador {
             if (!ok) continue;
             if (sub.equals("vita3k") && fnl.equals("index.bin")) temV3kIdx = true;
             tex++; String d = k + (sub.equals("vita3k") ? fnl : fn);
-            if (arq(d).length() != i.tam) { fila.add(new Object[] { i, d, -1L, i.tam }); total += i.tam; }
-        }
-        if (temV3kIdx) {
-            File[] hds = arq("texturas/hd").listFiles();
-            if (hds != null) for (File h : hds) if (h.isFile() && !h.getName().toLowerCase(Locale.ROOT).startsWith("043449e106e8a4aa") && !h.getName().toLowerCase(Locale.ROOT).startsWith("84a15e50ea76d480")) h.delete();
+            if (sub.equals("hd")) vieram.add(fnl);
+            if (arq(d).length() != i.tam) { fila.add(new Object[] { i, d, -1L, i.tam }); total += i.tam; if (d.endsWith("/index.bin")) novoIdx = true; }
         }
         boolean exe = false; for (Fonte.Item i : f.itens) exe |= Montagem.interessa(i.nome) || Montagem.ehPup(i.nome);
         if (base == null && tex == 0 && !exe) throw new Aviso("e_nada", "");
@@ -110,6 +110,18 @@ class Instalador {
             try (InputStream s = f.abre((Fonte.Item) o[0])) { long c = copia(s, d, tam, buf, p, feito, total); if (crc >= 0 && c != crc) { arq(d + ".parte").delete(); throw new Aviso("e_corrompido", d); } }
             troca(d); feito += tam;
         }
+        if (temV3kIdx) limpaTexturas(vieram, novoIdx);   // so depois da copia inteira: cancelar no meio nao perde as texturas de antes
+    }
+
+    /** O pack do Vita3K ocupa o lugar das texturas de hd/: ficam as fontes PT-BR (as mesmas que texpack.c reserva) e o que veio no proprio arquivo. */
+    private void limpaTexturas(Set<String> vieram, boolean novoIdx) {
+        File[] hds = arq("texturas/hd").listFiles();
+        if (hds != null) for (File h : hds) {
+            String n = h.getName().toLowerCase(Locale.ROOT); boolean fonte = false; for (String k : FONTES) fonte |= n.startsWith(k);
+            if (h.isFile() && !fonte && !vieram.contains(n)) h.delete();
+        }
+        File[] v = novoIdx ? arq("texturas/vita3k").listFiles() : null;   // "sem par" anotado com o pack antigo nao vale para o novo
+        if (v != null) for (File m : v) if (m.getName().startsWith("misses")) m.delete();
     }
 
     /** Le tudo de novo e compara com o CRC. Devolve os arquivos ruins, que sao apagados para a proxima instalacao repor. */
