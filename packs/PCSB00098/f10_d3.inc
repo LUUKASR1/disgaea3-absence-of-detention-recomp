@@ -95,6 +95,149 @@ static bool d3_toggle(const char *id, bool *on, const char *off, const char *on_
 	*on = v != 0;
 	return true;
 }
+/* As opcoes de dentro do jogo (packs/PCSB00098/d3_opcoes.c) mexem nas mesmas configuracoes: aqui, na thread da janela, uma vez
+ * por imagem, os pedidos de la sao aplicados e os valores atuais publicados. Os numeros sao os do enum OP_ de d3_ui.h. */
+extern "C" {
+	extern int d3op_valor[], d3op_pedido[], d3op_max[];
+	typedef struct { int id, x, y, lado, apagado; } D3Icone;
+	int d3_icones(D3Icone *v, int max);
+	uint8_t *trophy_icone_png(int id, uint32_t *n);
+	void window_painel_ponto(int x, int y, float *wx, float *wy);
+	extern char d3_tecla_nome[16][24]; extern int d3_tecla_espera, d3_tecla_padrao;
+	void d3_botoes_poe(int modo, const char *const *teclas);
+	int metrics_quadros(float *ms, int max, double *fps, double *media, double *pior1); unsigned metrics_frame_gen_shown(void); int window_kbm_active(void);
+}
+static void pad_names(const char **l, const char **r, const char **a, bool *touchpad, int *fam);   /* (abaixo, em overlay.cpp) */
+enum { D3FAM_PS, D3FAM_XBOX, D3FAM_SWITCH };
+static int d3_escolhe(const char *key, const char *def, const char *const *v, int n) { char b[24]; settings_str(key, def, b, sizeof b); for (int i = 0; i < n; i++) if (!std::strcmp(b, v[i])) return i; return 0; }
+/* os botoes que o jogo mostra (d3_botoes.c) e o nome das teclas da pagina Teclas */
+static const char *d3_curto(const char *n, char *b, size_t cabe) {   /* o nome da tecla em ate tres letras, ou o desenho dela */
+	static const struct { const char *n, *c; } v[] = { {"Space", "_"}, {"Return", "~"}, {"Backspace", "<-"}, {"Up", "^"}, {"Down", "v"}, {"Left", "<"}, {"Right", ">"}, {"Escape", "ESC"}, {"Delete", "DEL"}, {"Insert", "INS"}, {"PageUp", "PGU"},
+		{"PageDown", "PGD"}, {"Left Shift", "SHF"}, {"Right Shift", "SHF"}, {"Left Ctrl", "CTR"}, {"Right Ctrl", "CTR"}, {"Left Alt", "ALT"}, {"Right Alt", "ALT"}, {"CapsLock", "CAP"} };
+	for (const auto &k : v) if (!std::strcmp(n, k.n)) return k.c;
+	if (!std::strncmp(n, "Keypad ", 7)) { snprintf(b, cabe, "N%.2s", n + 7); return b; }
+	size_t o = 0; for (; n[o] && o < 3 && o + 1 < cabe; o++) b[o] = (char)(n[o] >= 'a' && n[o] <= 'z' ? n[o] - 32 : n[o]);
+	b[o] = 0; return b;
+}
+static void d3_aparelho(int quer) {   /* quer: 0 automatico, 1 PlayStation, 2 Xbox, 3 teclas */
+	static const int qual[7] = {4, 5, 6, 7, 8, 9, 11};   /* window.c kb_binds: X, bola, quadrado, triangulo, L, R, Select */
+	for (int i = 0; i < 16; i++) { const char *n = window_kb_key_name(i); if (std::strcmp(n, d3_tecla_nome[i])) snprintf(d3_tecla_nome[i], sizeof d3_tecla_nome[i], "%s", n); }
+	char b[7][12]; const char *k[7]; for (int i = 0; i < 7; i++) k[i] = d3_curto(d3_tecla_nome[qual[i]], b[i], sizeof b[i]);
+	int modo = quer == 2 ? 1 : quer == 3 ? 3 : 0;
+	if (!quer) {
+		static int fam_v = D3FAM_PS, conta, tem; if (conta++ % 8 == 0) { const char *l, *r, *a; bool tp; pad_names(&l, &r, &a, &tp, &fam_v); int n = 0; SDL_JoystickID *ids = SDL_GetGamepads(&n); SDL_free(ids); tem = n > 0; }
+		modo = window_kbm_active() || !tem ? 3 : fam_v == D3FAM_XBOX ? 1 : fam_v == D3FAM_SWITCH ? 2 : 0;
+	}
+	d3_botoes_poe(modo, k);
+}
+/* o contador de FPS: simples, ou com o tempo do quadro, o 1% pior e o grafico; no canto escolhido. 0: o texto do Nativ */
+static int d3_fps_desenha(ImDrawList *dl, float barra) {
+	const char *flag = std::getenv("RECOMP_D3_PAGE"); const int nivel = metrics_osd_level();
+	if (!flag || std::strcmp(flag, "1") || (nivel == 2 && settings_int("d3_fps_texto", 0))) return 0;
+	const ImVec2 tela = ImGui::GetIO().DisplaySize; const float s = tela.y / 720 < 0.8f ? 0.8f : tela.y / 720 > 3 ? 3 : tela.y / 720;
+	static float ms[120]; static int n; static double fps, media, pior, quando = -1; double f, a, p; n = metrics_quadros(ms, 120, &f, &a, &p);
+	if (ImGui::GetTime() - quando > 0.25) { quando = ImGui::GetTime(); fps = f; media = a; pior = p; }
+	const bool mais = nivel == 2; const unsigned extra = metrics_frame_gen_shown(); char num[16], ex[16] = "", t[48];
+	snprintf(num, sizeof num, "%d", (int)lround(fps)); if (extra > fps * 1.125) snprintf(ex, sizeof ex, "> %u", extra);
+	ImFont *fo = ImGui::GetFont(); const float fn = 19 * s, fl = 14 * s, wn = fmaxf(fo->CalcTextSizeA(fn, FLT_MAX, 0, "00").x, fo->CalcTextSizeA(fn, FLT_MAX, 0, num).x), we = ex[0] ? fo->CalcTextSizeA(14 * s, FLT_MAX, 0, ex).x + 6 * s : 0;
+	const float w = fmaxf(mais ? 180 * s : 0, 68 * s + wn + we), h = (mais ? 80 : 30) * s, pad = 10 * s; const int canto = settings_int("d3_fps_canto", 0);
+	const ImVec2 o(roundf(canto & 1 ? tela.x - w - pad : pad), roundf(canto & 2 ? tela.y - h - pad : pad + barra));
+	const auto P = [&](float x, float y) { return ImVec2(o.x + x, o.y + y); };
+	dl->AddRectFilled(o, P(w, h), IM_COL32(20, 16, 44, 178), 11 * s); dl->AddRect(o, P(w, h), IM_COL32(255, 255, 255, 60), 11 * s, s);
+	const ImU32 tom = fps >= 57 ? IM_COL32(122, 224, 150, 255) : fps >= 45 || (fps >= 29 && settings_int("frame_rate", 60) < 60) ? IM_COL32(250, 206, 84, 255) : IM_COL32(255, 108, 120, 255), fraca = IM_COL32(205, 200, 225, 255);
+	dl->AddCircleFilled(P(14 * s, 15 * s), 4 * s, tom);
+	dl->AddText(fo, fn, P(23 * s, 15 * s - fn / 2), IM_COL32_WHITE, num); dl->AddText(fo, fl, P(27 * s + wn, 16.5f * s - fl / 2), fraca, "FPS");
+	if (ex[0]) dl->AddText(fo, 14 * s, P(w - we - 4 * s, 15 * s - 7 * s), IM_COL32(150, 200, 255, 255), ex);
+	if (mais) {
+		snprintf(t, sizeof t, "%.1f ms", media); dl->AddText(fo, fl, P(10 * s, 30 * s), fraca, t);
+		snprintf(t, sizeof t, "1%%: %d", pior > 0 ? (int)lround(1000 / pior) : 0); dl->AddText(fo, fl, P(w - 10 * s - fo->CalcTextSizeA(fl, FLT_MAX, 0, t).x, 30 * s), fraca, t);
+		const float gx = 10 * s, gy = 48 * s, gw = w - 20 * s, gh = 24 * s; const auto y = [&](float v) { return gy + gh - (v > 33.4f ? 33.4f : v) / 33.4f * gh; };
+		dl->AddLine(P(gx, y(16.7f)), P(gx + gw, y(16.7f)), IM_COL32(255, 255, 255, 60), s);
+		ImVec2 l[120]; for (int i = 0; i < n; i++) l[i] = P(gx + gw - i * gw / 119, y(ms[i]));
+		if (n > 1) dl->AddPolyline(l, n, tom, 1.5f * s);
+	}
+	return 1;
+}
+static void d3op_quadro(void) {
+	static const char *const props[4] = {"native", "21:9", "32:9", "window"}, *const huds[3] = {"edges", "16:9", "stretch"}, *const lids[4] = {"pt-BR", "en", "es", "ja"}, *const txt[2] = {"en", "pt-BR"};
+	static const int an[5] = {0, 2, 4, 8, 16};
+	enum { FPS30, PULAR, VOLUME, OSD, TEXTO, F10, CHEIA, ESCALA, PROPORCAO, HUD, AJUSTE, SUAVE, NITIDEZ, ANISO, TEXTURAS, FILTRO, FORCA, MOUSE, CAMERA, SENS, DEDO, CANTO, ICONES, N };
+	int pediu = 0, v;
+	for (int i = 0; i < N; i++) {
+		if ((v = __atomic_exchange_n(&d3op_pedido[i], -1, __ATOMIC_ACQUIRE)) < 0) continue;
+		pediu = 1;
+		switch (i) {
+		case FPS30: set_frame_rate(v ? 60 : 30); break;
+		case PULAR: settings_set_int("skip_movies", v); break;
+		case VOLUME: set_volume(v / 10.0f); break;
+		case OSD: settings_set_int("d3_fps_texto", v == 3); set_osd(v > 2 ? 2 : v); break;
+		case TEXTO: settings_set_str("game_text", txt[v & 1]); break;
+		case F10: settings_set_str("ui_lang", lids[v & 3]); break;
+		case CHEIA: window_set_fullscreen(v); break;
+		case ESCALA: gfx_gpu_render_scale_request(v + 1); break;
+		case PROPORCAO: settings_set_str("aspect_ratio", props[v & 3]); break;
+		case HUD: settings_set_str("hud_layout", huds[v % 3]); break;
+		case AJUSTE: window_set_aspect(v); break;
+		case SUAVE: settings_set_int("fsr", v == 2); settings_set_int("post_aa", v == 1); break;
+		case NITIDEZ: settings_set_float("sharpen", v / 10.0); break;
+		case ANISO: settings_set_int("anisotropy", an[v % 5]); break;
+		case TEXTURAS: settings_set_int("hd_textures", v != 2); settings_set_int("tex_nearest", v == 1); break;
+		case FILTRO: settings_set_int("d3_filter", v); break;
+		case FORCA: settings_set_float("filter_strength", v / 10.0); break;
+		case MOUSE: settings_set_int("d3_mouse", v); break;
+		case CAMERA: settings_set_int("d3_mouse_camera", v); break;
+		case SENS: settings_set_int("d3_mouse_vel", v); break;
+		case DEDO: settings_set_int("d3_mouse_dedo", v); break;
+		case CANTO: settings_set_int("d3_fps_canto", v); break;
+		case ICONES: settings_set_int("d3_icones", v); break;
+		}
+	}
+	if (pediu) settings_save();
+	if (__atomic_exchange_n(&d3_tecla_padrao, 0, __ATOMIC_ACQ_REL)) window_kb_reset();
+	static int conta; if (!pediu && conta++ % 8) return;
+	int q[N];
+	q[FPS30] = settings_int("frame_rate", 60) >= 60; q[PULAR] = settings_int("skip_movies", 0) != 0; q[VOLUME] = (int)lround(settings_float("volume", 1.0) * 10); q[OSD] = settings_int("osd", 0) == 2 && settings_int("d3_fps_texto", 0) ? 3 : settings_int("osd", 0);
+	q[TEXTO] = d3_escolhe("game_text", "en", txt, 2); q[F10] = d3_escolhe("ui_lang", "en", lids, 4); q[CHEIA] = window_get_fullscreen() != 0; q[ESCALA] = gfx_gpu_render_scale_wanted() - 1;
+	q[PROPORCAO] = d3_escolhe("aspect_ratio", "native", props, 4); q[HUD] = d3_escolhe("hud_layout", "edges", huds, 3); q[AJUSTE] = window_get_aspect();
+	q[SUAVE] = settings_int("fsr", 0) ? 2 : settings_int("post_aa", 1) ? 1 : 0; q[NITIDEZ] = (int)lround(settings_float("sharpen", 0.35) * 10);
+	q[ANISO] = 4; for (int i = 0, a = settings_int("anisotropy", 16); i < 5; i++) if (an[i] == a) q[ANISO] = i;
+	q[TEXTURAS] = settings_int("tex_nearest", 0) ? 1 : settings_int("hd_textures", 1) ? 0 : 2; q[FILTRO] = settings_int("d3_filter", 0); q[FORCA] = (int)lround(settings_float("filter_strength", 0.6) * 10);
+	q[MOUSE] = settings_int("d3_mouse", 1) != 0; q[CAMERA] = settings_int("d3_mouse_camera", 1) != 0; q[SENS] = settings_int("d3_mouse_vel", 10); q[DEDO] = settings_int("d3_mouse_dedo", 1) != 0;
+	q[CANTO] = settings_int("d3_fps_canto", 0) & 3; q[ICONES] = settings_int("d3_icones", 0);
+	d3_aparelho(q[ICONES]);
+	for (int i = 0; i < N; i++) if (__atomic_load_n(&d3op_pedido[i], __ATOMIC_ACQUIRE) < 0) __atomic_store_n(&d3op_valor[i], q[i], __ATOMIC_RELAXED);
+	__atomic_store_n(&d3op_max[ESCALA], gfx_gpu_render_scale_max(), __ATOMIC_RELAXED);
+}
+/* os icones dos trofeus, por cima da pagina que o jogo desenha: do TROPHY.TRP de quem joga, na textura de letras do ImGui */
+static void d3_icones_desenha(ImDrawList *dl) {
+	D3Icone v[8]; const int n = d3_icones(v, 8); if (!n) return;
+	static ImFontAtlasRectId feito[128]; static bool inicio; if (!inicio) { inicio = true; for (auto &f : feito) f = ImFontAtlasRectId_Invalid - 1; }
+	ImFontAtlas *atlas = ImGui::GetIO().Fonts;
+	const int L = 128;
+	char hud[16]; settings_str("hud_layout", "edges", hud, sizeof hud); const float k = std::strcmp(hud, "stretch") ? window_aspect_widen() : 1.0f;   /* em tela larga a pagina fica no centro (gfx_gpu.c, hud_janelas) */
+	auto cx = [k](float x) { return (int)((480 + (x - 480) / k) * 2); };
+	for (int i = 0; i < n; i++) {
+		const int id = v[i].id; if (id < 0 || id >= 128) continue;
+		if (feito[id] == ImFontAtlasRectId_Invalid - 1) {
+			feito[id] = ImFontAtlasRectId_Invalid;
+			uint32_t tam = 0; uint8_t *png = trophy_icone_png(id, &tam); if (!png) continue;
+			int w, h, c; unsigned char *px = stbi_load_from_memory(png, (int)tam, &w, &h, &c, 4); free(png); if (!px) continue;
+			ImVector<unsigned char> m; m.resize(L * L * 4);   /* a media dos pontos que caem em cada um: nitido ao reduzir */
+			for (int y = 0; y < L; y++) for (int x = 0; x < L; x++) {
+				const int x0 = x * w / L, x1 = (x + 1) * w / L > x0 ? (x + 1) * w / L : x0 + 1, y0 = y * h / L, y1 = (y + 1) * h / L > y0 ? (y + 1) * h / L : y0 + 1;
+				unsigned s[4] = {0, 0, 0, 0}, k = 0; for (int b = y0; b < y1; b++) for (int a = x0; a < x1; a++, k++) for (int q = 0; q < 4; q++) s[q] += px[(b * w + a) * 4 + q];
+				for (int q = 0; q < 4; q++) m[(y * L + x) * 4 + q] = (unsigned char)(s[q] / k);
+			}
+			stbi_image_free(px);
+			ImFontAtlasRect r; feito[id] = atlas->AddCustomRect(L, L, &r); if (feito[id] == ImFontAtlasRectId_Invalid) continue;
+			ImTextureData *tex = atlas->TexData;
+			ImFontAtlasTextureBlockConvert(m.Data, ImTextureFormat_RGBA32, L * 4, (unsigned char *)tex->GetPixelsAt(r.x, r.y), tex->Format, tex->GetPitch(), L, L);
+		}
+		ImFontAtlasRect r; if (feito[id] == ImFontAtlasRectId_Invalid || !atlas->GetCustomRect(feito[id], &r)) continue;
+		float x0, y0, x1, y1; window_painel_ponto(cx((float)v[i].x), v[i].y * 2, &x0, &y0); window_painel_ponto(cx((float)(v[i].x + v[i].lado)), (v[i].y + v[i].lado) * 2, &x1, &y1);
+		dl->AddImage(atlas->TexRef, ImVec2(x0, y0), ImVec2(x1, y1), r.uv0, r.uv1, v[i].apagado ? IM_COL32(120, 120, 120, 110) : IM_COL32_WHITE);
+	}
+}
 static void d3_game_rows(void) {
 	const char *flag = std::getenv("RECOMP_D3_PAGE");
 	if (!flag || std::strcmp(flag, "1")) return;

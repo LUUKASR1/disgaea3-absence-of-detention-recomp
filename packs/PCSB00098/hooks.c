@@ -4,6 +4,8 @@
  * runtime/core/hooks.h.
  */
 #include "hooks.h"
+#include "d3_ui.h"
+#include "d3_personagens.h"
 #include <stdatomic.h>
 #include <time.h>
 
@@ -43,6 +45,7 @@ static void d3_orig_capture(void) {
 	atomic_store(&d3_orig_ok, 1);
 }
 
+int d3_cheat_pode(void) { int v; return d3_p_lista(&v, 1) > 0; }   /* ha um save carregado? */
 uint32_t d3_cheat_hl(void) { return RD32(D3_HL_ADDR); }
 int d3_cheat_orig_ready(void) { return atomic_load(&d3_orig_ok); }
 
@@ -120,7 +123,7 @@ static void d3_acentos(void) {
 	for (size_t i = 0; i < sizeof a / sizeof *a; i++) WR8(D3_WIDTHS + a[i].code - 0x8300u, (uint8_t)(a[i].w - 2));
 }
 
-void recomp_hook_d3_frame(Cpu *c) { (void)c; d3_cheat_tick(); d3_acentos(); }
+void recomp_hook_d3_frame(Cpu *c) { (void)c; d3_cheat_tick(); d3_p_quadro(); d3_acentos(); }
 
 /*
  * Camera livre pelo stick direito (Disgaea 3, EU 1.01).
@@ -139,9 +142,9 @@ void recomp_hook_d3_frame(Cpu *c) { (void)c; d3_cheat_tick(); d3_acentos(); }
 
 static atomic_int d3_cam_poll_ok;
 
+#include "d3_mapa.h"
 void recomp_hook_d3_cam_poll(Cpu *c) {
-	(void)c;
-	if (RD8(D3_CAM_IN_LOCK) != 1) atomic_store(&d3_cam_poll_ok, 1);
+	if (RD8(D3_CAM_IN_LOCK) != 1) { atomic_store(&d3_cam_poll_ok, 1); d3_mapa_camera(c); }
 }
 
 void recomp_hook_d3_cam_rot(Cpu *c) {
@@ -151,13 +154,14 @@ void recomp_hook_d3_cam_rot(Cpu *c) {
 	uint32_t cam = c->r[0];
 	if (!cam) return;
 	int32_t rx = (int32_t)RD32(D3_INPUT_BASE + 0x5cu);
-	if (!rx) return;
+	const float mouse = d3_mouse_giro();   /* arrastar com o botao direito (d3_mouse.c) */
+	if (!rx && mouse == 0.0f) return;
 	float norm = (float)rx / D3_STICK_MAX;
 	if (norm > 1.0f) norm = 1.0f; else if (norm < -1.0f) norm = -1.0f;
 	float yaw = 0.0f;
 	uint32_t u_yaw = RD32(cam + 0xe0u);
 	memcpy(&yaw, &u_yaw, 4);
-	yaw += norm * D3_CAM_YAW_RATE * display_frame_dt();
+	yaw += norm * D3_CAM_YAW_RATE * display_frame_dt() + mouse;
 	while (yaw > D3_PI_F) yaw -= 2.0f * D3_PI_F;
 	while (yaw < -D3_PI_F) yaw += 2.0f * D3_PI_F;
 	memcpy(&u_yaw, &yaw, 4);

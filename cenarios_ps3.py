@@ -124,6 +124,66 @@ def _diff(t1, t2):
     return sum(abs(a - b) for a, b in zip(t1, t2)) / (24 * 24 * 4)
 
 
+def _solido(im, Image):
+    f = Image.new("RGBA", im.size, (128, 128, 128, 255))
+    f.alpha_composite(im)
+    return f.convert("RGB")
+
+
+def remenda(vim, pim, Image):
+    """Devolve pim com a arte do Vita nos pedacos em que os dois jogos diferem (None se nao diferem).
+
+    O Vita mudou alguns pedacos de folhas que no resto sao iguais (o pedestal da base, que no PS3 e so um
+    quadriculado de teste, a cortina do mapa 517 e as lousas): a miniatura inteira casa, mas ali a arte e outra."""
+    from PIL import ImageChops, ImageFilter
+    vim, pim = vim.convert("RGBA"), pim.convert("RGBA")
+    w, h = vim.size
+    if w < 64 or h < 64 or pim.width * h != pim.height * w:
+        return None
+    menor = pim if pim.size == vim.size else pim.resize(vim.size, Image.BOX)
+    r, g, b = ImageChops.difference(_solido(vim, Image), _solido(menor, Image)).split()
+    dif = ImageChops.lighter(ImageChops.lighter(r, g), b)
+    if dif.resize((w // 16, h // 16), Image.BOX).getextrema()[1] <= 20:   # o ruido da paleta do Vita chega a 12
+        return None
+    masc = dif.resize((w // 8, h // 8), Image.BOX).point(lambda v: 255 if v > 14 else 0)
+    masc = masc.filter(ImageFilter.MaxFilter(3)).resize(pim.size, Image.NEAREST)
+    return Image.composite(vim if vim.size == pim.size else vim.resize(pim.size, Image.LANCZOS), pim, masc)
+
+
+# folhas com pedacos trocados pelo Vita, para consertar as imagens ja geradas sem precisar do dump do PS3
+REMENDOS = {"6e6bcb0f9f73ad60": "map01225.lzs", "547eb31e5b4c70ff": "map00517.lzs",
+            "4bb1090a9b08cce2": "map01203.lzs", "c84d880cf13e8143": "map20002.lzs"}
+
+
+def conserta(texturas, vita_data):
+    """Conserta as imagens *_ps3.png ja geradas das folhas de REMENDOS; repetir nao muda nada."""
+    from PIL import Image
+    texturas, n, mve = Path(texturas), 0, None
+    for k, mapa in REMENDOS.items():
+        arqs = [p for d in ("pixel_perfeito", "hd") for p in (texturas / d).glob(k + "_*_ps3.png")]
+        if not arqs:
+            continue
+        mve = mve or _nis_index(Path(vita_data) / "MAP.dat")
+        if mapa not in mve:
+            continue
+        for w, h, lin, pals in _varre_vita_txps(rp.lzs(_le_fatia(Path(vita_data) / "MAP.dat", *mve[mapa])), Image):
+            pal = next((p for p in pals if _chave_p8(p, lin, w, h) == k), None)
+            if pal is None:
+                continue
+            vim = Image.frombytes("P", (w, h), lin)
+            vim.putpalette(pal, "RGBA")
+            for p in arqs:
+                with Image.open(p) as im:
+                    novo = remenda(vim, im, Image)
+                if novo is not None:
+                    tmp = p.with_suffix(".tmp")
+                    novo.save(tmp, "PNG", compress_level=4)
+                    os.replace(tmp, p)
+                    n += 1
+            break
+    return n
+
+
 def _varre_vita_txps(buf, Image):
     out = []
     for off in range(0, len(buf) - 16, 4):
@@ -164,7 +224,7 @@ def _casa_pacote(v_txps, p_txfs, Image, repeat, itens, seen, fonte_tag):
             best_d, best_im = min(((_diff(vt, pt), pim) for _, _, pim, pt in cands), key=lambda x: x[0])
             if best_d <= LIMITE_DIFF:
                 seen.add(k)
-                itens.append((k, vw, vh, best_im, repeat, fonte_tag))
+                itens.append((k, vw, vh, remenda(base_im, best_im, Image) or best_im, repeat, fonte_tag))
                 novos += 1
     return novos
 

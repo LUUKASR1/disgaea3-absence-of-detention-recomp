@@ -36,6 +36,7 @@ def main():
         "--version-file", str(VERSION_FILE),
         "--add-data", f"{ICON};assets",
         "--add-data", f"{ICON_PNG};assets",
+        "--add-data", f"{ROOT / 'novidades.json'};.",
         "--distpath", str(DIST),
         "--workpath", str(WORK),
         "--specpath", str(WORK),

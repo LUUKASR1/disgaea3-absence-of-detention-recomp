@@ -36,6 +36,8 @@
 > **Projeto comunitário em melhoria contínua. Qualquer ajuda é bem-vinda**: testes em outros PCs, relatos de erro com log, capturas de tela, tradução e código.
 > **Nenhum arquivo do jogo, atualização, firmware, chave, save ou código compilado do jogo é distribuído.** Você precisa da sua própria cópia. Projeto independente, sem vínculo com os detentores dos direitos.
 
+> **1.1.0:** o código e as imagens desta página já são da 1.1.0. O download em Releases ainda é a 1.0.4, até a próxima release.
+
 ### ✨ Destaques
 
 - 🖥️ **`Disgaea3Launcher.exe` com ícone** (PT-BR, English, Español e 日本語): abre o jogo sem janela de console, com abas de gráficos, jogo e idiomas, saves e watchdog.
@@ -43,9 +45,11 @@
 - 🖼️ **Imagem e HUD**: widescreen 16:9 / 21:9 / 32:9, layout do HUD (bordas, 16:9 central, esticado), filtros **CRT, Scanlines, Grade LCD, Vívido, Quente, Frio, Sépia, Preto e branco e Vinheta** com intensidade ajustável.
 - 🧵 **Texturas HD e pixel perfeito**: 730 texturas em HD (retratos do menu do PS3 em 768×768, cenários/objetos 3D/fundos/UI do PS3, logo remasterizado em 2560×1440 e fonte em Lanczos 8×), suporte nativo a **packs de texturas do Vita3K** (`vita3k_pack.zip` / **Importar pack (.zip)** no launcher, com 3.348 texturas) e modo **Pixel perfeito** com 638 texturas 1:1 do PS3, mais o modo **Original** do Vita.
 - 🎮 **Menu F10** com seção Disgaea 3 em quatro idiomas: troca de idioma, pular abertura, 30/60 fps, resolução, widescreen, HUD, modo de texturas, filtros, texto do jogo e **cheats em memória** (HL, status máximo, HP/SP sempre cheios, curar e restaurar).
+- 🖱️ **Mouse e teclado**: mouse nos menus, na base e na batalha, câmera arrastando com o botão direito ou o do meio, zoom na roda, WASD. Os botões na tela seguem o aparelho em uso (PlayStation, Xbox, Switch ou teclas).
+- 🧭 **Opções dentro do jogo**: a tela Opções do próprio jogo ganhou páginas de jogo, vídeo, filtros, controles, teclas, troféus, cheats e personagens, com as janelas e a letra dele.
 - 🌍 **Tradução PT-BR** do texto do jogo, gerada a partir do port de PS3, com seletor **English (USA) / Português (Brasil)** no launcher e no F10.
 - 💾 **Saves** com backup, restauração e importação/exportação ZIP pelo launcher; **watchdog** opcional que desliga o PC se o jogo travar sem janela por muito tempo (com 60 s para cancelar).
-- 🏆 **Troféus**: o registro NPWR02979_00 (54 troféus) e o toast do Nativ estão integrados; o desbloqueio em gameplay ainda não foi validado.
+- 🏆 **Troféus**: o registro NPWR02979_00 (54 troféus) e o toast do Nativ, com página própria dentro do jogo (ícones, como ganhar, data e progresso); desbloqueio confirmado em jogo.
 
 ### 📱 Android (experimental)
 
@@ -93,6 +97,13 @@ Port nativo ARM64 com launcher próprio, que instala o jogo no aparelho a partir
 
 ### 🖼️ Galeria / Gallery
 
+**🆕 Novidades da 1.1.0 / New in 1.1.0**
+
+<table>
+<tr><td align="center"><img src="https://raw.githubusercontent.com/LUUKASR1/disgaea3-absence-of-detention-recomp/main/docs/images/jogo-mouse-batalha.jpg" width="300"><br><sub>Mouse na batalha / Mouse in battle</sub></td><td align="center"><img src="https://raw.githubusercontent.com/LUUKASR1/disgaea3-absence-of-detention-recomp/main/docs/images/jogo-opcoes-video.jpg" width="300"><br><sub>Opções dentro do jogo / Settings inside the game</sub></td><td align="center"><img src="https://raw.githubusercontent.com/LUUKASR1/disgaea3-absence-of-detention-recomp/main/docs/images/jogo-trofeus.jpg" width="300"><br><sub>Troféus dentro do jogo / In-game trophies</sub></td></tr>
+<tr><td align="center"><img src="https://raw.githubusercontent.com/LUUKASR1/disgaea3-absence-of-detention-recomp/main/docs/images/jogo-teclas.jpg" width="300"><br><sub>Trocar as teclas / Key bindings</sub></td><td align="center"><img src="https://raw.githubusercontent.com/LUUKASR1/disgaea3-absence-of-detention-recomp/main/docs/images/jogo-personagens.jpg" width="300"><br><sub>Página Personagens / Characters page</sub></td><td align="center"><img src="https://raw.githubusercontent.com/LUUKASR1/disgaea3-absence-of-detention-recomp/main/docs/images/jogo-wide-32-9.jpg" width="300"><br><sub>Widescreen 32:9 / 32:9 widescreen</sub></td></tr>
+</table>
+
 **🖥️ Jogo**
 
 <table>
@@ -106,11 +117,11 @@ Port nativo ARM64 com launcher próprio, que instala o jogo no aparelho a partir
 <tr><td align="center"><img src="https://raw.githubusercontent.com/LUUKASR1/disgaea3-absence-of-detention-recomp/main/docs/images/cheat-overlay.jpg" width="300"><br><sub>Cheats em memória / Memory cheats</sub></td><td align="center"><img src="https://raw.githubusercontent.com/LUUKASR1/disgaea3-absence-of-detention-recomp/main/docs/images/f10-pt.jpg" width="300"><br><sub>F10 em PT-BR / F10 in PT-BR</sub></td><td align="center"><img src="https://raw.githubusercontent.com/LUUKASR1/disgaea3-absence-of-detention-recomp/main/docs/images/f10-en.jpg" width="300"><br><sub>F10 em English / F10 in English</sub></td></tr>
 </table>
 
-**🎛️ Launcher (v1.0.4 · EN padrão · Importar pack Vita3K)**
+**🎛️ Launcher (1.1.0)**
 
 <table>
 <tr><td align="center"><img src="https://raw.githubusercontent.com/LUUKASR1/disgaea3-absence-of-detention-recomp/main/docs/images/launcher-graficos.png" width="300"><br><sub>Launcher · Gráficos + Import pack (.zip)</sub></td><td align="center"><img src="https://raw.githubusercontent.com/LUUKASR1/disgaea3-absence-of-detention-recomp/main/docs/images/launcher-jogo.png" width="300"><br><sub>Launcher · Jogo e idiomas / Game &amp; languages</sub></td><td align="center"><img src="https://raw.githubusercontent.com/LUUKASR1/disgaea3-absence-of-detention-recomp/main/docs/images/launcher-saves.png" width="300"><br><sub>Launcher · Saves</sub></td></tr>
-<tr><td align="center"><img src="https://raw.githubusercontent.com/LUUKASR1/disgaea3-absence-of-detention-recomp/main/docs/images/launcher-seguranca.png" width="300"><br><sub>Launcher · Watchdog</sub></td><td></td><td></td></tr>
+<tr><td align="center"><img src="https://raw.githubusercontent.com/LUUKASR1/disgaea3-absence-of-detention-recomp/main/docs/images/launcher-seguranca.png" width="300"><br><sub>Launcher · Watchdog</sub></td><td align="center"><img src="https://raw.githubusercontent.com/LUUKASR1/disgaea3-absence-of-detention-recomp/main/docs/images/launcher-trofeus.png" width="300"><br><sub>Launcher · Troféus / Trophies</sub></td><td align="center"><img src="https://raw.githubusercontent.com/LUUKASR1/disgaea3-absence-of-detention-recomp/main/docs/images/launcher-novidades.png" width="300"><br><sub>Launcher · Novidades / What's new</sub></td></tr>
 </table>
 
 ### 🧩 Recursos por plataforma
@@ -121,12 +132,12 @@ Port nativo ARM64 com launcher próprio, que instala o jogo no aparelho a partir
 | Imagem | Widescreen 16:9 / 21:9 / 32:9, HUD (bordas, 16:9 central, esticado), nitidez |
 | Texturas | HD (730), Pixel perfeito 1:1 do PS3 (638), Original do Vita, salvar originais |
 | Filtros | CRT, Scanlines, Grade LCD, Vívido, Quente, Frio, Sépia, Preto e branco, Vinheta + intensidade |
-| Controles | Teclado e controle (menu base do Project Nativ) |
+| Controles | Controle, teclado (WASD, teclas trocáveis dentro do jogo) e mouse nos menus, na base, na batalha e na câmera |
 | Saves | Slots, backup/restauração/importação ZIP, exportar pasta |
-| Cheats | Menu **F10 > Game > Cheats**: HL, status máximo, HP/SP, curar, restaurar (só em memória) |
-| Troféus | Registro NPWR02979_00 (54 troféus), toast e platina automática do Nativ |
+| Cheats | Dentro do jogo e no F10: HL, status máximo, HP/SP, curar, restaurar; dentro do jogo também 1 golpe, HL fixo, multiplicador de EXP e a página Personagens |
+| Troféus | Registro NPWR02979_00 (54 troféus), toast, platina automática e página com ícones dentro do jogo |
 | Idiomas | Launcher e F10 em PT-BR · EN · ES · JA; texto do jogo em English (USA) e Português (Brasil) |
-| Extra | Launcher `.exe` com ícone, tradução PT-BR do texto do jogo, watchdog de travamento |
+| Extra | Launcher `.exe` com ícone, abas Troféus e Novidades, aviso de versão nova, tema claro e escuro, tradução PT-BR do texto do jogo, watchdog de travamento |
 
 ### 🤝 Como ajudar
 
@@ -147,7 +158,9 @@ Nasceu da paixão por Disgaea, em especial **Disgaea 3**, e é um projeto comuni
 > **Community project, improved continuously. Any help is welcome**: testing on other PCs, bug reports with logs, screenshots, translations and code.
 > **No game files, updates, firmware, keys, saves or compiled game code are distributed.** You need your own copy. Independent project, not affiliated with the rights holders.
 
-**Highlights.** 🖥️ **Windows x64, native port**: **`Disgaea3Launcher.exe`** with an icon, in Portuguese, English, Spanish and Japanese, launching the Project Nativ `game_host.exe` without a console window. 🎞️ **Real 60 fps** matching the monitor refresh rate, internal resolution 1×–6× (default 6×), automatic native resolution, FSR 3.1. 🖼️ **Image and HUD**: 16:9 / 21:9 / 32:9 widescreen, HUD layouts, image filters (CRT, scanlines, LCD grid, vivid, warm, cool, sepia, black and white, vignette) with strength. 🧵 **HD textures**: 730 textures (PS3 menu portraits at 768×768, PS3 stages/3D objects/backgrounds/UI, remastered 2560×1440 logo, 8× Lanczos font), native **Vita3K texture pack** support (3,348 textures via `vita3k_pack.zip` or **Import pack (.zip)** in the launcher), plus a **Pixel-perfect** mode with 638 1:1 PS3 textures and the Vita originals. 🎮 **F10 menu** with a four-language Disgaea 3 section, texture/filter switching and **memory cheats** (HL, max stats, full HP/SP, heal, restore). 🌍 **Brazilian Portuguese translation** of the game text generated from the PS3 port, selectable between English and Portuguese. 💾 Launcher save backup/restore/import/export ZIP and an optional **watchdog** that powers off the PC if the game hangs without a window for too long (with 60 s to cancel). 🏆 Trophies: NPWR02979_00 (54 trophies) and the Nativ toast are integrated; an in-gameplay unlock is not validated yet.
+> **1.1.0:** the code and the pictures on this page are already 1.1.0. The download in Releases is still 1.0.4 until the next release.
+
+**Highlights.** 🖥️ **Windows x64, native port**: **`Disgaea3Launcher.exe`** with an icon, in Portuguese, English, Spanish and Japanese, launching the Project Nativ `game_host.exe` without a console window. 🎞️ **Real 60 fps** matching the monitor refresh rate, internal resolution 1×–6× (default 6×), automatic native resolution, FSR 3.1. 🖼️ **Image and HUD**: 16:9 / 21:9 / 32:9 widescreen, HUD layouts, image filters (CRT, scanlines, LCD grid, vivid, warm, cool, sepia, black and white, vignette) with strength. 🧵 **HD textures**: 730 textures (PS3 menu portraits at 768×768, PS3 stages/3D objects/backgrounds/UI, remastered 2560×1440 logo, 8× Lanczos font), native **Vita3K texture pack** support (3,348 textures via `vita3k_pack.zip` or **Import pack (.zip)** in the launcher), plus a **Pixel-perfect** mode with 638 1:1 PS3 textures and the Vita originals. 🎮 **F10 menu** with a four-language Disgaea 3 section, texture/filter switching and **memory cheats** (HL, max stats, full HP/SP, heal, restore). 🖱️ **Mouse and keyboard** in the menus, the base and battle, with the camera on a right or middle drag, zoom on the wheel and WASD; on-screen buttons follow the device in use. 🧭 **Settings inside the game**: the game's own Settings screen has pages for game, video, filters, controls, keys, trophies, cheats and characters. 🌍 **Brazilian Portuguese translation** of the game text generated from the PS3 port, selectable between English and Portuguese. 💾 Launcher save backup/restore/import/export ZIP and an optional **watchdog** that powers off the PC if the game hangs without a window for too long (with 60 s to cancel). 🏆 Trophies: NPWR02979_00 (54 trophies) and the Nativ toast, with a page inside the game; unlocking was confirmed in game.
 
 **Compatibility.** PS Vita EU — PCSB00098 1.01 (dump + update): Windows ✅ tested. PS3 Disgaea 3: Absence of Justice (USA), optional for PS3 portraits, stages and pixel-perfect textures: ✅ tested. Other regions: not tested yet.
 

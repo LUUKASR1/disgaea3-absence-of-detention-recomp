@@ -26,6 +26,10 @@ TEST_FRAMES = 1200
 #   0x810bacf6  entrada de camera do mapa (L/R/Select): hook d3_cam_poll
 #   0x810bafa8  aplica rotacao de camera (yaw): hook d3_cam_rot (stick direito)
 #   0x81008c2c  leitura do controle
+#   0x81008db4  a chamada de sceCtrlReadBufferPositive2 (dados em sp+0x48): hook d3_controle (mouse)
+#   0x81086a7c  a tela Opcoes inteira (x, y; devolve 1 ao sair): hook sai_d3_opcoes (paginas do port)
+#   0x8103f882 janela, 0x81036fae texto, 0x81041092 e 0x81041112 maozinha: hooks d3_janela, d3_texto, d3_mao, d3_mao2
+#   0x810c6298 linha nome/valor, 0x810cf7c4 ajuda, 0x810c2c26 botao, 0x810c329a som: chamadas em d3_ui.c
 #   0x8103ce8a, 0x8103cf74  desbloqueio de trofeu
 #   0x810206d2  sceGxmSetViewport
 #   0x83c97cd0  HL (uint32); 0x83c98898 + 0x2c40 * slot (6 slots do time): HP/SP/atributos (hooks.c, cheats)
@@ -35,6 +39,6 @@ TEST_FRAMES = 1200
 sha256 = "e294b8b2837a3f4ee19bb0539d0a03f7c93c3c9b6fc75185637074c06e3bb9e8"
 status = "recommended"
 # d3_movie_*: a thread de audio da abertura sai antes de o player ser fechado (podia travar ao fim do video)
-HOOKS = "0x8100088e:d3_movie_open 0x810009ac:d3_movie_close 0x8101fe3c:d3_frame 0x810bacf6:d3_cam_poll 0x810bafa8:d3_cam_rot"
-IHOOKS = "0x81022bba:d3_aspect 0x81000bac:d3_movie_active 0x81000cd0:d3_movie_audio_end"
+HOOKS = "0x8100088e:d3_movie_open 0x810009ac:d3_movie_close 0x8101fe3c:d3_frame 0x810bacf6:d3_cam_poll 0x810bafa8:d3_cam_rot 0x81086a7c:sai_d3_opcoes 0x8103f882:d3_janela 0x81036fae:d3_texto 0x81041092:d3_mao 0x81041112:d3_mao2 0x8109bb7a:d3_nivel"
+IHOOKS = "0x81022bba:d3_aspect 0x81000bac:d3_movie_active 0x81000cd0:d3_movie_audio_end 0x81008db4:d3_controle"
 FUNCTION_SEEDS = "0x8120dbd0:thumb"

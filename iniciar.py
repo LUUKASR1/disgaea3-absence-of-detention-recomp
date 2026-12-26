@@ -2,6 +2,7 @@
 # -*- coding: utf-8 -*-
 """Launcher do Disgaea 3 (PCSB00098) para o port nativo Project Nativ."""
 import ctypes
+import html
 import json
 import os
 import re
@@ -9,7 +10,10 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import threading
 import time
+import urllib.request
+import webbrowser
 import zipfile
 from datetime import datetime
 from pathlib import Path
@@ -566,6 +570,29 @@ def bring_to_front(pid):
 
 
 T = {
+    "tab_trophies": ("Troféus", "Trophies", "Trofeos"),
+    "tab_news": ("Novidades", "What's new", "Novedades"),
+    "tr_all": ("Todos", "All", "Todos"),
+    "tr_got": ("Conquistados", "Earned", "Conseguidos"),
+    "tr_missing": ("Faltando", "Missing", "Pendientes"),
+    "tr_locked": ("Falta conquistar", "Not earned yet", "Sin conseguir"),
+    "tr_none": ("A lista aparece depois de preparar o jogo.", "The list shows up after the game is prepared.", "La lista aparece después de preparar el juego."),
+    "tr_P": ("Platina", "Platinum", "Platino"),
+    "tr_G": ("Ouro", "Gold", "Oro"),
+    "tr_S": ("Prata", "Silver", "Plata"),
+    "tr_B": ("Bronze", "Bronze", "Bronce"),
+    "theme_label": ("Tema", "Theme", "Tema"),
+    "theme_dark": ("Escuro", "Dark", "Oscuro"),
+    "theme_light": ("Claro", "Light", "Claro"),
+    "news_update_card": ("Versão", "Version", "Versión"),
+    "news_check": ("Procurar versão nova", "Check for a new version", "Buscar versión nueva"),
+    "news_download": ("Abrir a página de download", "Open the download page", "Abrir la página de descarga"),
+    "news_auto": ("Procurar ao abrir o launcher", "Check when the launcher opens", "Buscar al abrir el launcher"),
+    "news_new": ("Há uma versão nova: {new}. Você tem a {cur}.", "There is a new version: {new}. You have {cur}.", "Hay una versión nueva: {new}. Tienes la {cur}."),
+    "news_checking": ("Procurando...", "Checking...", "Buscando..."),
+    "news_latest": ("Você tem a versão mais nova: {cur}.", "You have the newest version: {cur}.", "Tienes la versión más nueva: {cur}."),
+    "news_fail": ("Não deu para procurar agora. Você tem a {cur}.", "Could not check right now. You have {cur}.", "No se pudo buscar ahora. Tienes la {cur}."),
+    "news_current": ("Você tem a versão {cur}.", "You have version {cur}.", "Tienes la versión {cur}."),
     "subtitle": ("Port nativo — PCSB00098 (EU 1.01)", "Native port — PCSB00098 (EU 1.01)", "Port nativo — PCSB00098 (EU 1.01)"),
     "play": ("▶  Jogar", "▶  Play", "▶  Jugar"),
     "prepare": ("Preparar / Recompilar", "Prepare / Rebuild", "Preparar / Recompilar"),
@@ -700,6 +727,29 @@ T.update({
 })
 
 T_JA = {
+    "tab_trophies": "トロフィー",
+    "tab_news": "更新情報",
+    "tr_all": "すべて",
+    "tr_got": "獲得済み",
+    "tr_missing": "未獲得",
+    "tr_locked": "未獲得",
+    "tr_none": "ゲームの準備後に一覧が表示されます。",
+    "tr_P": "プラチナ",
+    "tr_G": "ゴールド",
+    "tr_S": "シルバー",
+    "tr_B": "ブロンズ",
+    "theme_label": "テーマ",
+    "theme_dark": "ダーク",
+    "theme_light": "ライト",
+    "news_update_card": "バージョン",
+    "news_check": "新しいバージョンを確認",
+    "news_download": "ダウンロードページを開く",
+    "news_auto": "起動時に確認する",
+    "news_new": "新しいバージョン {new} があります。現在は {cur} です。",
+    "news_checking": "確認中...",
+    "news_latest": "最新バージョンです: {cur}",
+    "news_fail": "確認できませんでした。現在は {cur} です。",
+    "news_current": "現在のバージョン: {cur}",
     "subtitle": "ネイティブ移植 — PCSB00098 (EU 1.01)",
     "play": "▶  プレイ",
     "prepare": "準備 / 再ビルド",
@@ -812,12 +862,116 @@ T_JA = {
 }
 
 
+# ---- novidades e versao nova (novidades.json: a copia instalada, e a do repositorio)
+REPO = "LUUKASR1/disgaea3-absence-of-detention-recomp"
+PAGINA_RELEASES = f"https://github.com/{REPO}/releases/latest"
+URL_NOVIDADES = os.environ.get("DISGAEA3_NOVIDADES_URL") or f"https://raw.githubusercontent.com/{REPO}/main/novidades.json"
+
+
+def _versoes(txt):
+    vs = json.loads(txt).get("versoes") or []
+    return [v for v in vs if isinstance(v, dict) and re.fullmatch(r"\d+(\.\d+)+", str(v.get("versao", "")))]
+
+
+def le_novidades():
+    for raiz in (PORT_DIR, RESOURCE_DIR):
+        try:
+            return _versoes((raiz / "novidades.json").read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            pass
+    return []
+
+
+def _num(v):
+    return tuple(int(x) for x in v.split("."))
+
+
+def versao_instalada():
+    vs = le_novidades()
+    return vs[0]["versao"] if vs else "?"
+
+
+def busca_novidades():
+    """(a versao mais nova que a instalada ou None, deu certo?)"""
+    try:
+        with urllib.request.urlopen(urllib.request.Request(URL_NOVIDADES, headers={"User-Agent": "Mozilla/5.0"}), timeout=8) as r:
+            vs = _versoes(r.read(1 << 20).decode("utf-8"))
+        aqui = versao_instalada()
+        return (vs[0] if vs and aqui != "?" and _num(vs[0]["versao"]) > _num(aqui) else None), bool(vs)
+    except Exception as e:
+        log(f"novidades: {e}")
+        return None, False
+
+
+# ---- os trofeus: a lista e os icones vem do TROPHY.TRP do jogo da pessoa; as conquistas, do arquivo que o Nativ grava
+def _trp(path):
+    d = Path(path).read_bytes()
+    if d[:4] != b"\xdc\xa2\x4d\x00":
+        return {}
+    n, es = int.from_bytes(d[0x10:0x14], "big"), int.from_bytes(d[0x14:0x18], "big")
+    out = {}
+    for i in range(min(n, 4096)):
+        e = d[0x40 + i * es:0x40 + (i + 1) * es]
+        o, s = int.from_bytes(e[32:40], "big"), int.from_bytes(e[40:48], "big")
+        out[e[:32].split(b"\0")[0].decode("ascii", "replace")] = d[o:o + s]
+    return out
+
+
+def le_trofeus(paths):
+    try:
+        trp = next((Path(paths["app0"]) / "sce_sys" / "trophy").glob("*/TROPHY.TRP"))
+        arqs = _trp(trp)
+        xml = arqs["TROP.SFM"].decode("utf-8", "replace")
+    except (OSError, StopIteration, KeyError):
+        return []
+    pt = []                                          # "como conquistar" em portugues: a mesma tabela da tela de dentro do jogo
+    try:
+        c = (PORT_DIR / "packs" / TITLE_ID / "d3_opcoes.c").read_text(encoding="utf-8")
+        m = re.search(r"tr_pt\[\d+\] = \{(.*?)\};", c, re.S)
+        pt = [s if q else "" for q, s in re.findall(r'("((?:[^"\\]|\\.)*)"|\b0\b)', m.group(1)) for q in [q.startswith('"')]] if m else []
+    except OSError:
+        pass
+    lista = []
+    for m in re.finditer(r"<trophy ([^>]*)>(.*?)</trophy>", xml, re.S):
+        at = dict(re.findall(r'(\w+)="([^"]*)"', m.group(1)))
+        tag = lambda k: html.unescape((re.search(rf"<{k}>(.*?)</{k}>", m.group(2), re.S) or [None, ""])[1]).replace("\n", " ").strip()
+        i = int(at.get("id", 0))
+        lista.append({"id": i, "grau": at.get("ttype", "B") if at.get("ttype") in ("P", "G", "S", "B") else "B", "nome": tag("name"), "texto": tag("detail"),
+                      "pt": "", "png": arqs.get(f"TROP{i:03d}.PNG")})
+    if len(pt) == len(lista):
+        for t in lista:
+            t["pt"] = pt[t["id"]]
+    return lista
+
+
+def le_conquistas(paths):
+    """{id: quando}"""
+    out = {}
+    try:
+        f = next((Path(paths["recomp"]) / "fs" / "ux0" / "user" / "00" / "trophy" / "data").glob("*/nativ_trophies.txt"))
+        for ln in f.read_text().splitlines():
+            i, tick = ln.split()[:2]
+            out[int(i)] = datetime.fromtimestamp(int(tick) / 1e6 - 62135596800)
+    except (OSError, StopIteration, ValueError, OverflowError):
+        pass
+    return out
+
+
 class Launcher(tk.Tk):
     BG, PANEL, PANEL2 = "#0d0a18", "#161229", "#211b3b"
     BORDER = "#3b3066"
     FG, MUTED, ACCENT, ACCENT2, GOLD, CYAN, DANGER = (
         "#f1f5f9", "#a39bc4", "#e11d48", "#fb7185", "#f5b041", "#38bdf8", "#f43f5e"
     )
+    # o tema escuro e o de sempre; o banner do topo fica escuro nos dois, por causa da arte
+    TEMAS = {
+        "escuro": dict(FIELD="#0f0c1d", FIELD_OFF="#17132b", LIST="#120e22", BTN="#272047", BTN_H="#382f66", BTN_OFF="#1b1630", BTN_OFF_FG="#6a628a",
+                       TAB="#1a1530", TAB_H="#261f45", BAR="#141026", FOOT="#110d20", PILL="#0d0a18", EDGE="#090712", TROUGH="#0c0918", IND_H="#3c316b"),
+        "claro": dict(BG="#f1eef9", PANEL="#ffffff", PANEL2="#ebe6f7", BORDER="#c6bbe4", FG="#221a3d", MUTED="#625a82", ACCENT="#d11a41", ACCENT2="#b3123a",
+                      GOLD="#8a5200", CYAN="#0369a1", DANGER="#c81e3c", FIELD="#faf9fe", FIELD_OFF="#ece8f6", LIST="#ffffff", BTN="#e6e0f5", BTN_H="#d5caef",
+                      BTN_OFF="#efecf7", BTN_OFF_FG="#a49dbd", TAB="#e0d9f1", TAB_H="#d5caef", BAR="#ffffff", FOOT="#ffffff", PILL="#f1eef9", EDGE="#d8d0ec",
+                      TROUGH="#e2dcf2", IND_H="#d5caef"),
+    }
     LANG_LABELS = {"en": "English", "pt-BR": "Português (Brasil)", "es": "Español", "ja": "日本語"}
     GAME_TEXT_LABELS = {"en": "English (USA)", "pt-BR": "Português (Brasil)"}
     FONT = "Segoe UI"
@@ -833,6 +987,9 @@ class Launcher(tk.Tk):
         self.state = load_state(self.paths, self.cfg)
         self._pick_font()
         self._images = []
+        self.aba = 0
+        self.tr_lista, self.tr_icones, self.tr_filtro = None, {}, 0
+        self.versao_nova, self.nova_estado = None, ""
         self._hero_bg = self._hero_icon = None
         self._load_theme_assets()
         self.proc = self.logf = None
@@ -846,6 +1003,8 @@ class Launcher(tk.Tk):
         self._vars()
         self._build()
         self.after(1200, self._poll)
+        if self.cfg.get("avisar_versao", True):
+            self.after(1500, self._procura_versao)
         self.protocol("WM_DELETE_WINDOW", self._on_close)
 
     def _asset_path(self, *parts):
@@ -900,13 +1059,22 @@ class Launcher(tk.Tk):
                 fam = "Yu Gothic UI"
         self.FONT = fam
 
+    def _tema(self):
+        """as cores do tema escolhido, por cima das da classe"""
+        for k in ("BG", "PANEL", "PANEL2", "BORDER", "FG", "MUTED", "ACCENT", "ACCENT2", "GOLD", "CYAN", "DANGER"):
+            setattr(self, k, getattr(Launcher, k))
+        for k, v in self.TEMAS.get(self.cfg.get("tema"), self.TEMAS["escuro"]).items():
+            setattr(self, k, v)
+        self.configure(bg=self.BG)
+
     def _style(self):
+        self._tema()
         st = ttk.Style(self)
         try:
             st.theme_use("clam")
         except tk.TclError:
             pass
-        self.option_add("*TCombobox*Listbox.background", "#120e22")
+        self.option_add("*TCombobox*Listbox.background", self.LIST)
         self.option_add("*TCombobox*Listbox.foreground", self.FG)
         self.option_add("*TCombobox*Listbox.selectBackground", self.ACCENT)
         self.option_add("*TCombobox*Listbox.selectForeground", "#ffffff")
@@ -916,17 +1084,17 @@ class Launcher(tk.Tk):
         st.configure("Panel.TLabel", background=self.PANEL, foreground=self.FG, font=(self.FONT, 10))
         st.configure("Muted.TLabel", background=self.PANEL, foreground=self.MUTED, font=(self.FONT, 9))
         st.configure("TCheckbutton", background=self.PANEL, foreground=self.FG, font=(self.FONT, 10),
-                     indicatorcolor="#120e22", indicatorrelief="flat", indicatordiameter=14)
+                     indicatorcolor=self.LIST, indicatorrelief="flat", indicatordiameter=14)
         st.map("TCheckbutton", background=[("active", self.PANEL)], foreground=[("disabled", self.MUTED)],
-               indicatorcolor=[("selected", self.GOLD), ("!selected", "#120e22"), ("active", "#3c316b")])
+               indicatorcolor=[("selected", self.GOLD), ("!selected", self.LIST), ("active", self.IND_H)])
         st.configure("TRadiobutton", background=self.PANEL, foreground=self.FG, font=(self.FONT, 9),
-                     indicatorcolor="#120e22", indicatorrelief="flat", indicatordiameter=13)
+                     indicatorcolor=self.LIST, indicatorrelief="flat", indicatordiameter=13)
         st.map("TRadiobutton", background=[("active", self.PANEL)],
-               indicatorcolor=[("selected", self.ACCENT), ("!selected", "#120e22"), ("active", "#3c316b")])
-        st.configure("TButton", background="#272047", foreground=self.FG, padding=(12, 8), borderwidth=1,
+               indicatorcolor=[("selected", self.ACCENT), ("!selected", self.LIST), ("active", self.IND_H)])
+        st.configure("TButton", background=self.BTN, foreground=self.FG, padding=(12, 8), borderwidth=1,
                      bordercolor=self.BORDER, focuscolor=self.BORDER, font=(self.FONT, 9, "bold"))
-        st.map("TButton", background=[("active", "#382f66"), ("disabled", "#1b1630")],
-               foreground=[("disabled", "#6a628a")], bordercolor=[("active", self.GOLD)])
+        st.map("TButton", background=[("active", self.BTN_H), ("disabled", self.BTN_OFF)],
+               foreground=[("disabled", self.BTN_OFF_FG)], bordercolor=[("active", self.GOLD)])
         st.configure("Primary.TButton", background=self.ACCENT, foreground="#ffffff", padding=(24, 11),
                      borderwidth=1, bordercolor="#ff6b86", focuscolor=self.GOLD, font=(self.FONT, 11, "bold"))
         st.map("Primary.TButton", background=[("active", self.ACCENT2), ("disabled", "#4a2433")],
@@ -935,24 +1103,162 @@ class Launcher(tk.Tk):
                      borderwidth=1, bordercolor="#962d47", font=(self.FONT, 9, "bold"))
         st.map("Danger.TButton", background=[("active", "#8a263f")])
         st.configure("TNotebook", background=self.BG, borderwidth=0, tabmargins=(2, 6, 2, 0))
-        st.configure("TNotebook.Tab", background="#1a1530", foreground=self.MUTED, padding=(18, 9),
+        st.configure("TNotebook.Tab", background=self.TAB, foreground=self.MUTED, padding=(18, 9),
                      borderwidth=1, bordercolor=self.BORDER, font=(self.FONT, 10, "bold"))
-        st.map("TNotebook.Tab", background=[("selected", self.PANEL), ("active", "#261f45")],
+        st.map("TNotebook.Tab", background=[("selected", self.PANEL), ("active", self.TAB_H)],
                foreground=[("selected", self.GOLD), ("active", self.FG)],
                expand=[("selected", (0, 2, 0, 0))])
         st.configure("TLabelframe", background=self.PANEL, bordercolor=self.BORDER,
-                     lightcolor=self.BORDER, darkcolor="#090712", relief="solid", borderwidth=1)
+                     lightcolor=self.BORDER, darkcolor=self.EDGE, relief="solid", borderwidth=1)
         st.configure("TLabelframe.Label", background=self.PANEL, foreground=self.GOLD, font=(self.FONT, 10, "bold"))
-        st.configure("TCombobox", fieldbackground="#0f0c1d", background="#272047", foreground=self.FG,
-                     arrowcolor=self.GOLD, bordercolor=self.BORDER, lightcolor=self.BORDER, darkcolor="#090712", padding=5)
-        st.map("TCombobox", fieldbackground=[("readonly", "#0f0c1d"), ("disabled", "#17132b")],
+        st.configure("TCombobox", fieldbackground=self.FIELD, background=self.BTN, foreground=self.FG,
+                     arrowcolor=self.GOLD, bordercolor=self.BORDER, lightcolor=self.BORDER, darkcolor=self.EDGE, padding=5)
+        st.map("TCombobox", fieldbackground=[("readonly", self.FIELD), ("disabled", self.FIELD_OFF)],
                foreground=[("readonly", self.FG), ("disabled", self.MUTED)])
-        st.configure("TSpinbox", fieldbackground="#0f0c1d", background="#272047", foreground=self.FG,
+        st.configure("TSpinbox", fieldbackground=self.FIELD, background=self.BTN, foreground=self.FG,
                      arrowcolor=self.GOLD, bordercolor=self.BORDER, padding=5)
-        st.configure("Horizontal.TScale", background=self.PANEL, troughcolor="#0c0918",
+        st.configure("Horizontal.TScale", background=self.PANEL, troughcolor=self.TROUGH,
                      sliderrelief="flat", bordercolor=self.BORDER)
-        st.configure("Vertical.TScrollbar", background="#272047", troughcolor="#0c0918",
+        st.configure("Vertical.TScrollbar", background=self.BTN, troughcolor=self.TROUGH,
                      arrowcolor=self.GOLD, bordercolor=self.BORDER)
+
+    def _tab_novidades(self, root):
+        wrap = tk.Frame(root, bg=self.BG)
+        wrap.pack(fill="both", expand=True, padx=12, pady=12)
+        c = self._card(wrap, self.t("news_update_card")); c.pack(fill="x", pady=(0, 10))
+        self.lbl_nova = tk.Label(c, text="", bg=self.PANEL, fg=self.FG, font=(self.FONT, 10, "bold"), justify="left", wraplength=860)
+        self.lbl_nova.pack(anchor="w")
+        r = tk.Frame(c, bg=self.PANEL); r.pack(anchor="w", pady=(8, 0))
+        ttk.Button(r, text=self.t("news_check"), command=lambda: self._procura_versao(True)).pack(side="left")
+        self.btn_baixar = ttk.Button(r, text=self.t("news_download"), command=lambda: webbrowser.open(PAGINA_RELEASES))
+        ttk.Checkbutton(c, text=self.t("news_auto"), variable=self.v_avisar, command=self._muda_avisar).pack(anchor="w", pady=(8, 0))
+        c2 = self._card(wrap, self.t("tab_news")); c2.pack(fill="both", expand=True)
+        sb = ttk.Scrollbar(c2, orient="vertical")
+        self.txt_nov = tk.Text(c2, bg=self.PANEL, fg=self.FG, font=(self.FONT, 10), wrap="word", borderwidth=0, highlightthickness=0, yscrollcommand=sb.set, padx=4, spacing3=4, height=8)
+        sb.configure(command=self.txt_nov.yview); sb.pack(side="right", fill="y"); self.txt_nov.pack(side="left", fill="both", expand=True)
+        self.txt_nov.tag_configure("v", foreground=self.GOLD, font=(self.FONT, 12, "bold"), spacing1=8)
+        self.txt_nov.tag_configure("i", lmargin1=8, lmargin2=20)
+        self._mostra_novidades()
+
+    def _mostra_novidades(self):
+        if not hasattr(self, "txt_nov") or not self.txt_nov.winfo_exists():
+            return
+        nova = self.versao_nova
+        if nova:
+            txt = self.t("news_new").format(new=nova["versao"], cur=versao_instalada())
+        else:
+            txt = self.t({"procurando": "news_checking", "ok": "news_latest", "erro": "news_fail"}.get(self.nova_estado, "news_current")).format(cur=versao_instalada())
+        self.lbl_nova.configure(text=txt, fg=self.ACCENT2 if nova else self.FG)
+        if nova:
+            self.btn_baixar.pack(side="left", padx=(8, 0))
+        else:
+            self.btn_baixar.pack_forget()
+        w = self.txt_nov; w.configure(state="normal"); w.delete("1.0", "end")
+        for v in ([nova] if nova else []) + le_novidades():
+            w.insert("end", f"{v['versao']}   {v.get('data', '')}\n", "v")
+            notas = v.get("notas") or {}
+            for n in notas.get(self.state.get("ui_lang")) or notas.get("en") or []:
+                w.insert("end", f"•  {n}\n", "i")
+        w.configure(state="disabled")
+        if hasattr(self, "nb"):
+            self.nb.tab(self.aba_nov, text="  ◆ " + self.t("tab_news") + (" ●  " if nova else "  "))
+
+    def _muda_avisar(self):
+        self.cfg["avisar_versao"] = bool(self.v_avisar.get())
+        save_config(self.cfg)
+
+    def _procura_versao(self, pedido=False):
+        """le o novidades.json do repositorio em outra thread; nada e enviado nem baixado alem dele"""
+        if self.nova_estado == "procurando":
+            return
+        self.nova_estado = "procurando"; self._mostra_novidades()
+        caixa = []
+        threading.Thread(target=lambda: caixa.append(busca_novidades()), daemon=True).start()
+
+        def ve():
+            if not caixa:
+                self.after(200, ve); return
+            self.versao_nova, ok = caixa[0]
+            self.nova_estado = "ok" if ok else "erro" if pedido else ""
+            self._mostra_novidades()
+            if self.versao_nova:
+                self.msg_var.set(self.t("news_new").format(new=self.versao_nova["versao"], cur=versao_instalada()))
+        self.after(200, ve)
+
+    def _tab_trofeus(self, root):
+        wrap = tk.Frame(root, bg=self.BG)
+        wrap.pack(fill="both", expand=True, padx=12, pady=12)
+        topo = tk.Frame(wrap, bg=self.PANEL, highlightbackground=self.BORDER, highlightthickness=1, padx=14, pady=10); topo.pack(fill="x", pady=(0, 8))
+        self.lbl_tr = tk.Label(topo, text="", bg=self.PANEL, fg=self.GOLD, font=(self.FONT, 13, "bold")); self.lbl_tr.pack(side="left")
+        cb = ttk.Combobox(topo, values=[self.t("tr_all"), self.t("tr_got"), self.t("tr_missing")], state="readonly", width=16)
+        cb.current(self.tr_filtro); cb.pack(side="right")
+        def muda(_e):
+            self.tr_filtro = cb.current(); self._mostra_trofeus()
+        cb.bind("<<ComboboxSelected>>", muda)
+        self.barra_tr = tk.Canvas(topo, height=12, bg=self.TROUGH, highlightthickness=1, highlightbackground=self.BORDER); self.barra_tr.pack(side="left", fill="x", expand=True, padx=16)
+        self.barra_tr.bind("<Configure>", lambda _e: self._barra_trofeus())
+        meio = tk.Frame(wrap, bg=self.PANEL, highlightbackground=self.BORDER, highlightthickness=1); meio.pack(fill="both", expand=True)
+        sb = ttk.Scrollbar(meio, orient="vertical"); sb.pack(side="right", fill="y")
+        self.cv_tr = tk.Canvas(meio, bg=self.PANEL, highlightthickness=0, yscrollcommand=sb.set, yscrollincrement=16); self.cv_tr.pack(side="left", fill="both", expand=True)
+        sb.configure(command=self.cv_tr.yview)
+        self.cv_tr.bind("<MouseWheel>", lambda e: self.cv_tr.yview_scroll(-e.delta // 30, "units"))
+        self.cv_tr.bind("<Configure>", lambda _e: self._mostra_trofeus())
+        self.tr_pct = 0.0
+        self._mostra_trofeus()
+
+    def _barra_trofeus(self):
+        c = self.barra_tr; c.delete("all")
+        c.create_rectangle(0, 0, int(c.winfo_width() * self.tr_pct), 20, fill=self.GOLD, outline="")
+
+    def _mostra_trofeus(self):
+        c = getattr(self, "cv_tr", None)
+        if not c or not c.winfo_exists():
+            return
+        c.delete("all")
+        if self.tr_lista is None:
+            self.tr_lista = le_trofeus(self.paths)
+        feitos = le_conquistas(self.paths)
+        for t in self.tr_lista:                      # o jogo grava so os de quem jogou; os outros vem do pacote
+            t["quando"] = feitos.get(t["id"])
+        if not self.tr_lista:
+            self.lbl_tr.configure(text=""); self.tr_pct = 0.0; self._barra_trofeus()
+            c.create_text(20, 24, anchor="w", text=self.t("tr_none"), fill=self.MUTED, font=(self.FONT, 10)); c.configure(scrollregion=(0, 0, 1, 1)); return
+        pts = {"P": 0, "G": 90, "S": 30, "B": 15}
+        tem = [t for t in self.tr_lista if t["quando"] is not None]
+        self.tr_pct = sum(pts[t["grau"]] for t in tem) / max(1, sum(pts[t["grau"]] for t in self.tr_lista))
+        self.lbl_tr.configure(text=f"{len(tem)}/{len(self.tr_lista)}   {self.tr_pct * 100:.0f}%"); self._barra_trofeus()
+        cores = {"P": self.CYAN, "G": self.GOLD, "S": self.MUTED, "B": "#b8692e"}
+        larg, y = max(400, c.winfo_width()), 8
+        pt = self.state.get("ui_lang") == "pt-BR"
+        for t in self.tr_lista:
+            ok = t["quando"] is not None
+            if (self.tr_filtro == 1 and not ok) or (self.tr_filtro == 2 and ok):
+                continue
+            img = self._icone_trofeu(t, ok)
+            if img:
+                c.create_image(12, y, anchor="nw", image=img)
+            c.create_text(76, y + 2, anchor="nw", text=t["nome"], fill=self.FG if ok else self.MUTED, font=(self.FONT, 11, "bold"))
+            c.create_text(76, y + 24, anchor="nw", text=(pt and t["pt"]) or t["texto"], fill=self.FG if ok else self.MUTED, font=(self.FONT, 9), width=larg - 270)
+            c.create_text(larg - 14, y + 4, anchor="ne", text=self.t("tr_" + t["grau"]), fill=cores[t["grau"]], font=(self.FONT, 10, "bold"))
+            c.create_text(larg - 14, y + 26, anchor="ne", text=t["quando"].strftime("%d/%m/%Y %H:%M" if pt else "%Y-%m-%d %H:%M") if ok else self.t("tr_locked"), fill=self.MUTED, font=(self.FONT, 9))
+            y += 64
+            c.create_line(12, y - 6, larg - 12, y - 6, fill=self.BORDER)
+        c.configure(scrollregion=(0, 0, larg, y))
+
+    def _icone_trofeu(self, t, ok):
+        """o icone do proprio pacote de trofeus, em cinza enquanto falta"""
+        k = (t["id"], ok)
+        if k not in self.tr_icones:
+            img = None
+            if t["png"]:
+                try:
+                    img = tk.PhotoImage(data=t["png"]); n = max(1, round(img.width() / 52)); img = img.subsample(n, n)
+                    if not ok:
+                        img.configure(palette="256")
+                except tk.TclError:
+                    img = None
+            self.tr_icones[k] = img
+        return self.tr_icones[k]
 
     def _vars(self):
         s = self.state
@@ -972,6 +1278,7 @@ class Launcher(tk.Tk):
         self.v_sharpen = tk.DoubleVar(value=s["sharpen"] * 100.0)
         self.v_fps = tk.StringVar(value="60" if int(s.get("frame_rate", 60)) >= 60 else "30")
         self.v_skip = tk.BooleanVar(value=s["skip_movies"])
+        self.v_avisar = tk.BooleanVar(value=bool(self.cfg.get("avisar_versao", True)))
         self.v_wd = tk.BooleanVar(value=s["watchdog_enabled"])
         self.v_wdmin = tk.StringVar(value=str(s["watchdog_minutes"]))
         self.msg_var = tk.StringVar(value="")
@@ -1046,6 +1353,16 @@ class Launcher(tk.Tk):
         self._build()
         self.msg_var.set(self.t("lang_saved").format(lang=self.LANG_LABELS.get(lang, lang)))
 
+    def _muda_tema(self, tema):
+        if tema == self.cfg.get("tema", "escuro"):
+            return
+        self._collect_state()
+        self.cfg["tema"] = tema
+        save_config(self.cfg)
+        self._style()
+        self._vars()
+        self._build()
+
     def _game_text_changed(self, _event=None):
         prev = self.state.get("game_text")
         self._collect_state()
@@ -1095,37 +1412,37 @@ class Launcher(tk.Tk):
             c.create_image(split_x - 38, -142, anchor="nw", image=self._hero_bg)
             # Mascara diagonal escura cobrindo o lado esquerdo sobre a emenda da arte
             c.create_polygon(0, 0, split_x + 42, 0, split_x - 24, h, 0, h, fill="#110d20", outline="")
-            c.create_line(split_x + 42, 0, split_x - 24, h, fill=self.ACCENT, width=3)
-            c.create_line(split_x + 50, 0, split_x - 16, h, fill=self.GOLD, width=2)
-            c.create_line(split_x + 56, 0, split_x - 10, h, fill=self.CYAN, width=1)
+            c.create_line(split_x + 42, 0, split_x - 24, h, fill=Launcher.ACCENT, width=3)
+            c.create_line(split_x + 50, 0, split_x - 16, h, fill=Launcher.GOLD, width=2)
+            c.create_line(split_x + 56, 0, split_x - 10, h, fill=Launcher.CYAN, width=1)
         else:
             # Emblemas geometricos Geo-Panel caso o dump ainda nao tenha sido extraido
             for dx, col in ((w - 220, "#241b42"), (w - 135, "#331630"), (w - 55, "#192642")):
-                c.create_polygon(dx, 24, dx + 52, 76, dx, 128, dx - 52, 76, fill=col, outline=self.BORDER, width=1)
+                c.create_polygon(dx, 24, dx + 52, 76, dx, 128, dx - 52, 76, fill=col, outline=Launcher.BORDER, width=1)
 
         # Barras Geo superior/inferior
-        c.create_rectangle(0, 0, w, 3, fill=self.ACCENT, outline="")
-        c.create_rectangle(0, h - 2, w, h, fill=self.BORDER, outline="")
+        c.create_rectangle(0, 0, w, 3, fill=Launcher.ACCENT, outline="")
+        c.create_rectangle(0, h - 2, w, h, fill=Launcher.BORDER, outline="")
 
         # Retrato/icone do Mao com moldura dourada e vermelha (1:1 de sce_sys/icon0.png)
         x_txt = 24
         if self._hero_icon:
-            c.create_rectangle(20, 14, 150, 144, fill="#090712", outline=self.GOLD, width=2)
-            c.create_rectangle(17, 11, 153, 147, outline=self.ACCENT, width=1)
+            c.create_rectangle(20, 14, 150, 144, fill="#090712", outline=Launcher.GOLD, width=2)
+            c.create_rectangle(17, 11, 153, 147, outline=Launcher.ACCENT, width=1)
             c.create_image(21, 15, anchor="nw", image=self._hero_icon)
             x_txt = 170
 
         # Titulo e selo do port
         c.create_text(x_txt + 1, 31, anchor="w", text="DISGAEA 3", fill="#07050e", font=(self.FONT, 23, "bold"))
-        c.create_text(x_txt, 30, anchor="w", text="DISGAEA 3", fill=self.GOLD, font=(self.FONT, 23, "bold"))
-        c.create_text(x_txt, 62, anchor="w", text="ABSENCE OF DETENTION", fill=self.ACCENT2, font=(self.FONT, 12, "bold"))
-        c.create_text(x_txt, 90, anchor="w", text=self.t("subtitle"), fill=self.FG, font=(self.FONT, 9))
+        c.create_text(x_txt, 30, anchor="w", text="DISGAEA 3", fill=Launcher.GOLD, font=(self.FONT, 23, "bold"))
+        c.create_text(x_txt, 62, anchor="w", text="ABSENCE OF DETENTION", fill=Launcher.ACCENT2, font=(self.FONT, 12, "bold"))
+        c.create_text(x_txt, 90, anchor="w", text=self.t("subtitle"), fill=Launcher.FG, font=(self.FONT, 9))
         # Pequenos blocos Geo-Panel decorativos
-        for i, col in enumerate((self.ACCENT, self.GOLD, self.CYAN, "#a855f7")):
+        for i, col in enumerate((Launcher.ACCENT, Launcher.GOLD, Launcher.CYAN, "#a855f7")):
             bx = x_txt + i * 18
             c.create_polygon(bx, 116, bx + 6, 122, bx, 128, bx - 6, 122, fill=col, outline="")
         c.create_text(x_txt + 78, 122, anchor="w", text="PCSB00098  •  EVIL ACADEMY EDITION",
-                      fill=self.MUTED, font=(self.FONT, 8, "bold"))
+                      fill=Launcher.MUTED, font=(self.FONT, 8, "bold"))
 
     def _build(self):
         for w in self.winfo_children():
@@ -1137,44 +1454,59 @@ class Launcher(tk.Tk):
         self.hero.bind("<Configure>", self._redraw_hero)
 
         # Caixa de idioma flutuando no canto superior direito (Launcher + Texto do jogo)
-        cf = tk.Frame(hero_wrap, bg="#141026", highlightbackground=self.BORDER, highlightthickness=1, padx=8, pady=5)
+        cf = tk.Frame(hero_wrap, bg="#141026", highlightbackground=Launcher.BORDER, highlightthickness=1, padx=8, pady=5)
         cf.place(relx=1.0, x=-14, y=12, anchor="ne")
-        tk.Label(cf, text=self.t("lang_label"), bg="#141026", fg=self.GOLD, font=(self.FONT, 8, "bold")).grid(row=0, column=0, sticky="w", padx=(0, 8))
+        tk.Label(cf, text=self.t("lang_label"), bg="#141026", fg=Launcher.GOLD, font=(self.FONT, 8, "bold")).grid(row=0, column=0, sticky="w", padx=(0, 8))
         cb = ttk.Combobox(cf, textvariable=self.v_lang, values=list(self.LANG_LABELS.values()), state="readonly", width=17)
         cb.grid(row=1, column=0, pady=(2, 0), padx=(0, 8))
         cb.bind("<<ComboboxSelected>>", self._lang_changed)
-        tk.Label(cf, text=self.t("game_text_label"), bg="#141026", fg=self.GOLD, font=(self.FONT, 8, "bold")).grid(row=0, column=1, sticky="w")
+        tk.Label(cf, text=self.t("game_text_label"), bg="#141026", fg=Launcher.GOLD, font=(self.FONT, 8, "bold")).grid(row=0, column=1, sticky="w")
         gcb_top = ttk.Combobox(cf, textvariable=self.v_game_text, values=list(self.GAME_TEXT_LABELS.values()), state="readonly", width=17)
         gcb_top.grid(row=1, column=1, pady=(2, 0))
         gcb_top.bind("<<ComboboxSelected>>", self._game_text_changed)
+        tk.Label(cf, text=self.t("theme_label"), bg="#141026", fg=Launcher.GOLD, font=(self.FONT, 8, "bold")).grid(row=0, column=2, sticky="w", padx=(8, 0))
+        tcb = ttk.Combobox(cf, values=[self.t("theme_dark"), self.t("theme_light")], state="readonly", width=8)
+        tcb.current(1 if self.cfg.get("tema") == "claro" else 0); tcb.grid(row=1, column=2, pady=(2, 0), padx=(8, 0))
+        tcb.bind("<<ComboboxSelected>>", lambda _e: self._muda_tema("claro" if tcb.current() else "escuro"))
 
-        bar = tk.Frame(self, bg="#141026", padx=20, pady=12, highlightbackground=self.BORDER, highlightthickness=1)
+        bar = tk.Frame(self, bg=self.BAR, padx=20, pady=12, highlightbackground=self.BORDER, highlightthickness=1)
         bar.pack(fill="x", padx=18, pady=(10, 4))
         self.btn_play = ttk.Button(bar, text=self.t("play"), style="Primary.TButton", command=self._play)
         self.btn_play.pack(side="left")
         self.btn_prepare = ttk.Button(bar, text=self.t("prepare"), command=self._prepare)
         self.btn_prepare.pack(side="left", padx=(10, 0))
-        pill = tk.Frame(bar, bg="#0d0a18", highlightbackground=self.BORDER, highlightthickness=1, padx=12, pady=8)
+        pill = tk.Frame(bar, bg=self.PILL, highlightbackground=self.BORDER, highlightthickness=1, padx=12, pady=8)
         pill.pack(side="left", fill="x", expand=True, padx=(16, 0))
-        self.lbl_dot = tk.Label(pill, text="●", bg="#0d0a18", fg=self.GOLD, font=(self.FONT, 10))
+        self.lbl_dot = tk.Label(pill, text="●", bg=self.PILL, fg=self.GOLD, font=(self.FONT, 10))
         self.lbl_dot.pack(side="left", padx=(0, 8))
-        self.lbl_status = tk.Label(pill, text="", bg="#0d0a18", fg=self.FG, font=(self.FONT, 9), anchor="w")
+        self.lbl_status = tk.Label(pill, text="", bg=self.PILL, fg=self.FG, font=(self.FONT, 9), anchor="w")
         self.lbl_status.pack(side="left", fill="x", expand=True)
 
-        nb = ttk.Notebook(self)
+        self.nb = nb = ttk.Notebook(self)
         nb.pack(fill="both", expand=True, padx=18, pady=(6, 4))
-        f1, f2, f3, f4 = tk.Frame(nb, bg=self.BG), tk.Frame(nb, bg=self.BG), tk.Frame(nb, bg=self.BG), tk.Frame(nb, bg=self.BG)
+        f1, f2, f3, f4, f5, f6 = (tk.Frame(nb, bg=self.BG) for _ in range(6))
         nb.add(f1, text="  ◆ " + self.t("tab_graphics") + "  ")
         nb.add(f2, text="  ◆ " + self.t("tab_game") + "  ")
         nb.add(f3, text="  ◆ " + self.t("tab_saves") + "  ")
+        nb.add(f5, text="  ◆ " + self.t("tab_trophies") + "  ")
         nb.add(f4, text="  ◆ " + self.t("tab_watchdog") + "  ")
+        nb.add(f6, text="  ◆ " + self.t("tab_news") + "  ")
+        self.aba_nov = f6
         self._tab_graphics(f1)
         self._tab_game(f2)
         self._tab_saves(f3)
         self._tab_watchdog(f4)
-        foot = tk.Frame(self, bg="#110d20", padx=20, pady=8, highlightbackground=self.BORDER, highlightthickness=1)
+        self._tab_trofeus(f5)
+        self._tab_novidades(f6)
+        nb.select(self.aba)
+        def aba(_e):
+            self.aba = nb.index("current")
+            if self.aba == 3:                        # o jogo pode ter dado trofeus com o launcher aberto
+                self._mostra_trofeus()
+        nb.bind("<<NotebookTabChanged>>", aba)
+        foot = tk.Frame(self, bg=self.FOOT, padx=20, pady=8, highlightbackground=self.BORDER, highlightthickness=1)
         foot.pack(fill="x", padx=18, pady=(2, 12))
-        tk.Label(foot, textvariable=self.msg_var, bg="#110d20", fg=self.GOLD, font=(self.FONT, 9, "bold"), anchor="w").pack(fill="x")
+        tk.Label(foot, textvariable=self.msg_var, bg=self.FOOT, fg=self.GOLD, font=(self.FONT, 9, "bold"), anchor="w").pack(fill="x")
         self._redraw_hero()
         self._update_status()
         self._update_wd_label()
@@ -1339,7 +1671,7 @@ class Launcher(tk.Tk):
                  font=(self.FONT, 9), wraplength=540, justify="left").pack(anchor="w", pady=(0, 8))
         lf = tk.Frame(c1, bg=self.PANEL); lf.pack(fill="both", expand=True)
         sb = ttk.Scrollbar(lf, orient="vertical")
-        self.save_list = tk.Listbox(lf, bg="#0f0c1d", fg=self.FG, selectbackground=self.ACCENT, selectforeground="#ffffff",
+        self.save_list = tk.Listbox(lf, bg=self.FIELD, fg=self.FG, selectbackground=self.ACCENT, selectforeground="#ffffff",
                                     borderwidth=0, highlightthickness=1, highlightbackground=self.BORDER, font=("Consolas", 9),
                                     yscrollcommand=sb.set)
         sb.configure(command=self.save_list.yview)
@@ -1706,6 +2038,9 @@ def selftest():
         vals = read_ini(ini)
         assert vals == {"a": "2", "b": "dois", "c": "3"}, vals
         print("[selftest] ini ok")
+        assert le_novidades() and set(le_novidades()[0]["notas"]) == {"pt-BR", "en", "es", "ja"}
+        tr = le_trofeus(resolve_paths())
+        print(f"[selftest] versao {versao_instalada()}, {len(tr)} trofeus, {sum(1 for x in tr if x['png'])} icones")
         sd = td / "savedata0"; sd.mkdir()
         (sd / "data0000_0.bin").write_bytes(b"abc" * 100)
         (sd / ".slot0").write_text("Ch.1 Teste  Play Time00:01:02", encoding="utf-8")

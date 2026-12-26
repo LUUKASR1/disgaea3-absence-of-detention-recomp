@@ -35,6 +35,96 @@ def diz(*partes):
 
 # Correcoes no codigo do Nativ v0.1.6 (GPL-2.0+): (arquivo, texto original, texto corrigido)
 CORRECOES = [
+    # um gancho "sai_x" (packs/PCSB00098/pack.toml HOOKS) devolve 1 quando fez o trabalho da funcao: ela nao roda
+    ("recompiler/recomp.py",
+     """            lines.append(f"\\trecomp_hook_{hook}(c);   /* --hooks: before the body, can change c->r / c->vfp */")\n""",
+     """            lines.append(f"\\tif (recomp_hook_{hook}(c)) return;   /* --hooks: did the function's work */" if hook.startswith("sai_") else f"\\trecomp_hook_{hook}(c);   /* --hooks: before the body, can change c->r / c->vfp */")\n"""),
+    ("recompiler/recomp.py",
+     """    decls = [f"extern void recomp_hook_{n}(Cpu *c);" for n in sorted(set(HOOKS.values()))]\n""",
+     """    decls = [f"extern {'int' if n.startswith('sai_') else 'void'} recomp_hook_{n}(Cpu *c);" for n in sorted(set(HOOKS.values()))]\n"""),
+    # mouse nos menus (packs/PCSB00098/d3_mouse.c): o ponteiro fica solto e vai para o pack; WASD anda em qualquer esquema
+    ("runtime/ui/window.c",
+     """static int kbm_auto;                       /* auto mode's current choice: 1 keyboard+mouse, 0 pad */\n""",
+     """int (*pack_mouse)(int tipo, int x, int y, int b);   /* (D3) um pack que cuida do mouse: -1 quer? 0 move, 1 aperta, 2 solta, 3 roda; x, y em 960x544 */
+static int pack_mouse_on(void) { return pack_mouse && pack_mouse(-1, 0, 0, 0); }
+static int kbm_auto;                       /* auto mode's current choice: 1 keyboard+mouse, 0 pad */\n"""),
+    ("runtime/ui/window.c",
+     """			/* the mouse moved for real over the picture while the pad had the input (auto mode): back to keyboard +\n""",
+     """			if ((e.type == SDL_EVENT_MOUSE_MOTION || e.type == SDL_EVENT_MOUSE_BUTTON_DOWN || e.type == SDL_EVENT_MOUSE_BUTTON_UP || e.type == SDL_EVENT_MOUSE_WHEEL) && pack_mouse_on() &&
+			    (e.type == SDL_EVENT_MOUSE_MOTION ? e.motion.which : e.type == SDL_EVENT_MOUSE_WHEEL ? e.wheel.which : e.button.which) != SDL_TOUCH_MOUSEID) {   /* um toque na tela nao e o mouse */
+				static int ux, uy; const int bt = e.type == SDL_EVENT_MOUSE_BUTTON_DOWN || e.type == SDL_EVENT_MOUSE_BUTTON_UP;
+				int px, py;
+				if (e.type == SDL_EVENT_MOUSE_WHEEL) { if (e.wheel.integer_y) pack_mouse(3, ux, uy, e.wheel.integer_y); continue; }
+				if (e.type == SDL_EVENT_MOUSE_BUTTON_DOWN && !mouse_to_touch(e.button.x, e.button.y, 0, &px, &py)) continue;
+				if (mouse_to_touch(bt ? e.button.x : e.motion.x, bt ? e.button.y : e.motion.y, 1, &px, &py)) { ux = px / 2; uy = py / 2; }
+				pack_mouse(!bt ? 0 : e.type == SDL_EVENT_MOUSE_BUTTON_DOWN ? 1 : 2, ux, uy, bt ? e.button.button : 0);
+				continue;
+			}
+			/* the mouse moved for real over the picture while the pad had the input (auto mode): back to keyboard +\n"""),
+    ("runtime/ui/window.c",
+     """			if (on && !kbm_on && !said) {""",
+     """			if (on && !kbm_on && !said && !pack_mouse_on()) {"""),
+    ("runtime/ui/window.c",
+     """			int want = (on || (window_raw_look() && !pstv)) && settings_int("mouse_look", 1) &&""",
+     """			int want = (on || (window_raw_look() && !pstv)) && !pack_mouse_on() && settings_int("mouse_look", 1) &&"""),
+    ("runtime/ui/window.c",
+     """			if (on && !overlay_is_open()) {
+				int x = kb_binds[KB_MOVE_RIGHT].held""",
+     """			if (pack_mouse_on() && !overlay_is_open()) {   /* so as teclas: o analogico do controle continua valendo */
+				static int antes; const int x = kb_binds[KB_MOVE_RIGHT].held - kb_binds[KB_MOVE_LEFT].held, y = kb_binds[KB_MOVE_DOWN].held - kb_binds[KB_MOVE_UP].held;
+				if (x || y || antes) { const float k = x && y ? 0.7071f : 1.0f; sticks[0] = (uint8_t)lroundf(127.5f + x * k * 127.5f); sticks[1] = (uint8_t)lroundf(127.5f + y * k * 127.5f); }
+				antes = x || y;
+			} else if (on && !overlay_is_open()) {
+				int x = kb_binds[KB_MOVE_RIGHT].held"""),
+    ("runtime/ui/window.c",
+     """	*tx = (int)(px * 2.f); *ty = (int)(py * 2.f);
+	return 1;
+}
+""",
+     """	*tx = (int)(px * 2.f); *ty = (int)(py * 2.f);
+	return 1;
+}
+static void touch_to_point(int tx, int ty, float *x, float *y);
+void window_painel_ponto(int tx, int ty, float *x, float *y) { touch_to_point(tx, ty, x, y); }   /* (D3) um ponto do painel na janela */
+"""),
+    ("runtime/ui/overlay.cpp",
+     """	if (g_rear[2] > 0) dl->AddRect(ImVec2(g_rear[0], g_rear[1]),""",
+     """	d3op_quadro(); d3_icones_desenha(dl);
+	if (g_rear[2] > 0) dl->AddRect(ImVec2(g_rear[0], g_rear[1]),"""),
+    ("runtime/gfx/gfx_gpu.c", 'static uint32_t n_hud_draws; static uint64_t t_hud;\n', 'static uint32_t n_hud_draws; static uint64_t t_hud;\n/* (D3) um pack que conhece as janelas do jogo: 1, a tela de agora vai inteira no centro; e as caixas delas (NDC) no quadro */\nint (*pack_hud)(void), (*pack_janelas)(float (*b)[4], int max);\nextern float gfx_bounds_z;   /* gfx_soft.c */\n/* onde cada grupo ficou no quadro, para o mouse: ele e estreitado k vezes em volta de a (NDC) */\nstatic struct { float a, b[4]; } hud_cx[2][256]; static int hud_cxn[2], hud_cxq, hud_cxv, hud_cena;\n'),
+    ("runtime/gfx/gfx_gpu.c", '\thud_mode_cur = !strcmp(b, "stretch") ? 0 : !strcmp(b, "16:9") ? 1 : 2;\n}\n', '\thud_mode_cur = !strcmp(b, "stretch") ? 0 : !strcmp(b, "16:9") || (pack_hud && pack_hud()) ? 1 : 2;\n\tif (hud_cena) hud_cena--;\n\tif (hud_cxn[hud_cxq] || ++hud_cxv > 3) { hud_cxv = 0; hud_cxq ^= 1; hud_cxn[hud_cxq] = 0; }\n}\n'),
+    ("runtime/gfx/gfx_gpu.c", 'int gfx_gpu_hud_supported(void) { return hud_draws() != 0; }\n', 'int gfx_gpu_hud_supported(void) { return hud_draws() != 0; }\nint gfx_hud_x(int x, int y) {   /* (D3) um ponto da tela (960x544) no desenho 2D do jogo, antes de estreitar; -999: ali nao ha painel */\n\tconst float k = window_aspect_widen(); if (k < 1.01f || !hud_mode_cur || !hud_draws()) return x;\n\tconst float u = (float)x / 480 - 1, v = 1 - (float)y / 272; const int q = hud_cxq ^ 1;\n\tfor (int i = hud_cxn[q] - 1; i >= 0; i--) {\n\t\tconst float a = hud_cx[q][i].a, *b = hud_cx[q][i].b, o = a + (u - a) * k;\n\t\tif (o >= b[0] && o <= b[1] && v >= b[2] && v <= b[3]) return (int)((o + 1) * 480);\n\t}\n\treturn -999;\n}\n'),
+    ("runtime/gfx/gfx_gpu.c", 'b[1] - b[0] < 1.8f && b[3] - b[2] < 1.8f;', 'b[1] - b[0] < (pack_janelas ? 1.97f : 1.8f) && b[3] - b[2] < 1.8f;'),
+    ("runtime/gfx/gfx_gpu.c", '\tif (hud) memcpy(out, b, 4 * sizeof(float));\n\treturn hud;\n', '\tif (hud) { memcpy(out, b, 4 * sizeof(float)); out[4] = gfx_bounds_z; }\n\treturn hud && pack_janelas && gfx_bounds_z > 0.979f ? 4 : hud;   /* (D3) 4: um desenho do mapa (gente, barra de HP, placa), nao um painel */\n'),
+    ("runtime/gfx/gfx_gpu.c", 'static int hud_classify(const GfxDraw *d, float out[4])', 'static int hud_classify(const GfxDraw *d, float out[5])'),
+    ("runtime/gfx/gfx_gpu.c", '\tint hud; float hud_b[4];', '\tint hud; float hud_b[5];'),
+    ("runtime/gfx/gfx_gpu.c", '\tb->hud = scene_hud && d->viewport_set && !d->viewport_disabled && vp2.w > 0 && hud_classify(d, b->hud_b);', '\tb->hud = scene_hud && d->viewport_set && !d->viewport_disabled && vp2.w > 0 ? hud_classify(d, b->hud_b) : 0;'),
+    ("runtime/gfx/gfx_gpu.c", 'static void hud_layout(void) {\n\tconst float k = window_aspect_widen();\n\tint idx[256], n = 0;\n\tfor (int i = 0; i < batch.n && n < 256; i++) if (batch.d[i].hud) idx[n++] = i;\n', 'static void hud_poe(int i, float an, float k) { SDL_GPUViewport *vp = &batch.d[i].vp; vp->x += 0.5f * (an + 1.0f) * vp->w * (1.0f - 1.0f / k); vp->w /= k; n_hud_draws++; }\n/* (D3) os paineis: os desenhos que se tocam, ou seguem na mesma linha (moldura, miolo, letras, maozinha), formam um grupo so, preso\n * a borda em que encosta ou, se passa do meio, ao centro. As janelas do pack entram para o grupo ser o mesmo em todos os lotes */\nstatic void hud_janelas(float k) {\n\tenum { MAX = 1536, JAN = 64 }; static int id[MAX], pai[MAX]; static float cx[MAX][4]; static const float *bx[MAX]; float jan[JAN][4];\n\tconst int nj = pack_janelas(jan, JAN); int n = 0;\n\t/* cena de conversa: os personagens sao bonecos de muitas partes. Com a caixa de fala na tela, tudo vai junto, no centro */\n\tfor (int i = 0; i < batch.n; i++) { const float *b = batch.d[i].hud_b, w = b[1] - b[0]; if (batch.d[i].hud == 1 && w > 1.5f && w < 1.85f && fabsf(b[0] + b[1]) < 0.12f && b[2] < -0.9f && b[3] > -0.65f && b[3] < -0.3f) hud_cena = 4; }\n\tif (hud_cena) {\n\t\tfor (int i = 0; i < batch.n; i++) if (batch.d[i].hud == 1) hud_poe(i, 0, k);\n\t\thud_cxn[hud_cxq] = 1; hud_cx[hud_cxq][0].a = 0; memcpy(hud_cx[hud_cxq][0].b, (float[4]){ -1, 1, -1, 1 }, sizeof hud_cx[0][0].b); return;\n\t}\n\tfor (int j = 0; j < nj; j++) { bx[n] = jan[j]; id[n] = -1; pai[n] = n; n++; }\n\tfor (int i = 0; i < batch.n && n < MAX; i++) if (batch.d[i].hud == 1) { bx[n] = batch.d[i].hud_b; id[n] = i; pai[n] = n; n++; }\n\tfor (int a = 0; a < n; a++) for (int c = 0; c < a; c++) {\n\t\tconst float *A = bx[a], *C = bx[c]; const int linha = fabsf(A[2] - C[2]) < 0.03f && fabsf(A[3] - C[3]) < 0.03f; const float dx = linha ? 0.12f : 0.04f;\n\t\tif (A[0] > C[1] + dx || C[0] > A[1] + dx || A[2] > C[3] + 0.022f || C[2] > A[3] + 0.022f) continue;\n\t\tif (id[a] >= 0 && (fabsf(A[4] - 0.9375f) < 1e-3f) != (id[c] >= 0 && fabsf(C[4] - 0.9375f) < 1e-3f)) continue;   /* o contador de dm tem camada propria: fica no canto dele */\n\t\tint r = a, s = c; while (pai[r] != r) r = pai[r] = pai[pai[r]]; while (pai[s] != s) s = pai[s] = pai[pai[s]];\n\t\tif (r < s) pai[s] = r; else pai[r] = s;\n\t}\n\tfor (int a = 0; a < n; a++) {\n\t\tint r = a; while (pai[r] != r) r = pai[r];\n\t\tconst float *A = bx[a]; float *q = cx[r]; pai[a] = r;   /* (a raiz e sempre a menor: ja passou) */\n\t\tif (r == a) memcpy(q, A, sizeof cx[r]); else { q[0] = fminf(q[0], A[0]); q[1] = fmaxf(q[1], A[1]); q[2] = fminf(q[2], A[2]); q[3] = fmaxf(q[3], A[3]); }\n\t}\n\tfor (int a = 0; a < n; a++) {\n\t\tconst float *q = cx[pai[a]], an = hud_mode_cur == 1 ? 0.0f : q[0] < -0.88f && q[1] < 0 ? -1.0f : q[1] > 0.88f && q[0] > 0 ? 1.0f : 0.0f;\n\t\tif (id[a] >= 0) hud_poe(id[a], an, k);\n\t\tint *m = &hud_cxn[hud_cxq]; if (pai[a] == a && *m < 256) { hud_cx[hud_cxq][*m].a = an; memcpy(hud_cx[hud_cxq][(*m)++].b, q, sizeof cx[0]); }\n\t}\n}\n/* e os desenhos do mapa: cada um no seu lugar, as partes do mesmo personagem (a mesma profundidade, uma sobre a outra) juntas */\nstatic void hud_mapa(float k) {\n\tenum { MAX = 1024 }; static int id[MAX], pai[MAX]; int n = 0;\n\tfor (int i = 0; i < batch.n && n < MAX; i++) if (batch.d[i].hud == 4) {\n\t\tconst float *A = batch.d[i].hud_b; id[n] = i; pai[n] = i;\n\t\tfor (int c = n - 1; c >= 0; c--) {\n\t\t\tconst float *C = batch.d[id[c]].hud_b, ix = fminf(A[1], C[1]) - fmaxf(A[0], C[0]), iy = fminf(A[3], C[3]) - fmaxf(A[2], C[2]);\n\t\t\tif (fabsf(A[4] - C[4]) < 2e-5f && ix > 0.6f * fminf(A[1] - A[0], C[1] - C[0]) && iy > -0.01f) { pai[n] = pai[c]; break; }\n\t\t}\n\t\tn++;\n\t}\n\tfor (int a = 0; a < n; a++) { const float *b = batch.d[pai[a]].hud_b; hud_poe(id[a], 0.5f * (b[0] + b[1]), k); }\n}\nstatic void hud_layout(void) {\n\tconst float k = window_aspect_widen();\n\tif (pack_janelas) { if (k >= 1.01f) { hud_janelas(k); hud_mapa(k); } return; }\n\tint idx[256], n = 0;\n\tfor (int i = 0; i < batch.n && n < 256; i++) if (batch.d[i].hud) idx[n++] = i;\n'),
+    ("runtime/gfx/gfx_soft.c", 'static struct { uint64_t key; float b[6]; int ok; } bounds_cache[BOUNDS_CACHE];', 'float gfx_bounds_z;   /* (D3) o z do primeiro vertice do ultimo gfx_draw_clip_bounds */\nstatic struct { uint64_t key; float b[6]; int ok; float z; } bounds_cache[BOUNDS_CACHE];'),
+    ("runtime/gfx/gfx_soft.c", 'if (bounds_cache[slot].key == key) { memcpy(out, bounds_cache[slot].b, sizeof bounds_cache[slot].b); return', 'if (bounds_cache[slot].key == key) { gfx_bounds_z = bounds_cache[slot].z; memcpy(out, bounds_cache[slot].b, sizeof bounds_cache[slot].b); return'),
+    ("runtime/gfx/gfx_soft.c", '\t\tusse_run_primary(vp, &pa[k], &vd, (void *)d->vtex, usse_texfn);\n\t\tfloat x = pa[k].o[0].f, y = pa[k].o[1].f, w = pa[k].o[3].f;\n', '\t\tusse_run_primary(vp, &pa[k], &vd, (void *)d->vtex, usse_texfn);\n\t\tfloat x = pa[k].o[0].f, y = pa[k].o[1].f, w = pa[k].o[3].f; if (!k) gfx_bounds_z = pa[k].o[2].f / w;\n'),
+    ("runtime/gfx/gfx_soft.c", '\tbounds_cache[slot].key = key; bounds_cache[slot].ok = ok; memcpy(bounds_cache[slot].b, b, sizeof b);\n\tmemcpy(out, b, sizeof b);\n', '\tbounds_cache[slot].key = key; bounds_cache[slot].ok = ok; bounds_cache[slot].z = gfx_bounds_z; memcpy(bounds_cache[slot].b, b, sizeof b);\n\tmemcpy(out, b, sizeof b);\n'),
+    # os trofeus do jogo aberto, para a pagina de trofeus (packs/PCSB00098/trophy_api.h)
+    ("runtime/core/trophy.c",
+     """const HleEntry hle_trophy[] = {\n""",
+     """typedef struct { int id, grau, tem; uint64_t quando; char nome[128], texto[256]; } TrofeuInfo;
+int trophy_lista(TrofeuInfo *v, int max) {
+	int n = 0; pthread_mutex_lock(&lock);
+	const Ctx *x = 0; for (int i = 0; i < MAXCTX && !x; i++) if (ctxs[i].used) x = &ctxs[i];
+	for (int k = 0; x && k < MAXTROPHY && n < max; k++) {
+		const Trophy *t = &x->t[k]; if (!t->used) continue;
+		TrofeuInfo *o = &v[n++]; o->id = k; o->grau = t->grade; o->tem = unlocked(x, k); o->quando = o->tem ? x->when[k] : 0;
+		snprintf(o->nome, sizeof o->nome, "%s", t->name); snprintf(o->texto, sizeof o->texto, "%.255s", t->detail);
+		for (char *e; (e = strstr(o->texto, "&#x0a;")); ) { *e = ' '; memmove(e + 1, e + 6, strlen(e + 6) + 1); }
+	}
+	pthread_mutex_unlock(&lock); return n;
+}
+uint8_t *trophy_icone_png(int id, uint32_t *n) {
+	char trp[1024] = "", nome[16]; snprintf(nome, sizeof nome, "TROP%03d.PNG", id);
+	pthread_mutex_lock(&lock); for (int i = 0; i < MAXCTX; i++) if (ctxs[i].used) { snprintf(trp, sizeof trp, "%s", ctxs[i].trp); break; } pthread_mutex_unlock(&lock);
+	return *trp ? trp_entry(trp, nome, n) : 0;
+}
+const HleEntry hle_trophy[] = {\n"""),
     # O video de abertura usa a faixa de video; sem isto o preto sai cinza (hooks.c liga RECOMP_YUV_VIDEO)
     ("runtime/gfx/gfx_soft.c",
      '\t\tfull = sw >= 2;\n',
@@ -69,7 +159,7 @@ CORRECOES = [
      '\tuint8_t sx, sy; uint8_t hd, hdmode; uint64_t hdkey; int hdbytes; } TexEntry;'),
     ('runtime/gfx/gfx_gpu.c',
      'static void upload_texture(TexEntry *e, const GfxTexture *t) {\n',
-     '/* ---- texturas HD / Pixel Perfeito (texpack.h): a API que o pack do jogo registra; hd: 0 nao ha, 1 pedida, 2 no lugar da original */\ntypedef struct { int (*enabled)(void); int (*want)(uint64_t); uint8_t *(*take)(uint64_t, int *, int *, int *, int *); int (*dumping)(uint64_t, uint32_t); void (*dump)(uint64_t, uint32_t, int, int, int, int, uint8_t *); int (*want_match)(uint64_t, uint32_t, int, int); void (*match)(uint64_t, int, int, uint8_t *); } TexpackApi;\nconst TexpackApi *texpack_api;\nstatic void texpack_uploading(TexEntry *e, const GfxTexture *t) {   /* antes de cada envio: o conteudo mudou */\n\tif (e->hd == 2 && e->tex) { batch_retire(e->tex, "texture released"); SDL_ReleaseGPUTexture(gpu(), e->tex); e->tex = 0; e->bc = 0; tex_release_samplers(e); }\n\te->hd = 0; e->hdmode = 0; e->hdkey = 0; e->hdbytes = 0;\n\tconst uint32_t b = t->format >> 24;\n\tif (!texpack_api || ((t->u_mode >> 4) & 3) == 3 || tex_wide(t->format) || (b >= 0x90 && b <= 0x92) || t->width < 8 || t->height < 8) return;   /* (cubos, dados e video nao) */\n\te->hdkey = hash_bytes((uint64_t[4]){ hash_bytes(G(t->data), e->span), e->phash, t->format, (uint64_t)t->width << 32 | t->height }, 32);\n\tconst int want_dump = texpack_api->dumping(e->hdkey, t->data);\n\tconst int mode = texpack_api->enabled();\n\te->hdmode = (uint8_t)mode;\n\tif (mode && texpack_api->want(e->hdkey)) e->hd = 1;\n\tconst int want_v3k = mode == 1 && !e->hd && texpack_api->want_match && texpack_api->want_match(e->hdkey, t->data, t->width, t->height);\n\tif (want_dump || want_v3k) {\n\t\tuint8_t *px = malloc(4u * t->width * t->height);\n\t\tif (px) {\n\t\t\tGfxTexture l0; gfx_texture_level(t, 0, &l0); gfx_decode_texture_rgba8(&l0, px);\n\t\t\tif (want_dump && want_v3k) {\n\t\t\t\tuint8_t *px2 = malloc(4u * t->width * t->height);\n\t\t\t\tif (px2) { memcpy(px2, px, 4u * t->width * t->height); texpack_api->match(e->hdkey, t->width, t->height, px2); e->hd = 1; }\n\t\t\t\ttexpack_api->dump(e->hdkey, t->format, t->width, t->height, t->u_mode, t->v_mode, px);\n\t\t\t} else if (want_dump) {\n\t\t\t\ttexpack_api->dump(e->hdkey, t->format, t->width, t->height, t->u_mode, t->v_mode, px);\n\t\t\t} else {\n\t\t\t\ttexpack_api->match(e->hdkey, t->width, t->height, px);\n\t\t\t\te->hd = 1;\n\t\t\t}\n\t\t}\n\t}\n}\nstatic void upload_texture(TexEntry *e, const GfxTexture *t) {\n\ttexpack_uploading(e, t);\n'),
+     '/* ---- texturas HD / Pixel Perfeito (texpack.h): a API que o pack do jogo registra; hd: 0 nao ha, 1 pedida, 2 no lugar da original */\ntypedef struct { int (*enabled)(void); int (*want)(uint64_t); uint8_t *(*take)(uint64_t, int *, int *, int *, int *); int (*dumping)(uint64_t, uint32_t); void (*dump)(uint64_t, uint32_t, int, int, int, int, uint8_t *); void (*ident)(uint64_t, const void *); } TexpackApi;\nconst TexpackApi *texpack_api;\nstatic void texpack_uploading(TexEntry *e, const GfxTexture *t) {   /* antes de cada envio: o conteudo mudou */\n\tif (e->hd == 2 && e->tex) { batch_retire(e->tex, "texture released"); SDL_ReleaseGPUTexture(gpu(), e->tex); e->tex = 0; e->bc = 0; tex_release_samplers(e); }\n\te->hd = 0; e->hdmode = 0; e->hdkey = 0; e->hdbytes = 0;\n\tconst uint32_t b = t->format >> 24;\n\tif (!texpack_api || ((t->u_mode >> 4) & 3) == 3 || tex_wide(t->format) || (b >= 0x90 && b <= 0x92) || t->width < 8 || t->height < 8) return;   /* (cubos, dados e video nao) */\n\te->hdkey = hash_bytes((uint64_t[4]){ hash_bytes(G(t->data), e->span), e->phash, t->format, (uint64_t)t->width << 32 | t->height }, 32);\n\tif (texpack_api->dumping(e->hdkey, t->data)) {\n\t\tuint8_t *px = malloc(4u * t->width * t->height);\n\t\tif (px) { GfxTexture l0; gfx_texture_level(t, 0, &l0); gfx_decode_texture_rgba8(&l0, px); texpack_api->dump(e->hdkey, t->format, t->width, t->height, t->u_mode, t->v_mode, px); }\n\t}\n\tconst int mode = texpack_api->enabled();\n\te->hdmode = (uint8_t)mode;\n\tif (mode == 1) texpack_api->ident(e->hdkey, t);\n\tif (mode && texpack_api->want(e->hdkey)) e->hd = 1;\n}\nstatic void upload_texture(TexEntry *e, const GfxTexture *t) {\n\ttexpack_uploading(e, t);\n'),
     ('runtime/gfx/gfx_gpu.c',
      '\tconst uint64_t b = e->tex ? (e->bc ? px : px * (tex_wide(e->format) ? 16 : 4)) * 4 / 3 : 0;\n',
      '\tconst uint64_t b = e->hd == 2 ? (uint64_t)(uint32_t)e->hdbytes : e->tex ? (e->bc ? px : px * (tex_wide(e->format) ? 16 : 4)) * 4 / 3 : 0;\n'),
@@ -78,7 +168,7 @@ CORRECOES = [
      'static TexEntry *get_texture_original(const GfxTexture *t) {\n'),
     ('runtime/gfx/gfx_gpu.c',
      '/* ---------------------------------------------------------------- render targets */\n',
-     'static TexEntry *get_texture(const GfxTexture *t) {\n\tTexEntry *e = get_texture_original(t);\n\tif (!e || !texpack_api || !e->hdkey) return e;\n\tconst int mode = texpack_api->enabled();\n\tif (e->hd == 2 && e->hdmode != mode) { upload_texture(e, t); tex_account(e); return e; }   /* mudou modo no F10: volta a original ou recarrega */\n\tif (e->hd == 1 && e->hdmode != mode) e->hd = 0;\n\tif (e->hd == 0 && mode && e->hdmode != mode) {   /* ligado ou trocado no F10 com a textura ja na placa */\n\t\te->hdmode = (uint8_t)mode;\n\t\tif (texpack_api->want(e->hdkey)) e->hd = 1;\n\t\telse if (mode == 1 && texpack_api->want_match && texpack_api->want_match(e->hdkey, t->data, t->width, t->height)) {\n\t\t\tuint8_t *px = malloc(4u * t->width * t->height);\n\t\t\tif (px) { GfxTexture l0; gfx_texture_level(t, 0, &l0); gfx_decode_texture_rgba8(&l0, px); texpack_api->match(e->hdkey, t->width, t->height, px); e->hd = 1; }\n\t\t}\n\t}\n\tif (e->hd != 1 || !mode) return e;\n\tint w, h, levels, gone; uint8_t *px = texpack_api->take(e->hdkey, &w, &h, &levels, &gone);\n\tif (!px) { if (gone) e->hd = 0; return e; }\n\tuint64_t total = 0; for (int l = 0, a = w, b = h; l < levels; l++, a = a > 1 ? a / 2 : 1, b = b > 1 ? b / 2 : 1) total += (uint64_t)a * b * 4;\n\tSDL_GPUTextureCreateInfo tci = { .type = SDL_GPU_TEXTURETYPE_2D, .format = SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM, .usage = SDL_GPU_TEXTUREUSAGE_SAMPLER, .width = (Uint32)w, .height = (Uint32)h, .layer_count_or_depth = 1, .num_levels = (Uint32)levels, .sample_count = SDL_GPU_SAMPLECOUNT_1 };\n\tSDL_GPUTexture *tex = SDL_CreateGPUTexture(gpu(), &tci);\n\tuint32_t base = 0; uint8_t *map = tex ? tring_begin((uint32_t)total, &base) : 0; SDL_GPUTransferBuffer *xb = 0;\n\tif (tex && !map) {\n\t\tSDL_GPUTransferBufferCreateInfo xci = { .usage = SDL_GPU_TRANSFERBUFFERUSAGE_UPLOAD, .size = (Uint32)total }; base = 0;\n\t\tif ((xb = SDL_CreateGPUTransferBuffer(gpu(), &xci)) && !(map = SDL_MapGPUTransferBuffer(gpu(), xb, false))) { SDL_ReleaseGPUTransferBuffer(gpu(), xb); xb = 0; }\n\t}\n\tif (!map) { if (tex) SDL_ReleaseGPUTexture(gpu(), tex); free(px); e->hd = 0; return e; }\n\tmemcpy(map + base, px, total); free(px);\n\tif (xb) SDL_UnmapGPUTransferBuffer(gpu(), xb);\n\tSDL_GPUCommandBuffer *cmd = SDL_AcquireGPUCommandBuffer(gpu()); SDL_GPUCopyPass *cp = SDL_BeginGPUCopyPass(cmd);\n\tuint64_t off = base;\n\tfor (int l = 0, a = w, b = h; l < levels; l++, a = a > 1 ? a / 2 : 1, b = b > 1 ? b / 2 : 1) {\n\t\tSDL_GPUTextureTransferInfo src = { .transfer_buffer = xb ? xb : tring, .offset = (Uint32)off, .pixels_per_row = (Uint32)a, .rows_per_layer = (Uint32)b };\n\t\tSDL_GPUTextureRegion dst = { .texture = tex, .mip_level = (Uint32)l, .w = (Uint32)a, .h = (Uint32)b, .d = 1 };\n\t\tSDL_UploadToGPUTexture(cp, &src, &dst, false); off += (uint64_t)a * b * 4;\n\t}\n\tSDL_EndGPUCopyPass(cp);\n\tif (xb) { SDL_SubmitGPUCommandBuffer(cmd); SDL_ReleaseGPUTransferBuffer(gpu(), xb); } else tring_end(cmd, base, base + (uint32_t)total);\n\tif (e->tex) { batch_retire(e->tex, "texture released"); SDL_ReleaseGPUTexture(gpu(), e->tex); }\n\ttex_release_samplers(e);\n\te->tex = tex; e->bc = 0; e->levels = levels; e->hd = 2; e->hdmode = (uint8_t)mode; e->hdbytes = (int)total; tex_account(e);\n\treturn e;\n}\n\n/* ---------------------------------------------------------------- render targets */\n'),
+     'static TexEntry *get_texture(const GfxTexture *t) {\n\tTexEntry *e = get_texture_original(t);\n\tif (!e || !texpack_api || !e->hdkey) return e;\n\tconst int mode = texpack_api->enabled();\n\tif (e->hd == 2 && e->hdmode != mode) { upload_texture(e, t); tex_account(e); return e; }   /* mudou modo no F10: volta a original ou recarrega */\n\tif (e->hd == 1 && e->hdmode != mode) e->hd = 0;\n\tif (e->hd == 0 && mode && e->hdmode != mode) {   /* ligado ou trocado no F10 com a textura ja na placa */\n\t\te->hdmode = (uint8_t)mode;\n\t\tif (mode == 1) texpack_api->ident(e->hdkey, t);\n\t\tif (texpack_api->want(e->hdkey)) e->hd = 1;\n\t}\n\tif (e->hd != 1 || !mode) return e;\n\tint w, h, levels, gone; uint8_t *px = texpack_api->take(e->hdkey, &w, &h, &levels, &gone);\n\tif (!px) { if (gone) e->hd = 0; return e; }\n\tuint64_t total = 0; for (int l = 0, a = w, b = h; l < levels; l++, a = a > 1 ? a / 2 : 1, b = b > 1 ? b / 2 : 1) total += (uint64_t)a * b * 4;\n\tSDL_GPUTextureCreateInfo tci = { .type = SDL_GPU_TEXTURETYPE_2D, .format = SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM, .usage = SDL_GPU_TEXTUREUSAGE_SAMPLER, .width = (Uint32)w, .height = (Uint32)h, .layer_count_or_depth = 1, .num_levels = (Uint32)levels, .sample_count = SDL_GPU_SAMPLECOUNT_1 };\n\tSDL_GPUTexture *tex = SDL_CreateGPUTexture(gpu(), &tci);\n\tuint32_t base = 0; uint8_t *map = tex ? tring_begin((uint32_t)total, &base) : 0; SDL_GPUTransferBuffer *xb = 0;\n\tif (tex && !map) {\n\t\tSDL_GPUTransferBufferCreateInfo xci = { .usage = SDL_GPU_TRANSFERBUFFERUSAGE_UPLOAD, .size = (Uint32)total }; base = 0;\n\t\tif ((xb = SDL_CreateGPUTransferBuffer(gpu(), &xci)) && !(map = SDL_MapGPUTransferBuffer(gpu(), xb, false))) { SDL_ReleaseGPUTransferBuffer(gpu(), xb); xb = 0; }\n\t}\n\tif (!map) { if (tex) SDL_ReleaseGPUTexture(gpu(), tex); free(px); e->hd = 0; return e; }\n\tmemcpy(map + base, px, total); free(px);\n\tif (xb) SDL_UnmapGPUTransferBuffer(gpu(), xb);\n\tSDL_GPUCommandBuffer *cmd = SDL_AcquireGPUCommandBuffer(gpu()); SDL_GPUCopyPass *cp = SDL_BeginGPUCopyPass(cmd);\n\tuint64_t off = base;\n\tfor (int l = 0, a = w, b = h; l < levels; l++, a = a > 1 ? a / 2 : 1, b = b > 1 ? b / 2 : 1) {\n\t\tSDL_GPUTextureTransferInfo src = { .transfer_buffer = xb ? xb : tring, .offset = (Uint32)off, .pixels_per_row = (Uint32)a, .rows_per_layer = (Uint32)b };\n\t\tSDL_GPUTextureRegion dst = { .texture = tex, .mip_level = (Uint32)l, .w = (Uint32)a, .h = (Uint32)b, .d = 1 };\n\t\tSDL_UploadToGPUTexture(cp, &src, &dst, false); off += (uint64_t)a * b * 4;\n\t}\n\tSDL_EndGPUCopyPass(cp);\n\tif (xb) { SDL_SubmitGPUCommandBuffer(cmd); SDL_ReleaseGPUTransferBuffer(gpu(), xb); } else tring_end(cmd, base, base + (uint32_t)total);\n\tif (e->tex) { batch_retire(e->tex, "texture released"); SDL_ReleaseGPUTexture(gpu(), e->tex); }\n\ttex_release_samplers(e);\n\te->tex = tex; e->bc = 0; e->levels = levels; e->hd = 2; e->hdmode = (uint8_t)mode; e->hdbytes = (int)total; tex_account(e);\n\treturn e;\n}\n\n/* ---------------------------------------------------------------- render targets */\n'),
     ('runtime/ui/overlay.cpp',
      '\tui::row("Texture filtering", "Keeps textures crisp when seen at an angle.");\n',
      '\tif (texpack_api) {\n\t\tui::row("HD textures", "Uses the upscaled textures in the game\'s texturas/hd folder.");\n\t\t{ bool on = settings_int("hd_textures", 1) != 0; if (ui::toggle("hdtex", &on)) { settings_set_int("hd_textures", on ? 1 : 0); settings_save(); } }\n\t\tui::row("Save original textures", "Writes each texture the game shows as a PNG, to be upscaled. Turn it off once you are done.");\n\t\t{ bool on = settings_int("texture_dump", 0) != 0; if (ui::toggle("texdump", &on)) { settings_set_int("texture_dump", on ? 1 : 0); settings_save(); } }\n\t}\n\tui::row("Texture filtering", "Keeps textures crisp when seen at an angle.");\n'),
@@ -258,6 +348,61 @@ float window_refresh_hz(void) { return __atomic_load_n(&win_refresh_hz, __ATOMIC
      r'''				const SDL_DisplayMode *dm = SDL_GetCurrentDisplayMode(SDL_GetDisplayForWindow(win));
 				if (dm && dm->refresh_rate > 1) { refresh_ms = 1000.0f / dm->refresh_rate; __atomic_store_n(&win_refresh_hz, dm->refresh_rate, __ATOMIC_RELAXED); }'''),
 
+    # a folha de botoes do jogo (packs/PCSB00098/d3_botoes.c): redesenhada quando muda o aparelho em uso
+    ("runtime/gfx/gfx_gpu.c",
+     "render targets */\ntypedef struct {\n\tuint32_t addr, width, height, stride, format;\n",
+     """render targets */
+/* a folha de botoes (texpack.c folha): por cima da original ou da HD entra a do aparelho em uso */
+int (*texpack_folha)(int op, uint64_t key, const void *t);   /* 0: o numero do desenho atual (0: a do jogo), se key for a folha, ou -1; 1: prepara; 2: terminou */
+static TexEntry *get_texture_folha(const GfxTexture *t) {
+	TexEntry *e = get_texture(t); int rev;
+	if (!e || !texpack_folha || !e->hdkey || (rev = texpack_folha(0, e->hdkey, 0)) < 0) return e;
+	static SDL_GPUTexture *feita; static int feita_rev;
+	const int mode = texpack_api->enabled();
+	if (!rev) { if (feita && e->tex == feita) { feita = 0; upload_texture(e, t); tex_account(e); } return e; }
+	if ((feita && e->tex == feita && feita_rev == rev) || !texpack_folha(1, e->hdkey, t)) return e;
+	e->hd = 1; e->hdmode = 1; e = get_texture(t); texpack_folha(2, 0, 0);
+	if (e->hd == 2) { feita = e->tex; feita_rev = rev; }
+	e->hdmode = (uint8_t)mode; return e;
+}
+#define get_texture get_texture_folha
+typedef struct {
+	uint32_t addr, width, height, stride, format;
+"""),
+    # as teclas escolhidas dentro do jogo (packs/PCSB00098/d3_opcoes.c)
+    ("runtime/ui/window.c",
+     "\t\t\tif (e.type == SDL_EVENT_KEY_DOWN && !e.key.repeat && e.key.key == SDLK_F10) { overlay_toggle();",
+     "\t\t\tif (pack_tecla && (e.type == SDL_EVENT_KEY_DOWN || e.type == SDL_EVENT_KEY_UP) && pack_tecla(e.type == SDL_EVENT_KEY_DOWN && !e.key.repeat, (int)e.key.key)) continue;\n"
+     "\t\t\tif (e.type == SDL_EVENT_KEY_DOWN && !e.key.repeat && e.key.key == SDLK_F10) { overlay_toggle();"),
+    ("runtime/ui/window.c",
+     "typedef struct { const char *key, *label, *def; uint32_t bit; SDL_Keycode kc; int held; } KbBind;\n",
+     "typedef struct { const char *key, *label, *def; uint32_t bit; SDL_Keycode kc; int held; } KbBind;\nint (*pack_tecla)(int aperta, int tecla);   /* (D3) as opcoes do pack esperam uma tecla: 1 = ficou com ela */\n"),
+    # o contador de FPS do pack (f10_d3.inc)
+    ("runtime/core/metrics.c",
+     "static double window_fps_stats(uint64_t now) {\n",
+     """/* (D3) os ultimos quadros do jogo, do mais novo para o mais antigo, e as medias, para o contador desenhado pelo pack */
+int metrics_quadros(float *ms, int max, double *fps, double *media, double *pior1) {
+	double mais; int n = 0; pthread_mutex_lock(&mx); const uint64_t agora = now_us(); game_frame_stats(agora, fps, media, &mais, pior1);
+	for (; n < gring_n && n < max; n++) ms[n] = (float)(gring[(gring_head - 1 - n + RING_CAP) % RING_CAP].dur_us / 1000.0);
+	pthread_mutex_unlock(&mx); return n;
+}
+static double window_fps_stats(uint64_t now) {
+"""),
+    ("runtime/ui/overlay.cpp",
+     "\tif (g_nosd) {   /* the overlay: a translucent dark panel",
+     "\tif (g_nosd && !d3_fps_desenha(dl, g_bar_h * g_bar_vis)) {   /* the overlay: a translucent dark panel"),
+    # a platina de quem ja tinha todos os outros trofeus
+    ("runtime/core/trophy.c",
+     "static void h_create_context(Cpu *c) {   /* (SceNpTrophyContext *,",
+     """static void platina_atrasada(Ctx *x) {
+	for (int p = 0; p < MAXTROPHY; p++) {
+		if (!x->t[p].used || x->t[p].grade != GRADE_PLATINUM || unlocked(x, p)) continue;
+		int conta = 0, todos = 1; for (int k = 0; k < MAXTROPHY; k++) if (k != p && x->t[k].used && x->t[k].pid == p) { conta++; todos &= unlocked(x, k) != 0; }
+		if (conta && todos) { unlock(x, p); save_unlocks(x); overlay_toast_titled("Platinum trophy", x->t[p].name, 30.0); }   /* (o jogo ainda esta abrindo) */
+	}
+}
+static void h_create_context(Cpu *c) {   /* (SceNpTrophyContext *,"""),
+    ("runtime/core/trophy.c", "\tload_unlocks(x);\n\tx->used = 1;\n", "\tload_unlocks(x);\n\tplatina_atrasada(x);\n\tx->used = 1;\n"),
 ]
 
 
@@ -327,31 +472,34 @@ def corrige_overlay_d3(nativ):
         cauda = t[fim_bloco:]
         if mark not in cauda: fim("runtime/ui/overlay.cpp nao e o do Nativ v0.1.6: use essa versao")
         if call not in cauda: cauda = cauda.replace(mark, call, 1)
-        blk = '\tif (game_option("frame_rate")) {'
-        blk2 = '\tif (game_option("frame_rate") && !(std::getenv("RECOMP_D3_PAGE") && !std::strcmp(std::getenv("RECOMP_D3_PAGE"), "1"))) {'
-        if cauda.count(blk) == 1 and blk2 not in cauda: cauda = cauda.replace(blk, blk2, 1)
         novo = t[:inicio] + fn + "\n" + cauda
     else:
         if t.count(mark) != 1: fim("runtime/ui/overlay.cpp nao e o do Nativ v0.1.6: use essa versao")
         novo = t.replace(mark, fn + "\n" + call)
+    blk = '\tif (game_option("frame_rate")) {'
+    blk2 = '\tif (game_option("frame_rate") && !(std::getenv("RECOMP_D3_PAGE") && !std::strcmp(std::getenv("RECOMP_D3_PAGE"), "1"))) {'
+    if novo.count(blk) == 1 and blk2 not in novo: novo = novo.replace(blk, blk2, 1)
     if novo == t: return
     with open(p, "w", encoding="utf-8", newline="") as f: f.write(novo)
     diz("Correcao F10 Disgaea 3 aplicada")
 
 
 def atualiza_texpack_gpu_texto(t):
-    """Atualiza o bloco TexpackApi anterior em runtime/gfx/gfx_gpu.c para incluir o casamento nativo Vita3K."""
-    old_api = 'typedef struct { int (*enabled)(void); int (*want)(uint64_t); uint8_t *(*take)(uint64_t, int *, int *, int *, int *); int (*dumping)(uint64_t, uint32_t); void (*dump)(uint64_t, uint32_t, int, int, int, int, uint8_t *); } TexpackApi;'
-    new_api = 'typedef struct { int (*enabled)(void); int (*want)(uint64_t); uint8_t *(*take)(uint64_t, int *, int *, int *, int *); int (*dumping)(uint64_t, uint32_t); void (*dump)(uint64_t, uint32_t, int, int, int, int, uint8_t *); int (*want_match)(uint64_t, uint32_t, int, int); void (*match)(uint64_t, int, int, uint8_t *); } TexpackApi;'
-    old_up = '\tif (texpack_api->dumping(e->hdkey, t->data)) {\n\t\tuint8_t *px = malloc(4u * t->width * t->height);\n\t\tif (px) { GfxTexture l0; gfx_texture_level(t, 0, &l0); gfx_decode_texture_rgba8(&l0, px); texpack_api->dump(e->hdkey, t->format, t->width, t->height, t->u_mode, t->v_mode, px); }\n\t}\n\tconst int mode = texpack_api->enabled();\n\te->hdmode = (uint8_t)mode;\n\tif (mode && texpack_api->want(e->hdkey)) e->hd = 1;'
-    new_up = '\tconst int want_dump = texpack_api->dumping(e->hdkey, t->data);\n\tconst int mode = texpack_api->enabled();\n\te->hdmode = (uint8_t)mode;\n\tif (mode && texpack_api->want(e->hdkey)) e->hd = 1;\n\tconst int want_v3k = mode == 1 && !e->hd && texpack_api->want_match && texpack_api->want_match(e->hdkey, t->data, t->width, t->height);\n\tif (want_dump || want_v3k) {\n\t\tuint8_t *px = malloc(4u * t->width * t->height);\n\t\tif (px) {\n\t\t\tGfxTexture l0; gfx_texture_level(t, 0, &l0); gfx_decode_texture_rgba8(&l0, px);\n\t\t\tif (want_dump && want_v3k) {\n\t\t\t\tuint8_t *px2 = malloc(4u * t->width * t->height);\n\t\t\t\tif (px2) { memcpy(px2, px, 4u * t->width * t->height); texpack_api->match(e->hdkey, t->width, t->height, px2); e->hd = 1; }\n\t\t\t\ttexpack_api->dump(e->hdkey, t->format, t->width, t->height, t->u_mode, t->v_mode, px);\n\t\t\t} else if (want_dump) {\n\t\t\t\ttexpack_api->dump(e->hdkey, t->format, t->width, t->height, t->u_mode, t->v_mode, px);\n\t\t\t} else {\n\t\t\t\ttexpack_api->match(e->hdkey, t->width, t->height, px);\n\t\t\t\te->hd = 1;\n\t\t\t}\n\t\t}\n\t}'
-    old_get = '\t\te->hdmode = (uint8_t)mode;\n\t\tif (texpack_api->want(e->hdkey)) e->hd = 1;\n\t}'
-    new_get = '\t\te->hdmode = (uint8_t)mode;\n\t\tif (texpack_api->want(e->hdkey)) e->hd = 1;\n\t\telse if (mode == 1 && texpack_api->want_match && texpack_api->want_match(e->hdkey, t->data, t->width, t->height)) {\n\t\t\tuint8_t *px = malloc(4u * t->width * t->height);\n\t\t\tif (px) { GfxTexture l0; gfx_texture_level(t, 0, &l0); gfx_decode_texture_rgba8(&l0, px); texpack_api->match(e->hdkey, t->width, t->height, px); e->hd = 1; }\n\t\t}\n\t}'
-    nt = t
-    if old_api in nt: nt = nt.replace(old_api, new_api, 1)
-    if old_up in nt: nt = nt.replace(old_up, new_up, 1)
-    if old_get in nt: nt = nt.replace(old_get, new_get, 1)
-    return nt
+    """Troca o bloco TexpackApi das versoes anteriores em runtime/gfx/gfx_gpu.c pelo atual (pack do Vita3K por assinatura exata)."""
+    api = 'typedef struct { int (*enabled)(void); int (*want)(uint64_t); uint8_t *(*take)(uint64_t, int *, int *, int *, int *); int (*dumping)(uint64_t, uint32_t); void (*dump)(uint64_t, uint32_t, int, int, int, int, uint8_t *); void (*ident)(uint64_t, const void *); } TexpackApi;'
+    up = '\tif (texpack_api->dumping(e->hdkey, t->data)) {\n\t\tuint8_t *px = malloc(4u * t->width * t->height);\n\t\tif (px) { GfxTexture l0; gfx_texture_level(t, 0, &l0); gfx_decode_texture_rgba8(&l0, px); texpack_api->dump(e->hdkey, t->format, t->width, t->height, t->u_mode, t->v_mode, px); }\n\t}\n\tconst int mode = texpack_api->enabled();\n\te->hdmode = (uint8_t)mode;\n\tif (mode == 1) texpack_api->ident(e->hdkey, t);\n\tif (mode && texpack_api->want(e->hdkey)) e->hd = 1;'
+    get = '\t\te->hdmode = (uint8_t)mode;\n\t\tif (mode == 1) texpack_api->ident(e->hdkey, t);\n\t\tif (texpack_api->want(e->hdkey)) e->hd = 1;\n\t}'
+    antigos = (
+        ('typedef struct { int (*enabled)(void); int (*want)(uint64_t); uint8_t *(*take)(uint64_t, int *, int *, int *, int *); int (*dumping)(uint64_t, uint32_t); void (*dump)(uint64_t, uint32_t, int, int, int, int, uint8_t *); int (*want_match)(uint64_t, uint32_t, int, int); void (*match)(uint64_t, int, int, uint8_t *); } TexpackApi;', api),
+        ('\tconst int want_dump = texpack_api->dumping(e->hdkey, t->data);\n\tconst int mode = texpack_api->enabled();\n\te->hdmode = (uint8_t)mode;\n\tif (mode && texpack_api->want(e->hdkey)) e->hd = 1;\n\tconst int want_v3k = mode == 1 && !e->hd && texpack_api->want_match && texpack_api->want_match(e->hdkey, t->data, t->width, t->height);\n\tif (want_dump || want_v3k) {\n\t\tuint8_t *px = malloc(4u * t->width * t->height);\n\t\tif (px) {\n\t\t\tGfxTexture l0; gfx_texture_level(t, 0, &l0); gfx_decode_texture_rgba8(&l0, px);\n\t\t\tif (want_dump && want_v3k) {\n\t\t\t\tuint8_t *px2 = malloc(4u * t->width * t->height);\n\t\t\t\tif (px2) { memcpy(px2, px, 4u * t->width * t->height); texpack_api->match(e->hdkey, t->width, t->height, px2); e->hd = 1; }\n\t\t\t\ttexpack_api->dump(e->hdkey, t->format, t->width, t->height, t->u_mode, t->v_mode, px);\n\t\t\t} else if (want_dump) {\n\t\t\t\ttexpack_api->dump(e->hdkey, t->format, t->width, t->height, t->u_mode, t->v_mode, px);\n\t\t\t} else {\n\t\t\t\ttexpack_api->match(e->hdkey, t->width, t->height, px);\n\t\t\t\te->hd = 1;\n\t\t\t}\n\t\t}\n\t}', up),
+        ('\t\te->hdmode = (uint8_t)mode;\n\t\tif (texpack_api->want(e->hdkey)) e->hd = 1;\n\t\telse if (mode == 1 && texpack_api->want_match && texpack_api->want_match(e->hdkey, t->data, t->width, t->height)) {\n\t\t\tuint8_t *px = malloc(4u * t->width * t->height);\n\t\t\tif (px) { GfxTexture l0; gfx_texture_level(t, 0, &l0); gfx_decode_texture_rgba8(&l0, px); texpack_api->match(e->hdkey, t->width, t->height, px); e->hd = 1; }\n\t\t}\n\t}', get),
+        ('typedef struct { int (*enabled)(void); int (*want)(uint64_t); uint8_t *(*take)(uint64_t, int *, int *, int *, int *); int (*dumping)(uint64_t, uint32_t); void (*dump)(uint64_t, uint32_t, int, int, int, int, uint8_t *); } TexpackApi;', api),
+        ('\tif (texpack_api->dumping(e->hdkey, t->data)) {\n\t\tuint8_t *px = malloc(4u * t->width * t->height);\n\t\tif (px) { GfxTexture l0; gfx_texture_level(t, 0, &l0); gfx_decode_texture_rgba8(&l0, px); texpack_api->dump(e->hdkey, t->format, t->width, t->height, t->u_mode, t->v_mode, px); }\n\t}\n\tconst int mode = texpack_api->enabled();\n\te->hdmode = (uint8_t)mode;\n\tif (mode && texpack_api->want(e->hdkey)) e->hd = 1;', up),
+        ('\t\te->hdmode = (uint8_t)mode;\n\t\tif (texpack_api->want(e->hdkey)) e->hd = 1;\n\t}', get),
+    )
+    for velho, novo in antigos:
+        if novo not in t: t = t.replace(velho, novo, 1)
+    return t
 
 
 def _atualiza_texpack_gpu(nativ):
@@ -439,21 +587,34 @@ def _acha_pup(dump_arg):
 def prepara_texturas_vita3k(jogo, w):
     """Instala automaticamente o pack de texturas do Vita3K quando presente (substituindo hd/, preservando a fonte PT-BR)."""
     idx = os.path.join(w, "texturas", "vita3k", "index.bin")
-    if os.path.isfile(idx):
-        return
     try:
         import vita3k_pack
     except Exception as e:
         diz("Aviso Vita3K:", e)
+        return
+    if os.path.isfile(idx):
+        bruto = vita3k_pack.acha_pack_bruto()   # instalado por uma versao que descartava as imagens repetidas
+        if bruto: vita3k_pack.completar(bruto, os.path.dirname(idx), log=diz)
         return
     origem = vita3k_pack.acha_pack_padrao()
     if not origem:
         return
     diz("Instalando pack de texturas Vita3K de", origem)
     try:
-        vita3k_pack.instalar(origem, os.path.join(w, "texturas"), vita_data=os.path.join(jogo, "Data"), substituir=True, log=diz)
+        vita3k_pack.instalar(origem, os.path.join(w, "texturas"), substituir=True, log=diz)
     except Exception as e:
         diz("Aviso: falha ao instalar pack Vita3K:", e)
+
+
+def conserta_texturas_ps3(jogo, w):
+    """Pedacos que o Vita trocou em folhas geradas do PS3 (o pedestal da base, por exemplo): sem isto o modo Pixel os mostra errados."""
+    if not os.path.isdir(os.path.join(w, "texturas", "pixel_perfeito")): return
+    try:
+        import cenarios_ps3
+        n = cenarios_ps3.conserta(os.path.join(w, "texturas"), os.path.join(jogo, "Data"))
+        if n: diz(f"Texturas do PS3: {n} consertada(s)")
+    except Exception as e:
+        diz("Aviso: texturas do PS3 sem conserto:", e)
 
 
 def grava(path, dados):
@@ -521,6 +682,7 @@ def main():
         shutil.copytree(os.path.join(AQUI, "packs", TITLE), os.path.join(nativ, "packs", TITLE), dirs_exist_ok=True)
         prepara_traducao(jogo, w)
         prepara_texturas_vita3k(jogo, w)
+        conserta_texturas_ps3(jogo, w)
         for etapa in ("ready", "build"):
             diz("==", etapa)
             if roda(vr + [etapa, TITLE]): fim(f"a etapa {etapa} falhou (veja acima)")
@@ -544,6 +706,7 @@ def main():
     if roda(vr + ["import", TITLE]): fim("a importacao falhou (veja acima)")
     prepara_traducao(jogo, w)
     prepara_texturas_vita3k(jogo, w)
+    conserta_texturas_ps3(jogo, w)
     if a.so_preparar: diz("Pronto. Falta: analyze, recompile e build."); return
     fw = os.path.join(lib, "firmware")
     tem_fw = os.path.isdir(fw) and any(os.path.isfile(os.path.join(fw, v, "os0", "us", "libgxm_es4.suprx.elf")) for v in os.listdir(fw))

@@ -1,10 +1,14 @@
 #!/usr/bin/env python3
-"""Converte, indexa, empacota em ZIP e instala um pack de texturas do Vita3K para o Disgaea 3 Port (Project Nativ).
+"""Copia, indexa, empacota em ZIP e instala um pack de texturas do Vita3K para o Disgaea 3 Port (Project Nativ).
+
+O nome de cada PNG e a assinatura que o Vita3K calcula da textura e da paleta. O texpack.c calcula a mesma em jogo, entao
+todos os arquivos precisam ir junto, inclusive os que tem a mesma imagem com nomes diferentes (sao paletas diferentes).
+O index.bin so serve as versoes antigas do port (casavam por semelhanca) e para o launcher saber que o pack esta la.
 
 Uso:
   python vita3k_pack.py --origem <pasta_PCSB00098 | arquivo.zip> --nativ <pasta ProjectNativ>
   python vita3k_pack.py --origem <pasta_PCSB00098 | arquivo.zip> --pasta <pasta texturas>
-  python vita3k_pack.py --origem <pasta_PCSB00098 | arquivo.zip> --empacotar-zip <saida.zip> [--vita-data <pasta Data>]
+  python vita3k_pack.py --origem <pasta_PCSB00098 | arquivo.zip> --empacotar-zip <saida.zip>
 """
 import argparse
 import hashlib
@@ -23,20 +27,12 @@ if str(AQUI) not in sys.path:
     sys.path.insert(0, str(AQUI))
 
 import ampliar_texturas as at
-import cenarios_ps3 as cp
-import retratos_ps3 as rp
 
 HEX16 = re.compile(r"^([0-9a-fA-F]{16})(?:[^0-9a-fA-F].*)?\.png$")
 MAGIC = b"V3KI"
 VERSION = 1
 MAX_DIM = 8192
-LADOS_VALIDOS = cp.LADOS_VALIDOS
 FONTES = at.FONTES
-
-
-def _sig16(im_rgba):
-    """Assinatura 16x16 em alfa pre-multiplicado (RGBa), equivalente a compute_sig16 em texpack.c."""
-    return im_rgba.convert("RGBa").resize((16, 16), im_rgba.__class__.Resampling.BOX if hasattr(im_rgba.__class__, "Resampling") else 4).tobytes()
 
 
 def _importa_pil():
@@ -53,33 +49,6 @@ def _importa_pil():
             except ImportError:
                 pass
         raise RuntimeError("Pillow nao instalado (rode Ampliar Texturas HD.bat para baixar em port/ferramentas/python).")
-
-
-def _sig4_from_16(sig16):
-    Image = _importa_pil()
-    box = getattr(Image, "Resampling", Image).BOX
-    return Image.frombytes("RGBA", (16, 16), sig16).resize((4, 4), box).tobytes()
-
-
-def _active_diff(sig_a, sig_b):
-    tot = cnt = 0
-    for i in range(0, 1024, 4):
-        if sig_a[i + 3] > 2 or sig_b[i + 3] > 2:
-            tot += (
-                abs(sig_a[i] - sig_b[i])
-                + abs(sig_a[i + 1] - sig_b[i + 1])
-                + abs(sig_a[i + 2] - sig_b[i + 2])
-                + abs(sig_a[i + 3] - sig_b[i + 3])
-            )
-            cnt += 4
-    return (tot / cnt) if cnt else 999.0
-
-
-def _aspect_ok(sw, sh, vw, vh):
-    if vw * 10 < sw * 8 or vh * 10 < sh * 8:
-        return False
-    a1, a2 = sw * vh, sh * vw
-    return abs(a1 - a2) * 5 <= max(a1, a2)
 
 
 def _limpa_hd_substituindo(hd_dir, log=print):
@@ -129,125 +98,25 @@ def _escreve_index_bin(path, entries):
     os.replace(tmp, path)
 
 
-def _mapear_estatico(vita_data, entries, log=print):
-    """Mapeia texturas .txp conhecidas de START.dat e MAP.dat para map.txt."""
-    if not vita_data or not (Path(vita_data) / "START.dat").is_file():
-        return {}
-    Image = _importa_pil()
-
-    vita_data = Path(vita_data)
-    box = getattr(Image, "Resampling", Image).BOX
-    prepared = []
-    for vk, vw, vh, flags, sig16 in entries:
-        prepared.append((vk, vw, vh, sig16, _sig4_from_16(sig16)))
-
-    def match_txp(vw, vh, lin, pal):
-        im = Image.frombytes("P", (vw, vh), lin)
-        im.putpalette(pal, "RGBA")
-        im_rgba = im.convert("RGBA")
-        lo, hi = im_rgba.getchannel("A").getextrema()
-        if hi == 0 or all(a == b for a, b in im_rgba.getextrema()):
-            return None
-        sig = im_rgba.convert("RGBa").resize((16, 16), box).tobytes()
-        s4 = _sig4_from_16(sig)
-        cands = []
-        for vk, pw, ph, psig, ps4 in prepared:
-            if not _aspect_ok(vw, vh, pw, ph):
-                continue
-            d4 = sum(abs(a - b) for a, b in zip(s4, ps4))
-            cands.append((d4, vk, psig))
-        if not cands:
-            return None
-        cands.sort(key=lambda x: x[0])
-        best_d, best_vk = 999.0, None
-        for _, vk, psig in cands[:12]:
-            d = _active_diff(sig, psig)
-            if d < best_d:
-                best_d, best_vk = d, vk
-        return best_vk if best_d <= 4.5 else None
-
-    def fast_varre_txps(buf):
-        out = []
-        pos = 4
-        while True:
-            idx = buf.find(b"\x00\x01\x00\x00", pos)
-            if idx < 0:
-                break
-            off = idx - 4
-            if off % 4 == 0:
-                w, h = struct.unpack("<HH", buf[off : off + 4])
-                if w in LADOS_VALIDOS and h in LADOS_VALIDOS:
-                    res = cp._decodifica_vita_txp(buf, off, Image)
-                    if res:
-                        out.append(res)
-            pos = idx + 4
-        return out
-
-    mapa = {}
-    start_b = (vita_data / "START.dat").read_bytes()
-    start = cp._nis_bytes(start_b, be=False)
-    # Pular font.txp/font.lzs (a fonte PT-BR fica protegida em hd/)
-    v_tex = cp._nis_bytes(rp.lzs(start["texture.lzs"]), be=False)
-    for nome, buf in v_tex.items():
-        if "font" in nome:
-            continue
-        res = cp._decodifica_vita_txp(buf, 0, Image)
-        if not res:
-            continue
-        vw, vh, lin, pals = res
-        for pal in pals:
-            nk = cp._chave_p8(pal, lin, vw, vh)
-            if nk in mapa or nk in FONTES:
-                continue
-            vk = match_txp(vw, vh, lin, pal)
-            if vk is not None:
-                mapa[nk] = vk
-
-    for arch in ("obj3d.lzs", "shipobj.lzs", "cube_test.lzs"):
-        if arch not in start:
-            continue
-        for vw, vh, lin, pals in fast_varre_txps(rp.lzs(start[arch])):
-            for pal in pals:
-                nk = cp._chave_p8(pal, lin, vw, vh)
-                if nk in mapa or nk in FONTES:
-                    continue
-                vk = match_txp(vw, vh, lin, pal)
-                if vk is not None:
-                    mapa[nk] = vk
-
-    mve = cp._nis_index(vita_data / "MAP.dat", be=False)
-    for mk in sorted(mve):
-        vraw = rp.lzs(cp._le_fatia(vita_data / "MAP.dat", *mve[mk]))
-        for vw, vh, lin, pals in fast_varre_txps(vraw):
-            for pal in pals:
-                nk = cp._chave_p8(pal, lin, vw, vh)
-                if nk in mapa or nk in FONTES:
-                    continue
-                vk = match_txp(vw, vh, lin, pal)
-                if vk is not None:
-                    mapa[nk] = vk
-
-    log(f"Mapeamento estatico inicial: {len(mapa)} texturas casadas em START.dat/MAP.dat.")
-    return mapa
-
-
-def _escreve_map_txt(path, mapa):
-    tmp = path.with_suffix(".tmp")
-    with open(tmp, "w", encoding="utf-8", newline="\n") as f:
-        for nk, vk in sorted(mapa.items()):
-            f.write(f"{nk} {vk:016x}\n")
-    os.replace(tmp, path)
-
-
 def _eh_pack_convertido_dir(p):
     return (p / "index.bin").is_file() or (p / "vita3k" / "index.bin").is_file()
 
 
-def _prepara_diretorio_vita3k(src_root, dst_v3k, vita_data=None, log=print):
-    """Le PNGs brutos do Vita3K de src_root, deduplica, gera index.bin e copia para dst_v3k."""
-    Image = _importa_pil()
+def _tamanho_png(p):
+    with open(p, "rb") as f:
+        c = f.read(24)
+    if len(c) < 24 or c[:8] != b"\x89PNG\r\n\x1a\n" or c[12:16] != b"IHDR":
+        raise ValueError(p.name)
+    return struct.unpack(">II", c[16:24])
 
-    box = getattr(Image, "Resampling", Image).BOX
+
+def _prepara_diretorio_vita3k(src_root, dst_v3k, log=print):
+    """Copia todos os PNGs do pack bruto e gera o index.bin (uma entrada por imagem diferente)."""
+    try:
+        Image = _importa_pil()
+        box = getattr(Image, "Resampling", Image).BOX
+    except RuntimeError:
+        Image = None   # o Python do Project Nativ vem sem o Pillow; so as versoes antigas do port usavam a assinatura do index.bin
     arquivos = []
     for p in sorted(src_root.rglob("*.png")):
         m = HEX16.match(p.name)
@@ -260,7 +129,7 @@ def _prepara_diretorio_vita3k(src_root, dst_v3k, vita_data=None, log=print):
     dst_v3k.mkdir(parents=True, exist_ok=True)
     for old in list(dst_v3k.glob("*.png")):
         old.unlink()
-    for aux in ("index.bin", "map.txt", "misses.txt"):
+    for aux in ("index.bin", "map.txt", "misses.txt", "misses_v2.txt", "misses_v3.txt", "misses_v4.txt"):
         ap = dst_v3k / aux
         if ap.is_file():
             ap.unlink()
@@ -274,12 +143,21 @@ def _prepara_diretorio_vita3k(src_root, dst_v3k, vita_data=None, log=print):
         vk = int(hex_str, 16)
         if vk in vistos_vk:
             continue
+        vistos_vk.add(vk)
         try:
+            if Image is None:
+                w, h = _tamanho_png(p)
+                if not (0 < w <= MAX_DIM and 0 < h <= MAX_DIM):
+                    raise ValueError(p.name)
+                shutil.copy2(p, dst_v3k / f"{vk:016x}.png")
+                entries.append((vk, w, h, 1, bytes(1024)))
+                continue
             with Image.open(p) as im:
                 w, h = im.size
                 if w < 1 or h < 1 or w > MAX_DIM or h > MAX_DIM:
                     ignorados += 1
                     continue
+                shutil.copy2(p, dst_v3k / f"{vk:016x}.png")
                 rgba = im.convert("RGBA")
                 raw = rgba.tobytes()
                 md5 = hashlib.md5(raw).digest()
@@ -297,26 +175,21 @@ def _prepara_diretorio_vita3k(src_root, dst_v3k, vita_data=None, log=print):
             continue
 
         vistos_md5[md5] = vk
-        vistos_vk.add(vk)
-        out_png = dst_v3k / f"{vk:016x}.png"
-        shutil.copy2(p, out_png)
         entries.append((vk, w, h, has_alpha, sig16))
         if idx % 500 == 0:
             log(f"  {idx}/{len(arquivos)} processadas ({len(entries)} unicas)...")
 
     _escreve_index_bin(dst_v3k / "index.bin", entries)
-    mapa = _mapear_estatico(vita_data, entries, log=log) if vita_data else {}
-    if mapa:
-        _escreve_map_txt(dst_v3k / "map.txt", mapa)
-    log(f"Pack Vita3K pronto: {len(entries)} texturas unicas ({dups} duplicadas removidas, {ignorados} ignoradas).")
-    return len(entries), len(mapa)
+    n = len(list(dst_v3k.glob("*.png")))
+    log(f"Pack Vita3K pronto: {n} texturas ({len(entries)} imagens diferentes, {dups} repetidas em outra paleta).")
+    return n
 
 
-def _instala_zip_preconvertido(z, dst_v3k, prefixo, vita_data=None, log=print):
+def _instala_zip_preconvertido(z, dst_v3k, prefixo, log=print):
     dst_v3k.mkdir(parents=True, exist_ok=True)
     for old in list(dst_v3k.glob("*.png")):
         old.unlink()
-    for aux in ("index.bin", "map.txt", "misses.txt"):
+    for aux in ("index.bin", "map.txt", "misses.txt", "misses_v2.txt", "misses_v3.txt", "misses_v4.txt"):
         ap = dst_v3k / aux
         if ap.is_file():
             ap.unlink()
@@ -331,7 +204,7 @@ def _instala_zip_preconvertido(z, dst_v3k, prefixo, vita_data=None, log=print):
         rel = nome[len(prefixo) :]
         if "/" in rel or not rel or rel in (".", ".."):
             continue
-        if rel in ("index.bin", "map.txt") or HEX16.match(rel):
+        if rel == "index.bin" or HEX16.match(rel):
             alvo = dst_v3k / rel.lower()
             with z.open(info, "r") as src, open(alvo, "wb") as dst:
                 shutil.copyfileobj(src, dst, 1 << 20)
@@ -339,31 +212,47 @@ def _instala_zip_preconvertido(z, dst_v3k, prefixo, vita_data=None, log=print):
                 n_png += 1
 
     entries = _le_index_bin(dst_v3k / "index.bin")
-    if not (dst_v3k / "map.txt").is_file() and vita_data:
-        mapa = _mapear_estatico(vita_data, entries, log=log)
-        if mapa:
-            _escreve_map_txt(dst_v3k / "map.txt", mapa)
     log(f"Pack Vita3K importado do ZIP: {n_png} PNGs ({len(entries)} entradas no indice).")
-    return len(entries), 0
+    return n_png
 
 
-def instalar(origem, pasta_texturas, vita_data=None, substituir=True, log=print):
-    """Instala um pack Vita3K (pasta bruta, pasta convertida ou .zip) em <pasta_texturas>/vita3k."""
-    origem = Path(origem)
+def instalar(origem, pasta_texturas, substituir=True, log=print):
+    """Instala um pack Vita3K (pasta bruta, pasta convertida ou .zip) em <pasta_texturas>/vita3k.
+
+    O que estava la so sai depois de o pack novo entrar inteiro: um arquivo errado ou cortado nao apaga nada."""
     pasta_texturas = Path(pasta_texturas)
-    dst_v3k = pasta_texturas / "vita3k"
-    hd_dir = pasta_texturas / "hd"
-
+    dst_v3k, novo, velho = (pasta_texturas / n for n in ("vita3k", "vita3k.novo", "vita3k.velho"))
+    shutil.rmtree(novo, ignore_errors=True)
+    if velho.is_dir():
+        if dst_v3k.is_dir():
+            shutil.rmtree(velho, ignore_errors=True)
+        else:
+            velho.rename(dst_v3k)
+    try:
+        n = _instala_em(Path(origem), novo, log)
+        if not n:
+            raise RuntimeError(f"Nenhuma textura do Vita3K em {origem}")
+        if dst_v3k.is_dir():
+            dst_v3k.rename(velho)
+        novo.rename(dst_v3k)
+    finally:
+        shutil.rmtree(novo, ignore_errors=True)
+        if velho.is_dir() and not dst_v3k.is_dir():
+            velho.rename(dst_v3k)
+    shutil.rmtree(velho, ignore_errors=True)
     if substituir:
-        _limpa_hd_substituindo(hd_dir, log=log)
+        _limpa_hd_substituindo(pasta_texturas / "hd", log=log)
+    return n
 
+
+def _instala_em(origem, dst_v3k, log):
     if origem.is_dir():
         if _eh_pack_convertido_dir(origem):
             src_v3k = origem / "vita3k" if (origem / "vita3k" / "index.bin").is_file() else origem
             dst_v3k.mkdir(parents=True, exist_ok=True)
             for old in list(dst_v3k.glob("*.png")):
                 old.unlink()
-            for aux in ("index.bin", "map.txt", "misses.txt"):
+            for aux in ("index.bin", "map.txt", "misses.txt", "misses_v2.txt", "misses_v3.txt", "misses_v4.txt"):
                 ap = dst_v3k / aux
                 if ap.is_file():
                     ap.unlink()
@@ -371,18 +260,14 @@ def instalar(origem, pasta_texturas, vita_data=None, substituir=True, log=print)
             for f in src_v3k.iterdir():
                 if not f.is_file():
                     continue
-                if f.name in ("index.bin", "map.txt") or HEX16.match(f.name):
+                if f.name == "index.bin" or HEX16.match(f.name):
                     shutil.copy2(f, dst_v3k / f.name.lower())
                     if f.name.lower().endswith(".png"):
                         n_png += 1
             entries = _le_index_bin(dst_v3k / "index.bin")
-            if not (dst_v3k / "map.txt").is_file() and vita_data:
-                mapa = _mapear_estatico(vita_data, entries, log=log)
-                if mapa:
-                    _escreve_map_txt(dst_v3k / "map.txt", mapa)
             log(f"Pack Vita3K copiado: {n_png} PNGs.")
-            return len(entries)
-        cnt, _ = _prepara_diretorio_vita3k(origem, dst_v3k, vita_data=vita_data, log=log)
+            return n_png
+        cnt = _prepara_diretorio_vita3k(origem, dst_v3k, log=log)
         return cnt
 
     if origem.is_file() and origem.suffix.lower() == ".zip":
@@ -391,12 +276,13 @@ def instalar(origem, pasta_texturas, vita_data=None, substituir=True, log=print)
             idx_hits = [n for n in nomes if n == "index.bin" or n.endswith("/index.bin")]
             if idx_hits:
                 pref = idx_hits[0][: -len("index.bin")]
-                cnt, _ = _instala_zip_preconvertido(z, dst_v3k, pref, vita_data=vita_data, log=log)
+                cnt = _instala_zip_preconvertido(z, dst_v3k, pref, log=log)
                 return cnt
             png_hits = [n for n in nomes if HEX16.match(n.rsplit("/", 1)[-1])]
             if not png_hits:
                 raise RuntimeError("O ZIP nao contem index.bin nem texturas PNG do Vita3K (16 digitos hex).")
-            with tempfile.TemporaryDirectory() as td:
+            dst_v3k.mkdir(parents=True, exist_ok=True)
+            with tempfile.TemporaryDirectory(dir=dst_v3k) as td:   # no mesmo disco das texturas
                 td_p = Path(td)
                 for info in z.infolist():
                     if info.is_dir():
@@ -412,13 +298,39 @@ def instalar(origem, pasta_texturas, vita_data=None, substituir=True, log=print)
                         alvo = td_p / f"{base[:16].lower()}_{len(list(td_p.glob('*.png')))}.png"
                     with z.open(info, "r") as src, open(alvo, "wb") as dst:
                         shutil.copyfileobj(src, dst, 1 << 20)
-                cnt, _ = _prepara_diretorio_vita3k(td_p, dst_v3k, vita_data=vita_data, log=log)
+                cnt = _prepara_diretorio_vita3k(td_p, dst_v3k, log=log)
                 return cnt
 
     raise RuntimeError(f"Origem nao suportada: {origem}")
 
 
-def empacotar_zip(origem, zip_saida, vita_data=None, log=print):
+def completar(origem, dst_v3k, log=print):
+    """Acrescenta a um pack ja instalado os PNGs que as versoes anteriores descartavam por terem imagem repetida."""
+    origem, dst_v3k = Path(origem), Path(dst_v3k)
+    if not origem.is_dir() or _eh_pack_convertido_dir(origem):
+        return 0
+    n = 0
+    for p in origem.rglob("*.png"):
+        m = HEX16.match(p.name)
+        if m and not (dst_v3k / f"{m.group(1).lower()}.png").is_file():
+            shutil.copy2(p, dst_v3k / f"{m.group(1).lower()}.png")
+            n += 1
+    for velho in ("map.txt", "misses.txt", "misses_v2.txt", "misses_v3.txt", "misses_v4.txt"):
+        (dst_v3k / velho).unlink(missing_ok=True)
+    if n:
+        log(f"Pack Vita3K completado: mais {n} texturas.")
+    return n
+
+
+def acha_pack_bruto():
+    """A pasta original do pack (PNGs com o nome do Vita3K), se estiver ao lado do port."""
+    for cand in (AQUI / "texturas_vita3k", AQUI.parent / "PCSB00098" / "PCSB00098", AQUI / "PCSB00098" / "PCSB00098"):
+        if cand.is_dir() and not _eh_pack_convertido_dir(cand):
+            return cand
+    return None
+
+
+def empacotar_zip(origem, zip_saida, log=print):
     """Converte (se necessario) e gera um ZIP pronto para importar no launcher."""
     origem = Path(origem)
     zip_saida = Path(zip_saida)
@@ -428,10 +340,10 @@ def empacotar_zip(origem, zip_saida, vita_data=None, log=print):
             v3k_dir = origem / "vita3k" if (origem / "vita3k" / "index.bin").is_file() else origem
         else:
             v3k_dir = td_p / "vita3k"
-            instalar(origem, td_p, vita_data=vita_data, substituir=False, log=log)
+            instalar(origem, td_p, substituir=False, log=log)
         zip_saida.parent.mkdir(parents=True, exist_ok=True)
         tmp = zip_saida.with_suffix(".tmp")
-        arqs = [f for f in sorted(v3k_dir.iterdir()) if f.is_file() and (f.name in ("index.bin", "map.txt") or HEX16.match(f.name))]
+        arqs = [f for f in sorted(v3k_dir.iterdir()) if f.is_file() and (f.name == "index.bin" or HEX16.match(f.name))]
         with zipfile.ZipFile(tmp, "w", zipfile.ZIP_STORED) as z:
             for f in arqs:
                 z.write(f, f"vita3k/{f.name}")
@@ -462,7 +374,7 @@ def main():
     ap.add_argument("--origem", help="pasta do pack Vita3K (ex.: PCSB00098/PCSB00098) ou arquivo .zip")
     ap.add_argument("--nativ", help="pasta ProjectNativ (para localizar texturas/ e app0/Data/)")
     ap.add_argument("--pasta", type=Path, help="pasta texturas (em vez de --nativ)")
-    ap.add_argument("--vita-data", type=Path, help="pasta Data do Vita para mapeamento estatico inicial")
+    ap.add_argument("--vita-data", type=Path, help=argparse.SUPPRESS)
     ap.add_argument("--empacotar-zip", type=Path, help="gera um ZIP pronto para distribuicao/importacao")
     ap.add_argument("--nao-substituir", action="store_true", help="mantem texturas antigas em texturas/hd")
     a = ap.parse_args()
@@ -472,23 +384,14 @@ def main():
         sys.exit("ERRO: informe --origem (pasta ou .zip do pack Vita3K)")
 
     if a.empacotar_zip:
-        vdata = a.vita_data
-        if not vdata and (origem.parent / "Data" / "START.dat").is_file():
-            vdata = origem.parent / "Data"
-        empacotar_zip(origem, a.empacotar_zip, vita_data=vdata)
+        empacotar_zip(origem, a.empacotar_zip)
         return
 
     if not a.pasta and not a.nativ:
         sys.exit("ERRO: informe --nativ, --pasta ou --empacotar-zip")
 
     raiz = a.pasta or at.pasta_texturas(a.nativ)
-    vdata = a.vita_data
-    if not vdata and (raiz.parent / "app0" / "Data" / "START.dat").is_file():
-        vdata = raiz.parent / "app0" / "Data"
-    elif not vdata and (origem.parent / "Data" / "START.dat").is_file():
-        vdata = origem.parent / "Data"
-
-    instalar(origem, raiz, vita_data=vdata, substituir=not a.nao_substituir)
+    instalar(origem, raiz, substituir=not a.nao_substituir)
 
 
 if __name__ == "__main__":

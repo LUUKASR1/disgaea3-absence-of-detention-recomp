@@ -1,0 +1,58 @@
+{
+ "versoes": [
+  {
+   "versao": "1.1.0",
+   "data": "2026-12-26",
+   "notas": {
+    "pt-BR": [
+     "O pack de texturas do Vita3K entra inteiro, com a imagem certa em cada lugar.",
+     "Opções dentro do jogo: em Opções, L e R passam pelas páginas Jogo, Vídeo, Filtros, Controles, Teclas, Troféus, Cheats e Personagens.",
+     "Mouse no jogo todo: menus, base e batalha. Clique no chão para andar, num personagem para conversar e numa casa ou num inimigo para mandar o cursor.",
+     "Arrastar com o botão direito ou o do meio gira a câmera, e a roda aproxima e afasta. Um clique do direito volta, e um do meio abre o menu.",
+     "Troque as teclas dentro do jogo, ou volte para WASD + Espaço de uma vez.",
+     "Os botões na tela seguem o aparelho em uso: PlayStation, Xbox, Switch ou teclas.",
+     "Contador de FPS novo, simples ou detalhado, em qualquer canto.",
+     "Troféus de verdade, com lista no jogo e no launcher. A platina também chega para quem já tinha todos os outros.",
+     "Cheats novos: derrotar com 1 golpe, HL que nunca diminui e multiplicador de EXP. A página Personagens muda nível, mana e atributos.",
+     "Launcher: abas Troféus e Novidades, aviso de versão nova e tema claro."
+    ],
+    "en": [
+     "The Vita3K texture pack goes in whole, with the right picture in each place.",
+     "Settings inside the game: in Settings, L and R go through the Game, Video, Filters, Controls, Keys, Trophies, Cheats and Characters pages.",
+     "The mouse works everywhere: menus, base and battle. Click the ground to walk, a character to talk, and a panel or an enemy to send the cursor there.",
+     "Dragging with the right or the middle button turns the camera, and the wheel zooms. A right click goes back, and a middle click opens the menu.",
+     "Change the keys inside the game, or go back to WASD + Space at once.",
+     "The buttons on screen follow the device in use: PlayStation, Xbox, Switch or keys.",
+     "New FPS counter, simple or detailed, in any corner.",
+     "Real trophies, listed in the game and in the launcher. The platinum also arrives if you already had all the others.",
+     "New cheats: one hit kills, HL that never drops and an EXP multiplier. The Characters page changes level, mana and stats.",
+     "Launcher: Trophies and What's new tabs, new version notice and a light theme."
+    ],
+    "es": [
+     "El pack de texturas de Vita3K entra completo, con la imagen correcta en cada lugar.",
+     "Opciones dentro del juego: en Settings, L y R recorren las páginas Game, Video, Filters, Controls, Keys, Trophies, Cheats y Characters.",
+     "El ratón funciona en todo el juego: menús, base y batalla.",
+     "Arrastrar con el botón derecho o el central gira la cámara, y la rueda acerca y aleja. Un clic derecho vuelve, y uno central abre el menú.",
+     "Cambia las teclas dentro del juego, o vuelve a WASD + Espacio de una vez.",
+     "Los botones en pantalla siguen al dispositivo en uso: PlayStation, Xbox, Switch o teclas.",
+     "Nuevo contador de FPS, simple o detallado, en cualquier esquina.",
+     "Trofeos de verdad, con lista en el juego y en el launcher. El platino también llega a quien ya tenía todos los demás.",
+     "Trucos nuevos: derrotar de 1 golpe, HL que nunca baja y multiplicador de EXP. La página Characters cambia nivel, maná y atributos.",
+     "Launcher: pestañas Trofeos y Novedades, aviso de versión nueva y tema claro."
+    ],
+    "ja": [
+     "Vita3Kテクスチャパックがすべて正しい場所に適用されます。",
+     "ゲーム内の設定にページを追加しました。SettingsでL/Rを押すと切り替わります。",
+     "メニュー、拠点、戦闘のすべてでマウスが使えます。",
+     "右ボタンまたは中央ボタンのドラッグでカメラを回し、ホイールで拡大・縮小します。右クリックで戻り、中央クリックでメニューを開きます。",
+     "ゲーム内でキーを変更でき、WASD + Spaceに一度で戻せます。",
+     "画面のボタン表示は使用中の機器に合わせて変わります。",
+     "新しいFPS表示。簡易または詳細で、どの隅にも置けます。",
+     "トロフィーに対応し、ゲーム内とランチャーで一覧を見られます。",
+     "新しいチートとキャラクター編集ページを追加しました。",
+     "ランチャーにトロフィー、更新情報、新バージョンの通知、ライトテーマを追加しました。"
+    ]
+   }
+  }
+ ]
+}
