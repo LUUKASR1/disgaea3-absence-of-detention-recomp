@@ -5,7 +5,7 @@
  *   originais/<chave>_<L>x<A>_f<formato>_<r|c><r|c>.png   gravadas com "texture_dump" ligado
  *   hd/<chave>*.png                                       usadas no modo HD (hd_textures=1, tex_nearest=0)
  *   pixel_perfeito/<chave>*.png                           usadas no modo Pixel perfeito (tex_nearest=1; 1:1 RGBA sem IA)
- *   vita3k/{index.bin,<vita16>.png,map.txt,misses_v2.txt} pack de texturas do Vita3K casado nativamente
+ *   vita3k/{index.bin,<vita16>.png,map.txt,misses_v3.txt} pack de texturas do Vita3K casado nativamente
  * A chave (16 digitos hexadecimais) vem do conteudo, do formato, do tamanho e da paleta: e a mesma em qualquer PC.
  * Tudo que e lento (ler, descomprimir, gerar mips, casar, gravar) roda em threads proprias.
  */
@@ -188,7 +188,7 @@ static void load_v3k_cache(void) {
 			pack_hd.n = w;
 		}
 	}
-	snprintf(p, sizeof p, "%s/vita3k/misses_v2.txt", dir);
+	snprintf(p, sizeof p, "%s/vita3k/misses_v3.txt", dir);
 	f = fopen(p, "r");
 	if (f) {
 		char line[128];
@@ -291,13 +291,13 @@ static void compute_sig16(const uint8_t *px, int w, int h, uint8_t out[1024]) {
 	}
 }
 
-static void compute_sig128(const uint8_t *px, int w, int h, uint8_t *out) {
-	for (int oy = 0; oy < 128; oy++) {
-		int y0 = (oy * h) / 128, y1 = ((oy + 1) * h) / 128;
+static void compute_sig_n(const uint8_t *px, int w, int h, int sz, uint8_t *out) {
+	for (int oy = 0; oy < sz; oy++) {
+		int y0 = (oy * h) / sz, y1 = ((oy + 1) * h) / sz;
 		if (y1 <= y0) y1 = y0 + 1;
 		if (y1 > h) y1 = h;
-		for (int ox = 0; ox < 128; ox++) {
-			int x0 = (ox * w) / 128, x1 = ((ox + 1) * w) / 128;
+		for (int ox = 0; ox < sz; ox++) {
+			int x0 = (ox * w) / sz, x1 = ((ox + 1) * w) / sz;
 			if (x1 <= x0) x1 = x0 + 1;
 			if (x1 > w) x1 = w;
 			uint64_t sr = 0, sg = 0, sb = 0, sa = 0, cnt = 0;
@@ -312,7 +312,7 @@ static void compute_sig128(const uint8_t *px, int w, int h, uint8_t *out) {
 					cnt++;
 				}
 			}
-			uint8_t *d = out + (oy * 128 + ox) * 4;
+			uint8_t *d = out + (oy * sz + ox) * 4;
 			uint32_t avg_a = (uint32_t)((sa + cnt / 2) / cnt);
 			d[3] = (uint8_t)(avg_a > 255u ? 255u : avg_a);
 			if (sa > 0) {
@@ -329,25 +329,26 @@ static void compute_sig128(const uint8_t *px, int w, int h, uint8_t *out) {
 	}
 }
 
-static float cmp_sig128(const uint8_t *o128, const uint8_t *v128, float *out_iou, float *out_rgb, float *out_opp) {
+static void cmp_sig_n(const uint8_t *o, const uint8_t *v, int sz, float *out_iou, float *out_rgb, float *out_opp) {
 	uint32_t u = 0, inter = 0, rgb_d = 0, rgb_c = 0, col_d = 0, col_c = 0, tot_a = 0;
-	for (size_t i = 0; i < 128u * 128u * 4u; i += 4) {
-		int oa = o128[i + 3], va = v128[i + 3];
-		if (oa > 32 || va > 32) {
+	size_t nbytes = (size_t)sz * (size_t)sz * 4u;
+	for (size_t i = 0; i < nbytes; i += 4) {
+		int oa = o[i + 3], va = v[i + 3];
+		if (oa > 24 || va > 24) {
 			u++;
 			int da = oa - va; if (da < 0) da = -da;
 			tot_a += (uint32_t)da;
-			if (oa > 32 && va > 32) inter++;
+			if (oa > 24 && va > 24) inter++;
 		}
-		if (oa > 128 && va > 128) {
-			int or_ = o128[i], og = o128[i + 1], ob = o128[i + 2];
-			int vr = v128[i], vg = v128[i + 1], vb = v128[i + 2];
+		if (oa > 96 && va > 96) {
+			int or_ = o[i], og = o[i + 1], ob = o[i + 2];
+			int vr = v[i], vg = v[i + 1], vb = v[i + 2];
 			int dr = or_ - vr; if (dr < 0) dr = -dr;
 			int dg = og - vg; if (dg < 0) dg = -dg;
 			int db = ob - vb; if (db < 0) db = -db;
 			rgb_d += (uint32_t)(dr + dg + db);
 			rgb_c += 3;
-			if ((or_ + og + ob > 100) || (vr + vg + vb > 100)) {
+			if ((or_ + og + ob > 90) || (vr + vg + vb > 90)) {
 				int d1 = (or_ - og) - (vr - vg); if (d1 < 0) d1 = -d1;
 				int d2 = (og - ob) - (vg - vb); if (d2 < 0) d2 = -d2;
 				col_d += (uint32_t)(d1 + d2);
@@ -355,15 +356,13 @@ static float cmp_sig128(const uint8_t *o128, const uint8_t *v128, float *out_iou
 			}
 		}
 	}
-	float iou = u ? (float)inter / (float)u : 0.0f;
-	float rgb = rgb_c ? (float)rgb_d / (float)rgb_c : (u ? (float)tot_a / (float)u : 999.0f);
-	float opp = col_c ? (float)col_d / (float)col_c : 0.0f;
-	*out_iou = iou; *out_rgb = rgb; *out_opp = opp;
-	return (1.0f - iou) * 120.0f + rgb + opp * 0.5f;
+	*out_iou = u ? (float)inter / (float)u : 0.0f;
+	*out_rgb = rgb_c ? (float)rgb_d / (float)rgb_c : (u ? (float)tot_a / (float)u : 999.0f);
+	*out_opp = col_c ? (float)col_d / (float)col_c : 0.0f;
 }
 
-typedef struct V3kCand { const V3kEntry *e; float coarse; float d16; } V3kCand;
-typedef struct V3kEval { const V3kEntry *e; float sc; float iou; float rgb; float opp; float d16; } V3kEval;
+typedef struct V3kCand { const V3kEntry *e; float coarse; float iou16; float d16; } V3kCand;
+typedef struct V3kEval { const V3kEntry *e; float sc; float i16; float i32; float i64; float r64; float o64; float d16; } V3kEval;
 
 static const V3kEntry *match_v3k(const uint8_t *rgba, int w, int h) {
 	if (!v3k_n || w < 16 || h < 16 || (w < 32 && h < 32) || rgba_trivial(rgba, w, h)) return 0;
@@ -406,15 +405,18 @@ static const V3kEntry *match_v3k(const uint8_t *rgba, int w, int h) {
 		if (n_top < TOP_K || coarse < top[n_top - 1].coarse) {
 			int pos = n_top < TOP_K ? n_top++ : TOP_K - 1;
 			while (pos > 0 && coarse < top[pos - 1].coarse) { top[pos] = top[pos - 1]; pos--; }
-			top[pos] = (V3kCand){ e, coarse, d16 };
+			top[pos] = (V3kCand){ e, coarse, iou16, d16 };
 		}
 	}
 	if (!n_top) return 0;
 
-	uint8_t *o128 = malloc(128u * 128u * 4u);
-	uint8_t *v128 = malloc(128u * 128u * 4u);
-	if (!o128 || !v128) { free(o128); free(v128); return 0; }
-	compute_sig128(rgba, w, h, o128);
+	uint8_t *o32 = malloc(32u * 32u * 4u);
+	uint8_t *v32 = malloc(32u * 32u * 4u);
+	uint8_t *o64 = malloc(64u * 64u * 4u);
+	uint8_t *v64 = malloc(64u * 64u * 4u);
+	if (!o32 || !v32 || !o64 || !v64) { free(o32); free(v32); free(o64); free(v64); return 0; }
+	compute_sig_n(rgba, w, h, 32, o32);
+	compute_sig_n(rgba, w, h, 64, o64);
 
 	int n_eval = n_top;
 	if (top[0].d16 <= 2.5f && (n_top == 1 || top[1].coarse - top[0].coarse >= 8.0f))
@@ -428,30 +430,36 @@ static const V3kEntry *match_v3k(const uint8_t *rgba, int w, int h) {
 		int vw = 0, vh = 0, comp = 0;
 		uint8_t *px = stbi_load(path, &vw, &vh, &comp, 4);
 		if (!px) continue;
-		compute_sig128(px, vw, vh, v128);
+		compute_sig_n(px, vw, vh, 32, v32);
+		compute_sig_n(px, vw, vh, 64, v64);
 		stbi_image_free(px);
-		float iou = 0, rgb = 0, opp = 0;
-		float sc = cmp_sig128(o128, v128, &iou, &rgb, &opp);
-		ev[n_checked] = (V3kEval){ top[i].e, sc, iou, rgb, opp, top[i].d16 };
+		float i32 = 0, r32 = 0, o_unused = 0;
+		float i64 = 0, r64 = 0, o64_val = 0;
+		cmp_sig_n(o32, v32, 32, &i32, &r32, &o_unused);
+		cmp_sig_n(o64, v64, 64, &i64, &r64, &o64_val);
+		(void)r32;
+		float sc = (1.0f - i32) * 100.0f + r64 + o64_val * 0.6f;
+		ev[n_checked] = (V3kEval){ top[i].e, sc, top[i].iou16, i32, i64, r64, o64_val, top[i].d16 };
 		if (best_idx < 0 || sc < ev[best_idx].sc) best_idx = n_checked;
 		n_checked++;
 	}
-	free(o128);
-	free(v128);
+	free(o32); free(v32); free(o64); free(v64);
 	if (best_idx < 0) return 0;
 
 	V3kEval b = ev[best_idx];
 	float s_rgb = 999.0f;
 	for (int i = 0; i < n_checked; i++)
-		if (i != best_idx && ev[i].rgb < s_rgb) s_rgb = ev[i].rgb;
+		if (i != best_idx && ev[i].r64 < s_rgb) s_rgb = ev[i].r64;
 
 	int accept = 0;
-	if (b.iou >= 0.95f) {
-		if (b.rgb <= 14.0f || b.d16 <= 2.5f || (n_checked >= 2 && b.rgb <= 30.0f && (s_rgb - b.rgb) >= 15.0f))
+	if (b.i64 >= 0.94f) {
+		if (b.r64 <= 14.0f || b.d16 <= 2.5f || (n_checked >= 2 && b.r64 <= 30.0f && (s_rgb - b.r64) >= 15.0f))
 			accept = 1;
-	} else if (b.iou >= 0.78f && ((b.rgb <= 33.0f && b.opp <= 21.5f) || (b.rgb <= 40.0f && b.opp <= 14.0f))) {
+	} else if (b.i64 >= 0.78f && ((b.r64 <= 31.0f && b.o64 <= 19.5f) || (b.r64 <= 36.0f && b.o64 <= 13.0f)) && b.r64 <= s_rgb + 0.5f) {
 		accept = 1;
-	} else if (b.iou >= 0.72f && n_checked >= 2 && b.rgb <= 55.0f && (s_rgb - b.rgb) >= 18.0f) {
+	} else if (b.i32 >= 0.76f && b.i64 >= 0.72f && b.i16 >= 0.88f && b.r64 <= 33.5f && b.o64 <= 21.5f && b.r64 <= s_rgb) {
+		accept = 1;
+	} else if (b.i32 >= 0.80f && b.i64 >= 0.78f && n_checked >= 2 && b.r64 <= 48.0f && ((s_rgb - b.r64) >= 18.0f || (b.i64 >= 0.86f && (s_rgb - b.r64) >= 10.0f))) {
 		accept = 1;
 	}
 
@@ -510,7 +518,7 @@ static void *worker(void *arg) {
 				it->state = FAILED;
 				if (!hit && set_add(&miss_set, j->key)) {
 					char line[32]; snprintf(line, sizeof line, "%016llx\n", (unsigned long long)j->key);
-					record_v3k_line("misses_v2.txt", line);
+					record_v3k_line("misses_v3.txt", line);
 				}
 			}
 		} else if (j->it) {
