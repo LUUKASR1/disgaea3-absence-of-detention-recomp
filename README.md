@@ -94,6 +94,7 @@
 ### 🤝 Support &amp; Credits
 
 Open an [issue](https://github.com/LUUKASR1/disgaea3-absence-of-detention-recomp/issues) with logs (`port\preparar.log` / `session.log`).
+🙏 **Thanks &amp; contributions:** huge thanks to everyone reporting bugs, testing, and sharing logs on [GitHub Issues](https://github.com/LUUKASR1/disgaea3-absence-of-detention-recomp/issues) (including [@Aielcit](https://github.com/Aielcit)), and special thanks to **`jhonatankiller1987`** (Discord &amp; Reddit) for constantly testing builds and sending logs.
 ☕ Optional support: [Buy Me a Coffee](https://buymeacoffee.com/LUUKASR).
 Built on [Project Nativ](https://github.com/TheLostPantheon/nativ) v0.1.6 (GPL-2.0+); PT-BR base and PS3 textures come from [disgaea3-absence-of-justice-recomp](https://github.com/LUUKASR1/disgaea3-absence-of-justice-recomp). [Manual](LEIA-ME.md) · [Code signing policy](CODE_SIGNING_POLICY.md) · [License](LICENSE)
 
@@ -111,5 +112,9 @@ Built on [Project Nativ](https://github.com/TheLostPantheon/nativ) v0.1.6 (GPL-2
 - 🎞️ **60.000 FPS cravados por padrão no Android:** instalações novas abrem com `anisotropy = 0` e `d3_filter = 0` (validado no **AYN Odin 2 Portal** na batalha contra a Raspberyl em `2x` / `2048×1088` — 9.000 quadros seguidos sem quedas).
 - 🌍 **Tradução PT-BR 100% completa (`talk.dat` — 1.1.4 / 1.6.1):** **+5.716 falas únicas** (`15.164 / 16.010` grupos, **`0`** linhas em inglês restantes!), incluindo tutoriais do **Quociente de Honra**, **Raspberyl Mode**, capítulos extras, DLCs e diálogos da base.
 - 🎨 **Tema gótico Disgaea D2 no Android (1.6.0):** obsidiana, prata, ouro e carmesim, layout responsivo em **`4:3`** (RG477M) e **`16:9`** (Odin 2 Portal), fim do overlay ImGui duplicado (`Select + Start`, `≡`, `Voltar` → launcher com `RESUME`/`VOLTAR`) e pausa/retomada segura no Vulkan.
+
+### 🤝 Agradecimentos e Contribuições
+
+Muito obrigado a todos que testam, reportam problemas e enviam logs nas [Issues do GitHub](https://github.com/LUUKASR1/disgaea3-absence-of-detention-recomp/issues) (incluindo [@Aielcit](https://github.com/Aielcit)), e um agradecimento especial ao **`jhonatankiller1987`** (Discord e Reddit) por estar sempre testando as versões e enviando logs.
 
 Veja a galeria e o comparativo interativo acima ([compare.html](https://luukasr1.github.io/disgaea3-absence-of-detention-recomp/compare.html)) e o guia completo em [LEIA-ME.md](LEIA-ME.md) e [android/LEIA-ME.md](android/LEIA-ME.md).
