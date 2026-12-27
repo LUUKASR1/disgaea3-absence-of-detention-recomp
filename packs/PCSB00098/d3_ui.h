@@ -36,7 +36,7 @@ float d3_mouse_giro(void);                             /* quanto a camera deve g
 extern int d3_mouse_opcoes;                            /* a tela de opcoes esta aberta neste quadro */
 /* opcoes que a janela do Nativ aplica (f10_d3.inc) */
 enum { OP_FPS30, OP_PULAR, OP_VOLUME, OP_OSD, OP_TEXTO, OP_F10, OP_CHEIA, OP_ESCALA, OP_PROPORCAO, OP_HUD, OP_AJUSTE, OP_SUAVE, OP_NITIDEZ, OP_ANISO,
-       OP_TEXTURAS, OP_FILTRO, OP_FORCA, OP_MOUSE, OP_CAMERA, OP_SENS, OP_DEDO, OP_CANTO, OP_ICONES, OP_N };
+       OP_TEXTURAS, OP_FILTRO, OP_FORCA, OP_MOUSE, OP_CAMERA, OP_SENS, OP_DEDO, OP_CANTO, OP_ICONES, OP_FIXA, OP_N };
 /* as teclas (f10_d3.inc publica os nomes; d3_opcoes.c mostra e pede a troca) */
 enum { D3T_N = 16 };
 extern char d3_tecla_nome[D3T_N][24]; extern int d3_tecla_espera, d3_tecla_padrao;   /* atomicos: a acao que espera uma tecla ou -1; pedir WASD + Espaco */

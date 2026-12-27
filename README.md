@@ -36,7 +36,7 @@
 > **Projeto comunitário em melhoria contínua. Qualquer ajuda é bem-vinda**: testes em outros PCs, relatos de erro com log, capturas de tela, tradução e código.
 > **Nenhum arquivo do jogo, atualização, firmware, chave, save ou código compilado do jogo é distribuído.** Você precisa da sua própria cópia. Projeto independente, sem vínculo com os detentores dos direitos.
 
-> **Esta página descreve a 1.1.0.** Se a versão do Windows em Releases ainda for a 1.0.4, a 1.1.0 ainda não saiu.
+> **Esta página descreve a 1.1.2 do Windows.** Os pacotes de textura e o APK do Android estão na [release 1.1.1](https://github.com/LUUKASR1/disgaea3-absence-of-detention-recomp/releases/tag/v1.1.1).
 >
 > **Já joga em uma versão anterior?** Extraia a nova por cima da pasta `port` e rode `Preparar Disgaea 3.bat` de novo. Saves, opções e texturas ficam. O [pack HD opcional](https://github.com/LUUKASR1/disgaea3-absence-of-detention-recomp/releases/download/v1.0.4/vita3k_pack.zip) é o mesmo da 1.0.4: quem já instalou não precisa baixar outra vez.
 
@@ -160,7 +160,7 @@ Nasceu da paixão por Disgaea, em especial **Disgaea 3**, e é um projeto comuni
 > **Community project, improved continuously. Any help is welcome**: testing on other PCs, bug reports with logs, screenshots, translations and code.
 > **No game files, updates, firmware, keys, saves or compiled game code are distributed.** You need your own copy. Independent project, not affiliated with the rights holders.
 
-> **This page describes 1.1.0.** If the Windows version in Releases is still 1.0.4, 1.1.0 is not out yet.
+> **This page describes 1.1.2 for Windows.** The texture packs and the Android APK are in the [1.1.1 release](https://github.com/LUUKASR1/disgaea3-absence-of-detention-recomp/releases/tag/v1.1.1).
 >
 > **Already playing an earlier version?** Extract the new one over the `port` folder and run `Preparar Disgaea 3.bat` again. Saves, settings and textures stay. The [optional HD pack](https://github.com/LUUKASR1/disgaea3-absence-of-detention-recomp/releases/download/v1.0.4/vita3k_pack.zip) is the same one from 1.0.4: if you already installed it, you do not need to download it again.
 

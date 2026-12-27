@@ -1,6 +1,32 @@
 {
  "versoes": [
   {
+   "versao": "1.1.2",
+   "data": "2026-12-27",
+   "notas": {
+    "pt-BR": [
+     "Câmera na batalha (Opções > Controles): cada batalha pode começar com o zoom, ou o zoom e o giro, que você deixou na última.",
+     "Corrigida a trava com a tela cheia ligada em placas AMD (visto em uma Radeon integrada).",
+     "Para atualizar, rode o Preparar Disgaea 3.bat depois de extrair."
+    ],
+    "en": [
+     "Battle camera (Settings > Controls): each battle can start with the zoom, or the zoom and angle, you left in the last one.",
+     "Fixed the freeze with full screen on for AMD graphics (seen on an integrated Radeon).",
+     "To update, run Preparar Disgaea 3.bat after extracting."
+    ],
+    "es": [
+     "Cámara en batalla (Opciones > Controles): cada batalla puede empezar con el zoom, o el zoom y el giro, que dejaste en la última.",
+     "Corregido el bloqueo con la pantalla completa activada en gráficas AMD (visto en una Radeon integrada).",
+     "Para actualizar, ejecuta Preparar Disgaea 3.bat después de extraer."
+    ],
+    "ja": [
+     "戦闘カメラ（オプション > 操作）：前回の戦闘のズーム、またはズームと向きのまま次の戦闘を始められます。",
+     "AMDのGPUでフルスクリーン時に固まる問題を修正しました（内蔵Radeonで確認）。",
+     "更新するには、展開後に Preparar Disgaea 3.bat を実行してください。"
+    ]
+   }
+  },
+  {
    "versao": "1.1.1",
    "data": "2026-12-26",
    "notas": {

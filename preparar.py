@@ -369,6 +369,11 @@ static TexEntry *get_texture_folha(const GfxTexture *t) {
 typedef struct {
 	uint32_t addr, width, height, stride, format;
 """),
+    # tela cheia nas placas AMD: a SDL pede ao swapchain tantas imagens quantos os quadros em voo, e a AMD aceita 1 so em tela cheia; com vsync
+    # o jogo travava esperando a proxima imagem (issue 1, Radeon do Ryzen 5 5600GT). Com mailbox a SDL ja pede 3
+    ("runtime/ui/window.c",
+     '\t\tif (frames_in_flight < 1) frames_in_flight = 1; if (frames_in_flight > 3) frames_in_flight = 3;\n',
+     '\t\tif (frames_in_flight < 1) frames_in_flight = 1; if (frames_in_flight > 3) frames_in_flight = 3;\n#ifdef _WIN32\n\t\tif (frames_in_flight < 2 && !self_paced && !strcmp(SDL_GetGPUDeviceDriver(gpu), "vulkan")) frames_in_flight = 2;   /* (D3) nunca uma imagem so */\n#endif\n'),
     # as teclas escolhidas dentro do jogo (packs/PCSB00098/d3_opcoes.c)
     ("runtime/ui/window.c",
      "\t\t\tif (e.type == SDL_EVENT_KEY_DOWN && !e.key.repeat && e.key.key == SDLK_F10) { overlay_toggle();",

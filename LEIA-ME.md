@@ -47,7 +47,7 @@ Para testar sem desligar o PC: variáveis `DISGAEA3_WATCHDOG_DRYRUN=1` (só regi
 - **Menus**: apontar escolhe a linha, o botão esquerdo confirma, o direito volta (sem menu aberto, abre o menu), o do meio abre o menu (△) e a roda anda na lista. Clicar numa dica da tela (□ Padrão, ○ Sair) aperta aquele botão. Na tela Opções, clicar na metade direita do valor aumenta e na esquerda diminui.
 - **Base**: clique no chão para andar até lá e num personagem para ir até ele e conversar. Segurar o botão anda na direção do ponteiro.
 - **Batalha**: clique numa casa, num personagem ou num inimigo para levar o cursor até ele; clicar onde o cursor já está confirma.
-- **Câmera**: arraste com o botão direito ou com o do meio; sem arrastar, eles valem como clique. No mapa, a roda aproxima e afasta.
+- **Câmera**: arraste com o botão direito ou com o do meio; sem arrastar, eles valem como clique. No mapa, a roda aproxima e afasta. Para cada batalha começar com o zoom que você deixou, mude **Câmera na batalha** em Opções > Controles.
 - **Teclado**: WASD anda (e move o cursor na batalha), Espaço = ×, C = ○, F = □, E = △, Q = L, R = R, Enter = Start, Tab = Select, setas = direcional. Para trocar, veja a página **Teclas** abaixo.
 - **Mãozinha**: some enquanto o mouse está em uso e volta com teclado, controle ou roda.
 - **Botões na tela**: o jogo mostra os botões do aparelho em uso (PlayStation, Xbox, Switch ou as teclas). Em **Controles > Botões na tela** dá para fixar um deles. Os desenhos são feitos na hora por `d3_botoes.c`; nenhuma imagem acompanha o port.
@@ -62,7 +62,7 @@ A tela **Opções** do próprio jogo (no título, na base e na batalha) ganhou p
 2. **Jogo**: texto do jogo, 30/60 quadros, volume geral, pular a abertura, contador de FPS (simples, detalhado ou texto completo) e o canto dele, idioma do F10. Com Opções aberta, o contador vai para a área livre à direita, para não cobrir o texto; na lista de troféus ele some.
 3. **Vídeo**: tela cheia, resolução interna, proporção, menus em tela larga, preenchimento, suavização, anisotrópico.
 4. **Filtros**: texturas (HD, Pixel, Original), filtro de imagem, força, nitidez.
-5. **Controles**: mouse no jogo, câmera com o mouse, velocidade, esconder a mãozinha, botões na tela.
+5. **Controles**: mouse no jogo, câmera com o mouse, velocidade, câmera na batalha (do jogo, manter zoom, ou zoom e giro), esconder a mãozinha, botões na tela.
 6. **Teclas**: confirme numa linha e aperte a tecla nova (Esc cancela). A primeira linha volta tudo para WASD + Espaço de uma vez.
 7. **Troféus**: os 54, com ícone, nome, como ganhar, data e progresso; □ mostra todos, só os conquistados ou só os que faltam. Quem já tinha todos os outros recebe a platina ao abrir o jogo.
 8. **Cheats**: os do F10, mais "Derrotar com 1 golpe", "HL nunca diminui" e o multiplicador de EXP. Só funcionam com um save carregado.

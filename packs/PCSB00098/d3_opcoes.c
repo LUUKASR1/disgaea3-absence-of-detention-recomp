@@ -42,6 +42,7 @@ static const Item itens[] = {
 	{ P_CONTROLE, OP_MOUSE, 1, T("Mouse no jogo", "Mouse in the game"), T("Clique esquerdo confirma e anda. Direito volta. Meio abre o menu.", "Left click confirms and walks. Right goes back. Middle opens the menu."), LD },
 	{ P_CONTROLE, OP_CAMERA, 1, T("Câmera com o mouse", "Mouse camera"), T("Arraste com o botão direito ou o do meio.", "Drag with the right or the middle button."), LD },
 	{ P_CONTROLE, OP_SENS, 10, T("Velocidade da câmera", "Camera speed"), T("Vale para o mouse.", "For the mouse."), {{0}} },
+	{ P_CONTROLE, OP_FIXA, 0, T("Câmera na batalha", "Battle camera"), T("Cada batalha começa como você deixou a última.", "Each battle starts the way you left the last one."), { T("Do jogo", "Game default"), T("Manter zoom", "Keep zoom"), T("Zoom e giro", "Zoom and angle") } },
 	{ P_CONTROLE, OP_DEDO, 1, T("Esconder a mãozinha", "Hide the hand"), T("Com o mouse em uso, só o ponteiro aparece.", "While the mouse is in use only the pointer shows."), LD },
 	{ P_CONTROLE, OP_ICONES, 0, T("Botões na tela", "Buttons shown"), T("Automático segue o aparelho em uso.", "Automatic follows the device in use."), { T("Automático", "Automatic"), T("PlayStation", "PlayStation"), T("Xbox", "Xbox"), T("Teclas", "Keys") } },
 	{ P_CHEATS, C_HL1, -1, T("Ganhar 1.000.000 de HL", "Get 1,000,000 HL"), T("Fica no save quando você salvar.", "Kept in your save when you save."), {{0}} },

@@ -173,7 +173,7 @@ static int d3_fps_desenha(ImDrawList *dl, float barra) {
 static void d3op_quadro(void) {
 	static const char *const props[4] = {"native", "21:9", "32:9", "window"}, *const huds[3] = {"edges", "16:9", "stretch"}, *const lids[4] = {"pt-BR", "en", "es", "ja"}, *const txt[2] = {"en", "pt-BR"};
 	static const int an[5] = {0, 2, 4, 8, 16};
-	enum { FPS30, PULAR, VOLUME, OSD, TEXTO, F10, CHEIA, ESCALA, PROPORCAO, HUD, AJUSTE, SUAVE, NITIDEZ, ANISO, TEXTURAS, FILTRO, FORCA, MOUSE, CAMERA, SENS, DEDO, CANTO, ICONES, N };
+	enum { FPS30, PULAR, VOLUME, OSD, TEXTO, F10, CHEIA, ESCALA, PROPORCAO, HUD, AJUSTE, SUAVE, NITIDEZ, ANISO, TEXTURAS, FILTRO, FORCA, MOUSE, CAMERA, SENS, DEDO, CANTO, ICONES, FIXA, N };
 	int pediu = 0, v;
 	for (int i = 0; i < N; i++) {
 		if ((v = __atomic_exchange_n(&d3op_pedido[i], -1, __ATOMIC_ACQUIRE)) < 0) continue;
@@ -202,6 +202,7 @@ static void d3op_quadro(void) {
 		case DEDO: settings_set_int("d3_mouse_dedo", v); break;
 		case CANTO: settings_set_int("d3_fps_canto", v); break;
 		case ICONES: settings_set_int("d3_icones", v); break;
+		case FIXA: settings_set_int("d3_camera_fixa", v); break;
 		}
 	}
 	if (pediu) settings_save();
@@ -215,7 +216,7 @@ static void d3op_quadro(void) {
 	q[ANISO] = 4; for (int i = 0, a = settings_int("anisotropy", 16); i < 5; i++) if (an[i] == a) q[ANISO] = i;
 	q[TEXTURAS] = settings_int("tex_nearest", 0) ? 1 : settings_int("hd_textures", 1) ? 0 : 2; q[FILTRO] = settings_int("d3_filter", 0); q[FORCA] = (int)lround(settings_float("filter_strength", 0.6) * 10);
 	q[MOUSE] = settings_int("d3_mouse", 1) != 0; q[CAMERA] = settings_int("d3_mouse_camera", 1) != 0; q[SENS] = settings_int("d3_mouse_vel", 10); q[DEDO] = settings_int("d3_mouse_dedo", 1) != 0;
-	q[CANTO] = settings_int("d3_fps_canto", 0) & 3; q[ICONES] = settings_int("d3_icones", 0);
+	q[CANTO] = settings_int("d3_fps_canto", 0) & 3; q[ICONES] = settings_int("d3_icones", 0); q[FIXA] = settings_int("d3_camera_fixa", 0);
 	d3_aparelho(q[ICONES]);
 	for (int i = 0; i < N; i++) if (__atomic_load_n(&d3op_pedido[i], __ATOMIC_ACQUIRE) < 0) __atomic_store_n(&d3op_valor[i], q[i], __ATOMIC_RELAXED);
 	__atomic_store_n(&d3op_max[ESCALA], gfx_gpu_render_scale_max(), __ATOMIC_RELAXED);

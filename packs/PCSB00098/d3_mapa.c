@@ -21,7 +21,9 @@ int d3_mapa_ocupado(void) { return vai.fase || pede.quer; }
 void d3_mapa_para(void) { vai.fase = 0; pede.quer = 0; }
 void d3_mapa_clique(int x, int y) { vai.fase = 0; pede.quer = 1; pede.x = x; pede.y = y; }
 void d3_mapa_zoom(int n) { zoom += (float)n; }
-void d3_mapa_quadro(void) { if (vivo > 0) vivo--; }
+static int cam_salva;                                    /* a camera escolhida ainda nao foi para o arquivo */
+void settings_save(void);
+void d3_mapa_quadro(void) { if (vivo > 0 && !--vivo && cam_salva) { cam_salva = 0; settings_save(); } }
 
 static int batalha(void) { return RD8(0x84cb6877u) == 1; }
 static float largo(void) { const double k = aspect_widen(); return k > 1 ? (float)k : 1; }
@@ -66,9 +68,50 @@ int d3_mapa_alvo(int x, int y) {
 	memset(&vai, 0, sizeof vai); vai.gente = g; vai.fase = 4; return 1;
 }
 
+/* "Camera na batalha": o que o jogador escolheu numa batalha volta quando ele recebe o mapa de novo. O zoom sao tres coisas: a distancia
+ * (+0xe8, e +0x158 no fim da animacao), a inclinacao (+0xdc, copias em +0x128 e +0x188) e o nivel de 0 a 2 que os botoes do jogo usam (a
+ * distancia dele, em [0x83990770] + 0x143e72); o giro e +0xe0, com copias em +0x12c e +0x18c */
+#include "settings.h"
+enum { DIST, INCL, GIRO, NCAM };
+static float cam_de[NCAM], cam_vi[NCAM], cam_fica[NCAM]; static int cam_nivel, cam_tem = -1, cam_mudou, cam_anda;   /* cam_anda: quadros que faltam */
+static uint32_t nivel_em(void) { const uint32_t p = RD32(0x83990770u); return p ? p + 0x143e72u : 0; }
+static void cam_le(float v[NCAM]) { v[DIST] = F(CAM + 0xe8); v[INCL] = F(CAM + 0xdc); v[GIRO] = F(CAM + 0xe0); }
+static void camera_batalha(int voltou) {
+	const int modo = __atomic_load_n(&d3op_valor[OP_FIXA], __ATOMIC_RELAXED); float v[NCAM]; cam_le(v);
+	if (cam_tem < 0) {   /* a escolha da ultima vez que o jogo foi aberto */
+		cam_fica[DIST] = (float)settings_int("d3_camera_dist", 0); cam_fica[INCL] = settings_int("d3_camera_incl", 0) / 1000.0f; cam_fica[GIRO] = settings_int("d3_camera_giro", 0) / 1000.0f;
+		cam_nivel = settings_int("d3_camera_nivel", 0); cam_tem = cam_fica[DIST] >= 300 && cam_fica[DIST] <= 3000 && cam_fica[INCL] > 0.1f && cam_fica[INCL] < 1.5f;
+	}
+	const int parada = F(CAM + 0x160) <= 0 && F(CAM + 0x1a0) <= 0 && (int32_t)RD32(0x850ba33cu) <= 0;
+	if (!batalha()) { cam_anda = 0; memcpy(cam_vi, v, sizeof v); return; }
+	if (voltou) { memcpy(cam_vi, v, sizeof v); if (modo && cam_tem) cam_anda = 10; }
+	if (cam_anda > 0) {
+		if (!parada) return;
+		if (cam_anda == 10) {
+			memcpy(cam_de, v, sizeof v); const float g = cam_fica[GIRO] - v[GIRO];
+			if (fabsf(cam_fica[DIST] - v[DIST]) < 1 && fabsf(cam_fica[INCL] - v[INCL]) < 0.002f && (modo < 2 || fabsf(remainderf(g, 6.2831853f)) < 0.002f)) { cam_anda = 0; return; }
+		}
+		const float k = 1 - (float)--cam_anda / 10, d = cam_de[DIST] + (cam_fica[DIST] - cam_de[DIST]) * k, i = cam_de[INCL] + (cam_fica[INCL] - cam_de[INCL]) * k;
+		WF(CAM + 0xe8, d); WF(CAM + 0x158, d); WF(CAM + 0xdc, i); WF(CAM + 0x128, i); WF(CAM + 0x188, i);
+		if (modo == 2) { const float g = remainderf(cam_de[GIRO] + remainderf(cam_fica[GIRO] - cam_de[GIRO], 6.2831853f) * k, 6.2831853f); WF(CAM + 0xe0, g); WF(CAM + 0x12c, g); WF(CAM + 0x18c, g); }
+		if (!cam_anda && cam_nivel && nivel_em()) WR16(nivel_em(), (uint16_t)cam_nivel);
+		cam_le(cam_vi); return;
+	}
+	if (!parada) { cam_mudou = 1; return; }                  /* o jogador girou ou mudou o zoom: guarda quando parar */
+	if (cam_mudou || memcmp(v, cam_vi, sizeof v)) {
+		cam_mudou = 0; memcpy(cam_vi, v, sizeof v); memcpy(cam_fica, v, sizeof v); cam_nivel = nivel_em() ? RD16(nivel_em()) : 0; cam_tem = 1;
+		settings_set_int("d3_camera_dist", (int)lroundf(v[DIST])); settings_set_int("d3_camera_incl", (int)lroundf(v[INCL] * 1000)); settings_set_int("d3_camera_giro", (int)lroundf(v[GIRO] * 1000));
+		settings_set_int("d3_camera_nivel", cam_nivel); cam_salva = 1;
+	}
+}
+
 /* entrada de 0x810bacf6: o mapa e do jogador neste quadro */
 void d3_mapa_camera(Cpu *c) {
-	vivo = 6;
+	const int voltou = vivo <= 0; vivo = 6; camera_batalha(voltou);
+	if (getenv("D3_CAM_LOG")) {
+		static float a[NCAM]; static int an = -1; float v[NCAM]; cam_le(v); const int n = nivel_em() ? RD16(nivel_em()) : -1;
+		if (voltou || an != n || memcmp(a, v, sizeof v)) { fprintf(stderr, "[camera] %s%s dist %.0f incl %.3f giro %.3f nivel %d (%.0f %.0f)\n", batalha() ? "batalha" : "base", voltou ? " voltou" : "", v[DIST], v[INCL], v[GIRO], n, F(CAM + 0x160), F(CAM + 0x1a0)); memcpy(a, v, sizeof v); an = n; }
+	}
 	if (!d3_mapa_alvos[0]) { static const uint32_t id[4] = { 0x309, 0x3fa, 0x402, 0x347 }; for (int i = 0; i < 4; i++) { const uint32_t s = ui_id(c, id[i]); d3_mapa_alvos[i] = s ? d3_mapa_conta((const char *)G(s)) : 1; } }
 	if (zoom != 0 && F(CAM + 0x160) <= 0) {
 		float de = F(CAM + 0xe8), para = de - zoom * 130; zoom = 0; if (para < 550) para = 550; if (para > 2000) para = 2000;
