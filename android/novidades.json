@@ -1,6 +1,27 @@
 {
   "versoes": [
     {
+      "versao": "1.5.0", "codigo": 12, "data": "2026-12-27",
+      "notas": {
+        "pt-BR": [
+          "Primeira versão estável do port para Android.",
+          "Validação completa no Anbernic RG477M (Mali-G615, Android 14): modo 4:3 (título, base e batalha a 60 fps), importação de saves pelo seletor SAF (aviso PFS, Mesclar/Substituir e .slot<N> automático), pacotes de textura Vita3K e Pixel perfeito, menu overlay e proteção contra fontes incompatíveis do sistema."
+        ],
+        "en": [
+          "First stable release of the Android port.",
+          "Fully validated on an Anbernic RG477M (Mali-G615, Android 14): 4:3 mode (title, base and battle at 60 fps), SAF save import (PFS warning, Merge/Replace and auto .slot<N>), Vita3K and Pixel-perfect texture packs, overlay menu and safe system font validation."
+        ],
+        "es": [
+          "Primera versión estable del port para Android.",
+          "Validación completa en Anbernic RG477M (Mali-G615, Android 14): modo 4:3 (título, base y batalla a 60 fps), importación de partidas por SAF (aviso PFS, Combinar/Reemplazar y .slot<N> automático), packs de texturas Vita3K y Pixel perfecto, menú overlay y validación segura de fuentes del sistema."
+        ],
+        "ja": [
+          "Android版の最初の安定版リリース。",
+          "Anbernic RG477M (Mali-G615, Android 14) で動作確認済み: 4:3 モード (タイトル・拠点・戦闘 60 fps)、SAF 経由のセーブインポート (PFS 検出・統合/置換・.slot<N> 自動生成)、Vita3K / Pixel-perfect テクスチャパック、オーバーレイメニュー、システムフォントの安全検証。"
+        ]
+      }
+    },
+    {
       "versao": "1.4.5", "codigo": 11, "data": "2026-12-27",
       "notas": {
         "pt-BR": [

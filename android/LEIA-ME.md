@@ -10,7 +10,7 @@ Port nativo para ARM64, sem emulador: o mesmo código recompilado do port de Win
 
 Você precisa de:
 
-- O APK `Disgaea3-Android-arm64.apk` (82 MB): **[baixar a última versão](https://github.com/LUUKASR1/disgaea3-absence-of-detention-recomp/releases/tag/android-v1.4.5)** (1.4.5).
+- O APK `Disgaea3-Android-arm64.apk` (82 MB): **[baixar a última versão](https://github.com/LUUKASR1/disgaea3-absence-of-detention-recomp/releases/tag/android-v1.5.0)** (1.5.0 estável).
 - Uma cópia sua do **Disgaea 3: Absence of Detention de Vita, europeu (PCSB00098)**, já **descriptografada** e com a **atualização 1.01**: a pasta `Data`, o `eboot.bin` e a pasta `sce_module`, numa ISO, ZIP, VPK ou pasta.
 - O `PSVUPDAT.PUP`, a atualização oficial do console, 3.65 ou mais nova. O jogo usa quatro bibliotecas que só existem nela.
 - Cerca de 6 GB livres (a cópia escolhida, mais o que o app instala e usa na montagem) e, na montagem, pelo menos 1 GB de memória livre.
@@ -59,7 +59,7 @@ O que é tocado fora deles continua sendo o toque da tela do Vita. Em telas 16:9
 
 ## Estado testado (27/12/2026, Anbernic RG477M / AYN Odin 2 Portal)
 
-Versão 1.4.5, por cima da 1.4.4 no Anbernic RG477M (`1280×960`, Android 14, Mali-G615) e sem montar o jogo de novo: abertura normal em `4:3` a 60 fps (`frame 300` em `5.050 s`), menu overlay (F10) com a fonte nítida e validação/log das fontes no `session.log` (`Roboto-Regular.ttf` e `NotoSansCJK-Regular.ttc`).
+Versão 1.5.0 (estável), validada sobre a 1.4.4/1.4.5 no Anbernic RG477M (`1280×960`, Android 14, Mali-G615) sem montar o jogo de novo: título, **base** e **batalha** em `4:3` a 60 fps (`frame 300` em `5.050 s`), menu overlay (F10) com fonte nítida, validação/log das fontes no `session.log` (`Roboto-Regular.ttf` e `NotoSansCJK-Regular.ttc`), e importação de saves pelo seletor **SAF** do Android validada de ponta a ponta (rejeição de ZIP criptografado PFS sem tocar nos saves atuais, **Mesclar** de ZIP com subpasta `savedata0/data0003_*.bin` gerando `.slot3` de `844` bytes automaticamente e ignorando `sce_sys/` e `__MACOSX/`, **Substituir**, backup automático em `saves_backup/` e restauração do `slot0` original com SHA-256 idêntico).
 
 Versão 1.4.4, por cima da 1.4.3 no Anbernic RG477M (`1280×960`, Mali-G615) e sem montar o jogo de novo: modos `4:3` + `Ajustar` e `Da tela` detectando proporção `4:3` real (`544/960 -> 0.75`, `60 fps`, sem tarjas pretas) e aba Saves com os saves mantidos.
 
