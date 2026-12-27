@@ -18,6 +18,7 @@
 
 <p align="center">
 <a href="https://github.com/LUUKASR1/disgaea3-absence-of-detention-recomp/releases/latest"><b>⬇️ Baixar / Download</b></a> ·
+<a href="https://luukasr1.github.io/disgaea3-absence-of-detention-recomp/compare.html">🔁 Comparativo / Slider</a> ·
 <a href="#-galeria--gallery">🖼️ Galeria</a> ·
 <a href="#-compatibilidade--compatibility">🎮 Compatibilidade</a> ·
 <a href="https://github.com/LUUKASR1/disgaea3-absence-of-detention-recomp/issues">🐞 Reportar erro</a>
@@ -49,7 +50,7 @@
 - 🎮 **Menu F10** com seção Disgaea 3 em quatro idiomas: troca de idioma, pular abertura, 30/60 fps, resolução, widescreen, HUD, modo de texturas, filtros, texto do jogo e **cheats em memória** (HL, status máximo, HP/SP sempre cheios, curar e restaurar).
 - 🖱️ **Mouse e teclado**: mouse nos menus, na base e na batalha, câmera arrastando com o botão direito ou o do meio, zoom na roda, WASD. Os botões na tela seguem o aparelho em uso (PlayStation, Xbox, Switch ou teclas).
 - 🧭 **Opções dentro do jogo**: a tela Opções do próprio jogo ganhou páginas de jogo, vídeo, filtros, controles, teclas, troféus, cheats e personagens, com as janelas e a letra dele.
-- 🌍 **Tradução PT-BR** do texto do jogo, gerada a partir do port de PS3, com seletor **English (USA) / Português (Brasil)** no launcher e no F10.
+- 🌍 **Tradução PT-BR 100% completa (`talk.dat` — 1.1.4 / Android 1.6.1)**: **+5.716 falas únicas traduzidas** (`15.164 / 16.010` grupos, **`0`** linhas em inglês restantes), cobrindo tutoriais do **Quociente de Honra**, **Raspberyl Mode**, capítulos extras, DLCs e falas da base, com seletor **English (USA) / Português (Brasil)**.
 - 🎥 **Câmera na batalha e tela cheia AMD (1.1.2):** escolha entre **Do jogo**, **Manter zoom** e **Zoom e giro** em **Opções > Controles > Câmera na batalha**, e correção de trava em tela cheia em placas AMD.
 - 💾 **Saves** com backup, restauração e importação/exportação ZIP pelo launcher (subpastas, qualquer slot, `.slot<N>` automático, aviso para saves criptografados PFS e **Mesclar / Substituir**); **watchdog** opcional que desliga o PC se o jogo travar sem janela por muito tempo (com 60 s para cancelar).
 - 🏆 **Troféus**: o registro NPWR02979_00 (54 troféus) e o toast do Nativ, com página própria dentro do jogo (ícones, como ganhar, data e progresso); desbloqueio confirmado em jogo.
@@ -58,13 +59,7 @@
 
 Port nativo ARM64 com launcher próprio, que instala o jogo no aparelho a partir de uma **ISO, ZIP/VPK ou pasta** do seu dump de Vita. Joga-se com controle ou com botões na tela. O APK não leva nada do jogo: na primeira vez, o próprio aparelho monta o programa a partir da sua cópia (Vita europeu, atualização 1.01) e do `PSVUPDAT.PUP`. Aceita os mesmos pacotes de textura do Windows (`vita3k_pack.zip`, ZIP só de PNGs do Vita3K e `pixel_perfeito_pack.zip`) direto no app.
 
-Na **1.6.1**: tradução PT-BR **100% completa** no `talk.dat` (**+5.716 falas únicas** — tutoriais do Quociente de Honra, Raspberyl Mode, capítulos extras, DLCs e falas da base). Na **1.6.0**: launcher redesenhado no tema gótico **Disgaea D2** (obsidiana, prata, ouro e carmesim), layout responsivo corrigido para telas 4:3 (`1280×960`, ex.: Anbernic RG477M), **fim do overlay ImGui duplicado** (`Select + Start`, `≡` e `Voltar` retornam direto ao launcher com `RESUME`/`VOLTAR`) e pausa/retomada segura do swapchain Vulkan. Passo a passo e limites: [android/LEIA-ME.md](android/LEIA-ME.md).
-
-<p align="center"><img alt="Launcher Android antes e depois" src="docs/images/android-1.6.0/compare-android-launcher.gif" width="720"><br><sub>Comparação animada (4:3 RG477M) · <a href="https://luukasr1.github.io/disgaea3-absence-of-detention-recomp/compare.html">Abrir slider interativo (mouse e toque) →</a></sub></p>
-
-| Antes (1.5.0) | Depois (1.6.0) |
-|:---:|:---:|
-| <img src="docs/images/android-1.6.0/android-launcher-before.jpg" width="420"><br><sub>Visual antigo rosa/roxo com texto quebrado em 4:3</sub> | <img src="docs/images/android-1.6.0/android-launcher-after.jpg" width="420"><br><sub>Tema D2 responsivo + `PCSB00098 1.01` + `RESUME`</sub> |
+Na **1.6.1**: tradução PT-BR **100% completa** no `talk.dat` (**+5.716 falas únicas** — tutoriais do Quociente de Honra, Raspberyl Mode, capítulos extras, DLCs e falas da base). Na **1.6.0**: launcher redesenhado no tema gótico **Disgaea D2** (obsidiana, prata, ouro e carmesim), layout responsivo corrigido para telas 4:3 (`1280×960`, ex.: Anbernic RG477M), **fim do overlay ImGui duplicado** (`Select + Start`, `≡` e `Voltar` retornam direto ao launcher com `RESUME`/`VOLTAR`) e pausa/retomada segura do swapchain Vulkan. Veja o comparativo na [Galeria](#-galeria--gallery) ou no [slider interativo →](https://luukasr1.github.io/disgaea3-absence-of-detention-recomp/compare.html). Passo a passo e limites: [android/LEIA-ME.md](android/LEIA-ME.md).
 
 ### 🎮 Compatibilidade / Compatibility
 
@@ -108,31 +103,25 @@ Na **1.6.1**: tradução PT-BR **100% completa** no `talk.dat` (**+5.716 falas �
 
 ### 🖼️ Galeria / Gallery
 
-**🆕 Novidades da 1.1.0 / New in 1.1.0**
+**🔁 Comparação Antes × Depois (1.5.0 → 1.6.1)**
+
+<p align="center"><img alt="Launcher Android antes e depois" src="docs/images/android-1.6.0/compare-android-launcher.gif" width="720"><br><sub>Swipe automático (4:3 RG477M) · <a href="https://luukasr1.github.io/disgaea3-absence-of-detention-recomp/compare.html">Abrir slider interativo (mouse e toque) →</a></sub></p>
+
+| Antes (1.5.0) | Depois (1.6.1) |
+|:---:|:---:|
+| <img src="docs/images/android-1.6.0/android-launcher-before.jpg" width="420"><br><sub>Visual antigo rosa/roxo com texto quebrado em 4:3</sub> | <img src="docs/images/android-1.6.0/android-launcher-after.jpg" width="420"><br><sub>Tema D2 responsivo + `PCSB00098 1.01` + `RESUME`</sub> |
+
+**📱 Android 1.6.1 — AYN Odin 2 Portal (16:9 · 1920×1080)**
 
 <table>
-<tr><td align="center"><img src="https://raw.githubusercontent.com/LUUKASR1/disgaea3-absence-of-detention-recomp/main/docs/images/jogo-mouse-batalha.jpg" width="300"><br><sub>Mouse na batalha / Mouse in battle</sub></td><td align="center"><img src="https://raw.githubusercontent.com/LUUKASR1/disgaea3-absence-of-detention-recomp/main/docs/images/jogo-opcoes-video.jpg" width="300"><br><sub>Opções dentro do jogo / Settings inside the game</sub></td><td align="center"><img src="https://raw.githubusercontent.com/LUUKASR1/disgaea3-absence-of-detention-recomp/main/docs/images/jogo-trofeus.jpg" width="300"><br><sub>Troféus dentro do jogo / In-game trophies</sub></td></tr>
-<tr><td align="center"><img src="https://raw.githubusercontent.com/LUUKASR1/disgaea3-absence-of-detention-recomp/main/docs/images/jogo-teclas.jpg" width="300"><br><sub>Trocar as teclas / Key bindings</sub></td><td align="center"><img src="https://raw.githubusercontent.com/LUUKASR1/disgaea3-absence-of-detention-recomp/main/docs/images/jogo-personagens.jpg" width="300"><br><sub>Página Personagens / Characters page</sub></td><td align="center"><img src="https://raw.githubusercontent.com/LUUKASR1/disgaea3-absence-of-detention-recomp/main/docs/images/jogo-wide-32-9.jpg" width="300"><br><sub>Widescreen 32:9 / 32:9 widescreen</sub></td></tr>
+<tr><td align="center"><img src="docs/images/android-1.6.0/odin-settings.jpg" width="420"><br><sub>Configurações (PT-BR · 16:9)</sub></td><td align="center"><img src="docs/images/android-1.6.0/odin-data.jpg" width="420"><br><sub>Dados do jogo e pacotes HD (16:9)</sub></td></tr>
 </table>
 
-**🖥️ Jogo**
+**📱 Android 1.6.1 — Anbernic RG477M (4:3 · 1280×960)**
 
 <table>
-<tr><td align="center"><img src="https://raw.githubusercontent.com/LUUKASR1/disgaea3-absence-of-detention-recomp/main/docs/images/jogo-titulo.jpg" width="300"><br><sub>Título com logo HD / Title with HD logo</sub></td><td align="center"><img src="https://raw.githubusercontent.com/LUUKASR1/disgaea3-absence-of-detention-recomp/main/docs/images/jogo-batalha.jpg" width="300"><br><sub>Batalha em 60 fps / 60 fps battle</sub></td><td align="center"><img src="https://raw.githubusercontent.com/LUUKASR1/disgaea3-absence-of-detention-recomp/main/docs/images/jogo-status.jpg" width="300"><br><sub>Status do personagem / Character status</sub></td></tr>
-<tr><td align="center"><img src="https://raw.githubusercontent.com/LUUKASR1/disgaea3-absence-of-detention-recomp/main/docs/images/jogo-wide-21-9.jpg" width="300"><br><sub>Widescreen 21:9 / 21:9 widescreen</sub></td><td align="center"><img src="https://raw.githubusercontent.com/LUUKASR1/disgaea3-absence-of-detention-recomp/main/docs/images/jogo-menu-ingame.jpg" width="300"><br><sub>Menu em jogo / In-game menu</sub></td><td align="center"><img src="https://raw.githubusercontent.com/LUUKASR1/disgaea3-absence-of-detention-recomp/main/docs/images/filtro-crt.jpg" width="300"><br><sub>Filtro CRT</sub></td></tr>
-</table>
-
-<table>
-<tr><td align="center"><img src="https://raw.githubusercontent.com/LUUKASR1/disgaea3-absence-of-detention-recomp/main/docs/images/filtro-sepia.jpg" width="300"><br><sub>Filtro Sépia / Sepia</sub></td><td align="center"><img src="https://raw.githubusercontent.com/LUUKASR1/disgaea3-absence-of-detention-recomp/main/docs/images/filtro-nearest.jpg" width="300"><br><sub>Pixel perfeito (nearest) / Pixel-perfect</sub></td><td align="center"><img src="https://raw.githubusercontent.com/LUUKASR1/disgaea3-absence-of-detention-recomp/main/docs/images/retratos-hd.jpg" width="300"><br><sub>Retratos HD do PS3 / PS3 HD portraits</sub></td></tr>
-<tr><td align="center"><img src="https://raw.githubusercontent.com/LUUKASR1/disgaea3-absence-of-detention-recomp/main/docs/images/texturas-hd.jpg" width="300"><br><sub>Texturas HD / HD textures</sub></td><td align="center"><img src="https://raw.githubusercontent.com/LUUKASR1/disgaea3-absence-of-detention-recomp/main/docs/images/jogo-ptbr.jpg" width="300"><br><sub>Tradução PT-BR + pack Vita3K / PT-BR + Vita3K pack</sub></td><td align="center"><img src="https://raw.githubusercontent.com/LUUKASR1/disgaea3-absence-of-detention-recomp/main/docs/images/cheat-hl.jpg" width="300"><br><sub>Cheat de HL máximo / Max HL cheat</sub></td></tr>
-<tr><td align="center"><img src="https://raw.githubusercontent.com/LUUKASR1/disgaea3-absence-of-detention-recomp/main/docs/images/cheat-overlay.jpg" width="300"><br><sub>Cheats em memória / Memory cheats</sub></td><td align="center"><img src="https://raw.githubusercontent.com/LUUKASR1/disgaea3-absence-of-detention-recomp/main/docs/images/f10-pt.jpg" width="300"><br><sub>F10 em PT-BR / F10 in PT-BR</sub></td><td align="center"><img src="https://raw.githubusercontent.com/LUUKASR1/disgaea3-absence-of-detention-recomp/main/docs/images/f10-en.jpg" width="300"><br><sub>F10 em English / F10 in English</sub></td></tr>
-</table>
-
-**🎛️ Launcher (1.1.0)**
-
-<table>
-<tr><td align="center"><img src="https://raw.githubusercontent.com/LUUKASR1/disgaea3-absence-of-detention-recomp/main/docs/images/launcher-graficos.png" width="300"><br><sub>Launcher · Gráficos + Import pack (.zip)</sub></td><td align="center"><img src="https://raw.githubusercontent.com/LUUKASR1/disgaea3-absence-of-detention-recomp/main/docs/images/launcher-jogo.png" width="300"><br><sub>Launcher · Jogo e idiomas / Game &amp; languages</sub></td><td align="center"><img src="https://raw.githubusercontent.com/LUUKASR1/disgaea3-absence-of-detention-recomp/main/docs/images/launcher-saves.png" width="300"><br><sub>Launcher · Saves</sub></td></tr>
-<tr><td align="center"><img src="https://raw.githubusercontent.com/LUUKASR1/disgaea3-absence-of-detention-recomp/main/docs/images/launcher-seguranca.png" width="300"><br><sub>Launcher · Watchdog</sub></td><td align="center"><img src="https://raw.githubusercontent.com/LUUKASR1/disgaea3-absence-of-detention-recomp/main/docs/images/launcher-trofeus.png" width="300"><br><sub>Launcher · Troféus / Trophies</sub></td><td align="center"><img src="https://raw.githubusercontent.com/LUUKASR1/disgaea3-absence-of-detention-recomp/main/docs/images/launcher-novidades.png" width="300"><br><sub>Launcher · Novidades / What's new</sub></td></tr>
+<tr><td align="center"><img src="docs/images/android-1.6.0/android-settings-more.jpg" width="300"><br><sub>Opções 4:3, encaixe e toque</sub></td><td align="center"><img src="docs/images/android-1.6.0/android-saves.jpg" width="300"><br><sub>Saves (SAF + backup automático)</sub></td><td align="center"><img src="docs/images/android-1.6.0/android-data.jpg" width="300"><br><sub>Dados, HD e Pixel perfeito</sub></td></tr>
+<tr><td align="center"><img src="docs/images/android-1.6.0/android-resume.jpg" width="300"><br><sub>Retomada instantânea (RESUME)</sub></td><td align="center"><img src="docs/images/android-1.6.0/android-game-43.jpg" width="300"><br><sub>Título em 4:3 (mesmo PID após pausa)</sub></td><td align="center"><a href="https://luukasr1.github.io/disgaea3-absence-of-detention-recomp/compare.html"><b>Abrir comparativo interativo →</b></a><br><sub>Slider arrastável (mouse e toque)</sub></td></tr>
 </table>
 
 ### 🧩 Recursos por plataforma
