@@ -1,6 +1,32 @@
 {
  "versoes": [
   {
+   "versao": "1.1.4",
+   "data": "2026-12-27",
+   "notas": {
+    "pt-BR": [
+     "Tradução PT-BR 100% completa no talk.dat: +5.716 falas únicas traduzidas (de 8.818 para 15.164/16.010 grupos, zero linhas em inglês restantes), incluindo tutoriais do Quociente de Honra, Raspberyl Mode, capítulos extras, DLCs e falas da base.",
+     "Cobre também fragmentos de frases divididos por códigos de controle internos do jogo.",
+     "Lançada junto com o Android 1.6.1 (mesma tradução completa + tema gótico Disgaea D2 + pausa/retomada segura no Vulkan)."
+    ],
+    "en": [
+     "Complete PT-BR talk.dat translation: +5,716 unique lines translated (from 8,818 to 15,164/16,010 groups, zero remaining English lines), including Honor Quotient tutorials, Raspberyl Mode, extra chapters, DLCs and base NPC dialogues.",
+     "Also covers sentence fragments split by internal game control codes.",
+     "Released together with Android 1.6.1 (same complete translation + Disgaea D2 gothic theme + safe Vulkan pause/resume)."
+    ],
+    "es": [
+     "Traducción PT-BR 100% completa en talk.dat: +5.716 líneas únicas traducidas (de 8.818 a 15.164/16.010 grupos, cero líneas en inglés restantes), incluyendo tutoriales del Cociente de Honor, Raspberyl Mode, capítulos extra, DLC y diálogos de la base.",
+     "Cubre también fragmentos de frases divididos por códigos de control internos del juego.",
+     "Publicada junto con Android 1.6.1 (la misma traducción completa + tema gótico Disgaea D2 + pausa/reanudación segura en Vulkan)."
+    ],
+    "ja": [
+     "talk.dat のポルトガル語（PT-BR）翻訳を完全化: 新たに 5,716 行の固有セリフを翻訳（8,818 から 15,164/16,010 グループ、英語行ゼロ）。Honor Quotient チュートリアル、ラズベリル編、追加チャプター、DLC、拠点会話を網羅。",
+     "内部制御コードで分割された文の断片にも対応。",
+     "Android 1.6.1 と同時公開（同じ完全翻訳・Disgaea D2 風ゴシックテーマ・安全な Vulkan 一時停止/再開）。"
+    ]
+   }
+  },
+  {
    "versao": "1.1.3",
    "data": "2026-12-27",
    "notas": {
