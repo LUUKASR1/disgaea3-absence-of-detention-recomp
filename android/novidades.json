@@ -1,6 +1,27 @@
 {
   "versoes": [
     {
+      "versao": "1.6.1", "codigo": 14, "data": "2026-12-27",
+      "notas": {
+        "pt-BR": [
+          "Tradução PT-BR completa no Vita/Android: +5.716 falas únicas traduzidas (100% das linhas em inglês de talk.dat cobertas, incluindo tutoriais do Quociente de Honra, Raspberyl Mode, capítulos extras, DLCs e diálogos da base).",
+          "Corrigidos também os fragmentos de frases divididos por códigos de controle internos do jogo."
+        ],
+        "en": [
+          "Complete PT-BR translation on Vita/Android: +5,716 unique lines translated (100% of English talk.dat lines covered, including Honor Quotient tutorials, Raspberyl Mode, extra chapters, DLCs and base NPC dialogues).",
+          "Also covers sentence fragments split by internal game control codes."
+        ],
+        "es": [
+          "Traducción PT-BR completa en Vita/Android: +5.716 líneas únicas traducidas (100% de las líneas en inglés de talk.dat cubiertas, incluyendo tutoriales del Cociente de Honor, Raspberyl Mode, capítulos extra, DLC y diálogos de la base).",
+          "También cubre fragmentos de frases divididos por códigos de control internos del juego."
+        ],
+        "ja": [
+          "Vita/Android版のポルトガル語（PT-BR）翻訳を完全化: 新たに 5,716 行の固有セリフを翻訳（Honor Quotient チュートリアル、ラズベリル編、追加チャプター、DLC、拠点会話を含む talk.dat の英語行を 100% カバー）。",
+          "内部制御コードで分割された文の断片にも対応。"
+        ]
+      }
+    },
+    {
       "versao": "1.6.0", "codigo": 13, "data": "2026-12-27",
       "notas": {
         "pt-BR": [
