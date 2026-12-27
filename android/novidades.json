@@ -1,6 +1,15 @@
 {
   "versoes": [
     {
+      "versao": "1.4.2", "codigo": 8, "data": "2026-12-26",
+      "notas": {
+        "pt-BR": ["Corrigida a tela preta em aparelhos com GPU Mali."],
+        "en": ["Fixed the black screen on devices with a Mali GPU."],
+        "es": ["Corregida la pantalla negra en dispositivos con GPU Mali."],
+        "ja": ["Mali GPU 搭載機で画面が真っ黒になる問題を修正。"]
+      }
+    },
+    {
       "versao": "1.4.1", "codigo": 7, "data": "2026-12-26",
       "notas": {
         "pt-BR": ["Corrigido o ruído no áudio (som picotado e estalos)."],

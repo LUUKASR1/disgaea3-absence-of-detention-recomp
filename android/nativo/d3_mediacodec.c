@@ -19,6 +19,7 @@ typedef struct D3Dec {
 	int64_t pts[PTSQ]; uint64_t nin, nout;      /* pts do pacote n; o MediaCodec recebe n * 1000 us */
 	int started, eos_in, eos_out, audio, owed;  /* owed: blocos de PCM devidos ao jogo */
 	int w, h, stride, slice, color, cl, ct, range, std, trc;
+	int img; struct { uint32_t off; int32_t col, row; } pl[3];   /* onde fica cada plano (Y, U, V), pelo image-data do Android */
 	int rate, ch, float_pcm;
 } D3Dec;
 
@@ -55,6 +56,18 @@ static void read_format(D3Dec *d) {   /* o formato da saida, quando o decodifica
 		if (AMediaFormat_getRect(f, "crop", &l, &t, &r, &b) && r > l && b > t) { d->cl = l; d->ct = t; d->w = r - l + 1; d->h = b - t + 1; }
 		if (d->stride < d->w) d->stride = d->w;
 		if (d->slice < d->h) d->slice = d->h;
+		/* image-data = MediaImage2: tipo (1 = YUV), planos, largura, altura, bits, bits alocados; e por plano: inicio, passo da coluna,
+		 * passo da linha, subamostragem x e y. E o unico jeito de saber a ordem das cores: o formato flexivel (0x7F420888) da MediaTek
+		 * vem em I420, e o de outros em NV12 */
+		void *im = 0; size_t in = 0; uint32_t m[21]; d->img = 0;
+		if (AMediaFormat_getBuffer(f, "image-data", &im, &in) && im && in >= sizeof m) {
+			memcpy(m, im, sizeof m); d->img = m[0] == 1 && m[1] >= 3 && m[4] == 8 && m[5] == 8;
+			for (int i = 0; i < 3; i++) {
+				const uint32_t *q = m + 6 + 5 * i; d->pl[i].off = q[0]; d->pl[i].col = (int32_t)q[1]; d->pl[i].row = (int32_t)q[2];
+				if (d->pl[i].col < 1 || d->pl[i].row < 1 || q[3] != (i ? 2u : 1u) || q[4] != (i ? 2u : 1u)) d->img = 0;
+			}
+			if (d->pl[0].col != 1) d->img = 0;
+		}
 	}
 #undef GET
 	fprintf(stderr, "    mediacodec: %s\n", AMediaFormat_toString(f));
@@ -102,16 +115,32 @@ static AVFrame *video_frame(D3Dec *d, const uint8_t *p, size_t n) {
 	const int w = d->w & ~1, h = d->h & ~1, cw = w / 2, ch = h / 2, s = d->stride;
 	const int planar = d->color == 19;   /* 19 = I420; 21 e os flexiveis dos fabricantes = NV12 */
 	const size_t yo = (size_t)d->ct * s + d->cl, co = (size_t)d->slice * s, cs = planar ? s / 2 : s;
-	const size_t need = planar ? co + 2 * cs * (size_t)(d->slice / 2) : co + cs * (size_t)(d->ct / 2 + ch - 1) + (size_t)d->cl + (size_t)w;
+	size_t need = planar ? co + 2 * cs * (size_t)(d->slice / 2) : co + cs * (size_t)(d->ct / 2 + ch - 1) + (size_t)d->cl + (size_t)w;
+	size_t o[3] = {0};
+	if (d->img) {
+		need = 0;
+		for (int i = 0; i < 3; i++) {
+			const int k = i ? 2 : 1; o[i] = d->pl[i].off + (size_t)(d->ct / k) * d->pl[i].row + (size_t)(d->cl / k) * d->pl[i].col;
+			const size_t e = o[i] + (size_t)(h / k - 1) * d->pl[i].row + (size_t)(w / k - 1) * d->pl[i].col + 1; if (e > need) need = e;
+		}
+	}
 	if (need > n) { static int said; if (!said++) fprintf(stderr, "    mediacodec: quadro de %zu bytes, esperava %zu (%dx%d, passo %d, fatia %d, cor %d)\n", n, need, d->w, d->h, s, d->slice, d->color); return 0; }
 	AVFrame *f = av_frame_alloc(); if (!f) return 0;
 	if (!(f->mem = malloc((size_t)w * h * 3 / 2))) { free(f); return 0; }
 	uint8_t *Y = f->mem, *U = Y + (size_t)w * h, *V = U + (size_t)cw * ch;
+	if (d->img) {
+		for (int y = 0; y < h; y++) memcpy(Y + (size_t)y * w, p + o[0] + (size_t)y * d->pl[0].row, (size_t)w);
+		for (int i = 1; i < 3; i++) for (int y = 0; y < ch; y++) {
+			const uint8_t *row = p + o[i] + (size_t)y * d->pl[i].row; uint8_t *dst = (i == 1 ? U : V) + (size_t)y * cw; const int col = d->pl[i].col;
+			if (col == 1) memcpy(dst, row, (size_t)cw); else for (int x = 0; x < cw; x++) dst[x] = row[(size_t)x * col];
+		}
+	} else {
 	for (int y = 0; y < h; y++) memcpy(Y + (size_t)y * w, p + yo + (size_t)y * s, (size_t)w);
 	for (int y = 0; y < ch; y++) {
 		const uint8_t *row = p + co + (size_t)(d->ct / 2 + y) * cs;
 		if (planar) { memcpy(U + (size_t)y * cw, row + d->cl / 2, (size_t)cw); memcpy(V + (size_t)y * cw, row + cs * (size_t)(d->slice / 2) + d->cl / 2, (size_t)cw); }
 		else { row += d->cl & ~1; for (int x = 0; x < cw; x++) { U[(size_t)y * cw + x] = row[2 * x]; V[(size_t)y * cw + x] = row[2 * x + 1]; } }
+	}
 	}
 	f->data[0] = Y; f->data[1] = U; f->data[2] = V; f->linesize[0] = w; f->linesize[1] = f->linesize[2] = cw;
 	f->width = w; f->height = h; f->format = AV_PIX_FMT_YUV420P;

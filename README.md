@@ -55,7 +55,7 @@
 
 ### 📱 Android (experimental)
 
-Port nativo ARM64 com launcher próprio, que instala o jogo no aparelho a partir de uma **ISO, ZIP/VPK ou pasta** do seu dump de Vita. Joga-se com controle ou com botões na tela. O APK não leva nada do jogo: na primeira vez, o próprio aparelho monta o programa a partir da sua cópia (Vita europeu, atualização 1.01) e do `PSVUPDAT.PUP`. Testado em um AYN Odin 2 Portal até a versão 1.4.1. Passo a passo e limites: [android/LEIA-ME.md](android/LEIA-ME.md).
+Port nativo ARM64 com launcher próprio, que instala o jogo no aparelho a partir de uma **ISO, ZIP/VPK ou pasta** do seu dump de Vita. Joga-se com controle ou com botões na tela. O APK não leva nada do jogo: na primeira vez, o próprio aparelho monta o programa a partir da sua cópia (Vita europeu, atualização 1.01) e do `PSVUPDAT.PUP`. Testado em um AYN Odin 2 Portal e em um Anbernic RG477M (GPU Mali) até a versão 1.4.2. Passo a passo e limites: [android/LEIA-ME.md](android/LEIA-ME.md).
 
 ### 🎮 Compatibilidade / Compatibility
 
@@ -170,7 +170,7 @@ Nasceu da paixão por Disgaea, em especial **Disgaea 3**, e é um projeto comuni
 
 **Quick start.** You need your own PS Vita **PCSB00098 1.01** dump + `PSVUPDAT.PUP`, and [Project Nativ v0.1.6 for Windows](https://github.com/TheLostPantheon/nativ). Extract the port folder next to Project Nativ, open Project Nativ once to add the update PUP, place your dump (`PCSB00098` and `PCSB00098_patch`, or `PCSB00098` + a **`.pkg`** 1.01 update) — or an **ISO, ZIP or VPK** of the PS Vita dump (drag the archive onto `Preparar Disgaea 3.bat` to pick one) — beside the port folder, run `Preparar Disgaea 3.bat` once (it reads the folders or the archive without modifying it, builds the game and the PT-BR translation on your PC), then open **`Disgaea3Launcher.exe`** and press **Play**. A PS3 ISO is only for the optional PS3 texture extras and is rejected as an install source. In game, **F10 > Game** opens the Disgaea 3 section. Full manual: [LEIA-ME.md](LEIA-ME.md).
 
-**Android (experimental).** Native ARM64 port with its own launcher, which installs the game on the device from an **ISO, ZIP/VPK or folder** made from your Vita dump. The APK carries nothing from the game: the first time, the device itself builds the program from your own copy (European Vita, update 1.01) and `PSVUPDAT.PUP`. Tested on an AYN Odin 2 Portal up to version 1.4.1; play with a gamepad or on-screen buttons. Guide (Portuguese): [android/LEIA-ME.md](android/LEIA-ME.md).
+**Android (experimental).** Native ARM64 port with its own launcher, which installs the game on the device from an **ISO, ZIP/VPK or folder** made from your Vita dump. The APK carries nothing from the game: the first time, the device itself builds the program from your own copy (European Vita, update 1.01) and `PSVUPDAT.PUP`. Tested on an AYN Odin 2 Portal and an Anbernic RG477M (Mali GPU) up to version 1.4.2; play with a gamepad or on-screen buttons. Guide (Portuguese): [android/LEIA-ME.md](android/LEIA-ME.md).
 
 **Help.** Open an [issue](https://github.com/LUUKASR1/disgaea3-absence-of-detention-recomp/issues) with your log (`port\preparar.log` or `port\launcher.log`) and a screenshot if possible. Pull requests are welcome.
 

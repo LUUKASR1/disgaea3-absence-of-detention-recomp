@@ -26,6 +26,10 @@ AJUSTES = [
     ("runtime/audio/audiodec.c",
      "\treturn avcodec_open2(d->av, codec, 0) < 0 ? -1 : 0;",
      "\td->av->sample_rate = (int)rate; d->av->channels = (int)ch; d->av->is_adts = (int)adts;\n\treturn avcodec_open2(d->av, codec, 0) < 0 ? -1 : 0;"),
+    # GPUs Mali: a SDL exige shaderClipDistance por padrao e recusa o Vulkan sem ele ("No supported SDL_GPU backend found!": tela preta com
+    # o jogo rodando). O port nao usa ClipDistance em nenhum shader
+    ("runtime/gfx/gfx_gpu.c", "\t\td = SDL_CreateGPUDeviceWithProperties(p);\n",
+     "\t\tSDL_SetBooleanProperty(p, SDL_PROP_GPU_DEVICE_CREATE_FEATURE_CLIP_DISTANCE_BOOLEAN, false);\n\t\td = SDL_CreateGPUDeviceWithProperties(p);\n"),
     # som sem chiado. O Android puxa o som em rajadas de uns 20 ms; com os blocos de 256 amostras do PC a SDL so guarda 16 ms, e o que
     # faltava em cada rajada saia como silencio (12% do tempo, medido no Odin 2 Portal). 960 = 20 ms, o padrao da SDL no Android
     ("runtime/ui/window.c", 'getenv("RECOMP_AUDIO_FRAMES") : "256");', 'getenv("RECOMP_AUDIO_FRAMES") : "960");'),
