@@ -275,10 +275,17 @@ def traduz_prog(data, mp):
         except UnicodeDecodeError:
             txt = ""
         alvo = None
+        lead = trail = ""
         if txt and not japones(txt):
+            lead = txt[:len(txt) - len(txt.lstrip("\u3000 "))]
+            trail = txt[len(txt.rstrip("\u3000 ")):]
             alvo = mp.get(norm(txt))
         if alvo:
-            enc = fullwidth(alvo, tokens=True).encode("utf-8")
+            if alvo.startswith((" ", "\u3000")):
+                lead = ""
+            if alvo.endswith((" ", "\u3000")):
+                trail = ""
+            enc = fullwidth(lead + alvo + trail, tokens=True).encode("utf-8")
             corpo = enc + b"\x00\x00"
             aplicados += 1
         if len(corpo) > 0xffff:

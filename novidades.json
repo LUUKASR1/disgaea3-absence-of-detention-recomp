@@ -1,6 +1,28 @@
 {
  "versoes": [
   {
+   "versao": "1.1.5",
+   "data": "2026-12-27",
+   "notas": {
+    "pt-BR": [
+     "Corrigido o alinhamento do dedinho (cursor) na janela de pular cena ('Sim' / 'Não') e em mais 103 strings alinhadas do INPROGRAMTXTDB.dat (traduzir.py preserva os espaços iniciais/finais originais).",
+     "Lançada junto com o Android 1.6.2 (mesma correção de cursor + padrão anisotropy = 0 e d3_filter = 0 para 60 fps cravados em 2x no Odin 2 Portal)."
+    ],
+    "en": [
+     "Fixed the hand cursor alignment on the Skip Story dialog ('Yes' / 'No') plus 103 other aligned INPROGRAMTXTDB.dat strings (traduzir.py preserves original leading/trailing spaces).",
+     "Released together with Android 1.6.2 (same cursor fix + anisotropy = 0 and d3_filter = 0 defaults for locked 60 fps at 2x on Odin 2 Portal)."
+    ],
+    "es": [
+     "Corregida la alineación de la mano (cursor) en la ventana de saltar escena ('Sí' / 'No') y en otras 103 cadenas alineadas de INPROGRAMTXTDB.dat (traduzir.py conserva los espacios originales).",
+     "Publicada junto con Android 1.6.2 (misma corrección + anisotropy = 0 y d3_filter = 0 por defecto para 60 fps estables a 2x en Odin 2 Portal)."
+    ],
+    "ja": [
+     "イベントスキップ確認画面の指カーソル位置ずれと INPROGRAMTXTDB.dat の他 103 行のアライメントを修正（traduzir.py が前後のスペースを保持）。",
+     "Android 1.6.2 と同時公開（同じ修正＋Odin 2 Portal 2x での安定 60 fps 設定）。"
+    ]
+   }
+  },
+  {
    "versao": "1.1.4",
    "data": "2026-12-27",
    "notas": {

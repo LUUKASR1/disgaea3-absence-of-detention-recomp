@@ -114,8 +114,8 @@ __attribute__((visibility("default"))) int SDL_main(int argc, char **argv) {
 	log_start();
 	mkdir("fs", 0775); mkdir("captures", 0775);
 	first_file("fs/app0.link", "../../app0\n");
-	/* Padroes do aparelho: tela cheia e 2x (1920x1088). Tudo pode ser trocado no menu do jogo (Select + Start) */
-	first_file("settings.ini", "fullscreen = 1\nrender_scale = 2\ngame_language = english_us\nui_lang = pt-BR\ngame_text = pt-BR\nhd_textures = 1\nskip_movies = 0\ntouch_intro_shown = 1\n");
+	/* Padroes do aparelho: tela cheia, 2x (1920x1088), sem filtro/anisotropia para 60 fps cravados. */
+	first_file("settings.ini", "fullscreen = 1\nrender_scale = 2\ngame_language = english_us\nui_lang = pt-BR\ngame_text = pt-BR\nhd_textures = 1\nskip_movies = 0\nanisotropy = 0\nd3_filter = 0\ntouch_intro_shown = 1\n");
 
 	char mods[] = D3_MODULES, list[1024] = ""; size_t n = 0; char missing[128] = "";
 	if (access("game.img", R_OK)) snprintf(missing, sizeof missing, "Falta recomp/game.img.");

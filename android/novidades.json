@@ -1,6 +1,27 @@
 {
   "versoes": [
     {
+      "versao": "1.6.2", "codigo": 15, "data": "2026-12-27",
+      "notas": {
+        "pt-BR": [
+          "Corrigido o alinhamento do dedinho (cursor) na janela de pular cena ('Sim' / 'Não') e em mais 103 strings alinhadas do INPROGRAMTXTDB.dat: traduzir.py agora preserva os espaços iniciais e finais originais.",
+          "Padrão inicial ajustado para anisotropy = 0 e d3_filter = 0: 60.000 fps cravados em 2x (validado no Odin 2 Portal na batalha contra a Raspberyl)."
+        ],
+        "en": [
+          "Fixed the hand cursor alignment on the Skip Story confirmation dialog ('Yes' / 'No') plus 103 other aligned strings in INPROGRAMTXTDB.dat: traduzir.py now preserves original leading/trailing fullwidth spaces.",
+          "Default initial config updated to anisotropy = 0 and d3_filter = 0 for locked 60.000 fps at 2x (verified on Odin 2 Portal in the Raspberyl battle)."
+        ],
+        "es": [
+          "Corregida la alineación de la mano (cursor) en la ventana de saltar escena ('Sí' / 'No') y en otras 103 cadenas alineadas de INPROGRAMTXTDB.dat: traduzir.py ahora conserva los espacios iniciales y finales originales.",
+          "Configuración inicial ajustada a anisotropy = 0 y d3_filter = 0 para 60.000 fps estables a 2x (validado en Odin 2 Portal)."
+        ],
+        "ja": [
+          "イベントスキップ確認ウィンドウ（Yes / No）の指カーソルの位置ずれと、INPROGRAMTXTDB.dat の他 103 行の空白アライメントを修正（traduzir.py が前後の全角・半角スペースを保持）。",
+          "初期設定を anisotropy = 0・d3_filter = 0 に調整し、2x で安定した 60.000 fps を実現（Odin 2 Portal のラズベリル戦で確認）。"
+        ]
+      }
+    },
+    {
       "versao": "1.6.1", "codigo": 14, "data": "2026-12-27",
       "notas": {
         "pt-BR": [
