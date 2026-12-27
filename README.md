@@ -5,15 +5,15 @@
 <a href="#-english">English</a> · <a href="#-português">Português</a></p>
 
 <p align="center">
-<a href="https://github.com/LUUKASR1/disgaea3-absence-of-detention-recomp/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/LUUKASR1/disgaea3-absence-of-detention-recomp?style=for-the-badge&color=c83246&label=version"></a>
-<img alt="Windows" src="https://img.shields.io/badge/Windows-x64%20%C2%B7%20DirectX%2012-0078D4?style=for-the-badge&logo=windows">
-<img alt="Android" src="https://img.shields.io/badge/Android-ARM64%20%C2%B7%20Vulkan-3DDC84?style=for-the-badge&logo=android&logoColor=white">
+<a href="https://github.com/LUUKASR1/disgaea3-absence-of-detention-recomp/releases/latest"><img alt="Latest release" src="docs/images/badges/version.svg"></a>
+<img alt="Windows" src="docs/images/badges/windows.svg">
+<img alt="Android" src="docs/images/badges/android.svg">
 <br>
-<img alt="PS Vita" src="https://img.shields.io/badge/PS%20Vita-PCSB00098%201.01-2554C7?style=flat-square">
-<img alt="60 fps" src="https://img.shields.io/badge/60%20fps-locked-2ea043?style=flat-square">
-<img alt="Languages" src="https://img.shields.io/badge/UI-EN%20%C2%B7%20PT%20%C2%B7%20ES%20%C2%B7%20JA-6a3fd6?style=flat-square">
-<img alt="Translation" src="https://img.shields.io/badge/game-EN%20%2B%20PT--BR%20(100%25)-d9a648?style=flat-square">
-<img alt="License" src="https://img.shields.io/badge/license-GPL--2.0+-8957e5?style=flat-square">
+<img alt="PS Vita" src="docs/images/badges/psvita.svg">
+<img alt="60 fps" src="docs/images/badges/fps60.svg">
+<img alt="Languages" src="docs/images/badges/ui-langs.svg">
+<img alt="Translation" src="docs/images/badges/game-lang.svg">
+<img alt="License" src="docs/images/badges/license.svg">
 </p>
 
 <p align="center">
@@ -25,7 +25,7 @@
 </p>
 
 <p align="center">
-<a href="https://buymeacoffee.com/LUUKASR"><img alt="Buy Me a Coffee" src="https://img.shields.io/badge/Buy%20Me%20a%20Coffee-support-FFDD00?style=for-the-badge&logo=buymeacoffee&logoColor=black"></a>
+<a href="https://buymeacoffee.com/LUUKASR"><img alt="Buy Me a Coffee" src="docs/images/badges/bmc.svg"></a>
 </p>
 
 ---
