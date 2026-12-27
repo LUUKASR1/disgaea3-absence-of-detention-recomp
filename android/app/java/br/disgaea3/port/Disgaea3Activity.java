@@ -22,8 +22,17 @@ public class Disgaea3Activity extends SDLActivity {
             toque = Toque.liga(this, mLayout, ini);
         }
     }
+    private static native void d3Pausa(boolean pausado);
     private Toque toque;
-    @Override protected void onPause() { if (toque != null) toque.soltaTudo(); super.onPause(); }
+    @Override protected void onPause() {
+        if (toque != null) toque.soltaTudo();
+        try { d3Pausa(true); } catch (UnsatisfiedLinkError ignored) {}
+        super.onPause();
+    }
+    @Override protected void onResume() {
+        super.onResume();
+        try { d3Pausa(false); } catch (UnsatisfiedLinkError ignored) {}
+    }
 
     /** Sempre deitado: a janela da SDL e redimensionavel, e sem isto ela seguia a rotacao do aparelho. */
     @Override public void setOrientationBis(int w, int h, boolean redim, String dica) { super.setOrientationBis(w, h, redim, "LandscapeLeft LandscapeRight"); }
@@ -38,8 +47,16 @@ public class Disgaea3Activity extends SDLActivity {
             | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
     }
 
-    /** Chamado pela d3_android.c quando o jogo termina. Se o launcher ainda existe, volta a ele; se nao, abre outro. */
-    public void voltaAoLauncher() { startActivity(new Intent(this, LauncherActivity.class).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP)); }
+    /** Chamado pela d3_android.c quando o jogo termina ou quando o jogador abre o launcher (sem menu overlay duplicado, igual ao D2). */
+    public void voltaAoLauncher() { voltaAoLauncher(false); }
+    public void voltaAoLauncher(boolean emJogo) {
+        int flags = emJogo
+            ? Intent.FLAG_ACTIVITY_REORDER_TO_FRONT
+            : (Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        Intent i = new Intent(this, LauncherActivity.class).addFlags(flags);
+        if (emJogo) i.putExtra("em_jogo", true);
+        startActivity(i);
+    }
 
     /** O runtime guarda tudo em variaveis globais: cada partida precisa de um processo novo (android:process=":jogo"). */
     @Override protected void onDestroy() { boolean fim = isFinishing(); super.onDestroy(); if (fim) android.os.Process.killProcess(android.os.Process.myPid()); }

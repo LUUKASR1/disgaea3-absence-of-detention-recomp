@@ -11,6 +11,7 @@
 #include <fcntl.h>
 #include <jni.h>
 #include <pthread.h>
+#include <stdatomic.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -65,13 +66,40 @@ static void first_file(const char *path, const char *text) {   /* so quando aind
 	FILE *f = fopen(path, "w"); if (f) { fputs(text, f); fclose(f); }
 }
 
-/* Ao sair do jogo, de volta ao launcher. O Android pode te-lo encerrado por falta de memoria enquanto se jogava, e ai o app
- * inteiro fecharia. O runtime sai com exit(), de qualquer thread: por isso atexit e nao o fim do SDL_main */
-static void back_to_launcher(void) {
+/* Estado de pausa (Android onPause / retorno ao launcher): evita DestroySurfaceKHR em ANativeWindow ja destruida. */
+static atomic_int d3_pausado = 0, d3_gpu_iniciada = 0, d3_gpu_liberada = 0;
+int d3_android_pausado(void) { return atomic_load(&d3_pausado); }
+void d3_android_gpu_iniciada(int v) { atomic_store(&d3_gpu_iniciada, v); }
+void d3_android_gpu_estado(int liberada) { atomic_store(&d3_gpu_liberada, liberada); }
+extern void d3_window_solta_gpu(void);
+
+JNIEXPORT void JNICALL Java_br_disgaea3_port_Disgaea3Activity_d3Pausa(JNIEnv *e, jclass c, jboolean p) {
+	(void)e; (void)c;
+	if (p) {
+		atomic_store(&d3_pausado, 1);
+		if (atomic_load(&d3_gpu_iniciada)) {
+			for (int i = 0; i < 1500 && !atomic_load(&d3_gpu_liberada); i++) usleep(1000);
+		}
+	} else {
+		atomic_store(&d3_pausado, 0);
+	}
+}
+
+/* Ao sair do jogo (atexit), ou ao abrir o launcher pelo botao menu/Select+Start/Voltar (sem overlay ImGui duplicado, igual ao D2). */
+static void back_to_launcher_ex(int em_jogo) {
 	JNIEnv *e = (JNIEnv *)SDL_GetAndroidJNIEnv(); jobject a = (jobject)SDL_GetAndroidActivity(); if (!e || !a) return;
-	jmethodID m = (*e)->GetMethodID(e, (*e)->GetObjectClass(e, a), "voltaAoLauncher", "()V");
-	if (m) (*e)->CallVoidMethod(e, a, m);
+	jmethodID m = (*e)->GetMethodID(e, (*e)->GetObjectClass(e, a), "voltaAoLauncher", em_jogo ? "(Z)V" : "()V");
+	if (m) {
+		if (em_jogo) (*e)->CallVoidMethod(e, a, m, (jboolean)1);
+		else (*e)->CallVoidMethod(e, a, m);
+	}
 	if ((*e)->ExceptionCheck(e)) { (*e)->ExceptionDescribe(e); (*e)->ExceptionClear(e); }
+}
+static void back_to_launcher(void) { back_to_launcher_ex(0); }
+void d3_abre_launcher(void) {
+	atomic_store(&d3_pausado, 1);
+	d3_window_solta_gpu();
+	back_to_launcher_ex(1);
 }
 
 __attribute__((visibility("default"))) int SDL_main(int argc, char **argv) {

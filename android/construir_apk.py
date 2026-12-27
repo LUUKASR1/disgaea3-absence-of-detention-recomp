@@ -176,6 +176,62 @@ AJUSTES = [
     ("runtime/ui/window.c", "\t\tfinger_script();\n", "\t\tfinger_script();\n\t\t{ extern void d3_toque_laco(void); d3_toque_laco(); }\n"),
     ("runtime/ui/window.c", "if (e.type == SDL_EVENT_GAMEPAD_ADDED && !pad && (", "extern int d3_toque_virtual(SDL_JoystickID);\n\t\t\tif (e.type == SDL_EVENT_GAMEPAD_ADDED && !pad && !d3_toque_virtual(e.gdevice.which) && ("),
     ("runtime/ui/overlay.cpp", "\tImGui_ImplSDLGPU3_InitInfo info = {};\n", "\tif (g_has_window) ImGui_ImplSDL3_SetGamepadMode(ImGui_ImplSDL3_GamepadMode_AutoAll);\n\tImGui_ImplSDLGPU3_InitInfo info = {};\n"),
+    # sem menu overlay ImGui duplicado no Android (igual ao D2): F10, Guia (botao ≡), Select+Start e Voltar abrem o launcher com "Voltar ao jogo",
+    # e todas as opcoes ficam unificadas no menu nativo Opcoes do proprio jogo
+    ("runtime/ui/overlay.cpp",
+     "int overlay_game_paused(void) { return g_ctx && (g_open || g_paused); }\n",
+     "extern \"C\" int d3_android_pausado(void);\nint overlay_game_paused(void) { return d3_android_pausado() || (g_ctx && (g_open || g_paused)); }\n"),
+    ("runtime/ui/window.c",
+     "static SDL_GPUDevice *gpu;\n",
+     "static SDL_GPUDevice *gpu;\n"
+     "static int d3_win_claimed = 1; static void *d3_last_anwin = 0;\n"
+     "extern int d3_android_pausado(void); extern void d3_android_gpu_iniciada(int); extern void d3_android_gpu_estado(int);\n"
+     "void d3_window_solta_gpu(void) {\n"
+     "\tif (!gpu || !win || !d3_win_claimed) { d3_android_gpu_estado(1); return; }\n"
+     "\textern void gfx_lock_enter(void), gfx_lock_leave(void);\n"
+     "\tgfx_lock_enter();\n"
+     "\tSDL_GPUCommandBuffer *dc = SDL_AcquireGPUCommandBuffer(gpu);\n"
+     "\tif (dc) { SDL_GPUFence *df = SDL_SubmitGPUCommandBufferAndAcquireFence(dc); if (df) { SDL_WaitForGPUFences(gpu, true, &df, 1); SDL_ReleaseGPUFence(gpu, df); } }\n"
+     "\tSDL_ReleaseWindowFromGPUDevice(gpu, win);\n"
+     "\td3_win_claimed = 0;\n"
+     "\tgfx_lock_leave();\n"
+     "\td3_android_gpu_estado(1);\n"
+     "\tfprintf(stderr, \"    android: gpu liberada para pausa\\n\");\n"
+     "}\n"),
+    ("runtime/ui/window.c",
+     "\tif (gpu) SDL_ClaimWindowForGPUDevice(gpu, win);\n",
+     "\tif (gpu) { SDL_ClaimWindowForGPUDevice(gpu, win); d3_android_gpu_iniciada(1); d3_last_anwin = SDL_GetPointerProperty(SDL_GetWindowProperties(win), SDL_PROP_WINDOW_ANDROID_WINDOW_POINTER, NULL); }\n"),
+    ("runtime/ui/window.c",
+     "\t\tif (!gpu) { SDL_Delay(1); continue; }\n",
+     "\t\tif (!gpu) { SDL_Delay(1); continue; }\n"
+     "\t\tif (d3_android_pausado()) { d3_window_solta_gpu(); SDL_Delay(16); continue; }\n"
+     "\t\t{\n"
+     "\t\t\tvoid *cur_anwin = SDL_GetPointerProperty(SDL_GetWindowProperties(win), SDL_PROP_WINDOW_ANDROID_WINDOW_POINTER, NULL);\n"
+     "\t\t\tif (!cur_anwin) { if (d3_win_claimed) d3_window_solta_gpu(); SDL_Delay(16); continue; }\n"
+     "\t\t\tif (!d3_win_claimed || (d3_last_anwin && d3_last_anwin != cur_anwin)) {\n"
+     "\t\t\t\textern void gfx_lock_enter(void), gfx_lock_leave(void);\n"
+     "\t\t\t\tgfx_lock_enter();\n"
+     "\t\t\t\tif (d3_win_claimed) { SDL_GPUCommandBuffer *dc = SDL_AcquireGPUCommandBuffer(gpu); if (dc) { SDL_GPUFence *df = SDL_SubmitGPUCommandBufferAndAcquireFence(dc); if (df) { SDL_WaitForGPUFences(gpu, true, &df, 1); SDL_ReleaseGPUFence(gpu, df); } } SDL_ReleaseWindowFromGPUDevice(gpu, win); d3_win_claimed = 0; }\n"
+     "\t\t\t\tif (SDL_ClaimWindowForGPUDevice(gpu, win)) {\n"
+     "\t\t\t\t\td3_win_claimed = 1; d3_last_anwin = cur_anwin;\n"
+     "\t\t\t\t\tif (base_pm != SDL_GPU_PRESENTMODE_VSYNC && SDL_WindowSupportsGPUPresentMode(gpu, win, base_pm)) SDL_SetGPUSwapchainParameters(gpu, win, SDL_GPU_SWAPCHAINCOMPOSITION_SDR, base_pm);\n"
+     "\t\t\t\t\td3_android_gpu_estado(0);\n"
+     "\t\t\t\t\tbuttons = 0; touch_down = 0; gamepad_touch_release();\n"
+     "\t\t\t\t\tfprintf(stderr, \"    android: gpu retomada (anwin=%p)\\n\", cur_anwin);\n"
+     "\t\t\t\t} else { fprintf(stderr, \"    android: falha ao retomar gpu: %s\\n\", SDL_GetError()); }\n"
+     "\t\t\t\tgfx_lock_leave();\n"
+     "\t\t\t\tif (!d3_win_claimed) { SDL_Delay(16); continue; }\n"
+     "\t\t\t} else { d3_last_anwin = cur_anwin; d3_android_gpu_estado(0); }\n"
+     "\t\t}\n"),
+    ("runtime/ui/window.c",
+     "\t\t\tif (e.type == SDL_EVENT_KEY_DOWN && !e.key.repeat && e.key.key == SDLK_F10) { overlay_toggle(); if (overlay_is_open()) { buttons = 0; touch_down = 0; gamepad_touch_release(); } }\n",
+     "\t\t\tif (e.type == SDL_EVENT_KEY_DOWN && !e.key.repeat && (e.key.key == SDLK_F10 || e.key.key == SDLK_AC_BACK)) { extern void d3_abre_launcher(void); buttons = 0; touch_down = 0; gamepad_touch_release(); d3_abre_launcher(); continue; }\n"),
+    ("runtime/ui/window.c",
+     "\t\t\tif (e.type == SDL_EVENT_GAMEPAD_BUTTON_DOWN && e.gbutton.button == SDL_GAMEPAD_BUTTON_GUIDE) { overlay_toggle(); if (overlay_is_open()) { buttons = 0; touch_down = 0; gamepad_touch_release(); } }\n",
+     "\t\t\tif (e.type == SDL_EVENT_GAMEPAD_BUTTON_DOWN && e.gbutton.button == SDL_GAMEPAD_BUTTON_GUIDE) { extern void d3_abre_launcher(void); buttons = 0; touch_down = 0; gamepad_touch_release(); d3_abre_launcher(); continue; }\n"),
+    ("runtime/ui/window.c",
+     "\t\t\tif (pad_back && pad_start && !pad_combo_latch) { pad_combo_latch = 1; overlay_toggle(); if (overlay_is_open()) { buttons = 0; touch_down = 0; gamepad_touch_release(); } }\n",
+     "\t\t\tif (pad_back && pad_start && !pad_combo_latch) { pad_combo_latch = 1; extern void d3_abre_launcher(void); buttons = 0; touch_down = 0; gamepad_touch_release(); d3_abre_launcher(); continue; }\n"),
     # as texturas HD: no PC a pasta e lida num construtor, ja dentro de recomp/; aqui a biblioteca carrega antes disso, e d3_android.c chama
     ("packs/PCSB00098/texpack.c", "__attribute__((constructor)) static void texpack_start(void) {", "void texpack_start(void) {"),
     # a pilha nativa num travamento, com o nome da funcao (o Nativ nao a mostra no Android)

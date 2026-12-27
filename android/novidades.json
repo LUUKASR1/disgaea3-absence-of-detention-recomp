@@ -1,6 +1,35 @@
 {
   "versoes": [
     {
+      "versao": "1.6.0", "codigo": 13, "data": "2026-12-27",
+      "notas": {
+        "pt-BR": [
+          "Launcher redesenhado no tema gótico Disgaea D2 (obsidiana, prata, ouro e carmesim), com arte e ícone do jogo instalado, selo PCSB00098 1.01 e barra dourado→carmesim.",
+          "Layout responsivo corrigido para telas 4:3 (ex.: Anbernic RG477M 1280×960): nenhum botão quebra palavras ao meio.",
+          "Fim do overlay ImGui duplicado: Select + Start, botão ≡ e Voltar trazem o launcher direto com RESUME/VOLTAR.",
+          "Pausa/retomada segura do swapchain Vulkan (FLAG_ACTIVITY_REORDER_TO_FRONT + liberação/retomada da ANativeWindow): o processo do jogo permanece vivo sem reiniciar e sem crash."
+        ],
+        "en": [
+          "Launcher redesigned in the gothic Disgaea D2 theme (obsidian, silver, gold and crimson), using your installed game icon/art, PCSB00098 1.01 badge and gold-to-crimson accent divider.",
+          "Responsive layout fix for 4:3 displays (e.g. Anbernic RG477M 1280×960): zero mid-word wrapping on option buttons.",
+          "Removed duplicate ImGui in-game overlay: Select + Start, ≡ button and Back bring the launcher right back with RESUME.",
+          "Safe Vulkan swapchain pause/resume (FLAG_ACTIVITY_REORDER_TO_FRONT + clean ANativeWindow release/reclaim): game process stays alive without restarting or crashing."
+        ],
+        "es": [
+          "Lanzador rediseñado con el tema gótico de Disgaea D2 (obsidiana, plata, oro y carmesí), con arte e icono del juego instalado y sello PCSB00098 1.01.",
+          "Diseño adaptable corregido para pantallas 4:3 (ej.: Anbernic RG477M 1280×960): ningún botón corta palabras por la mitad.",
+          "Eliminado el overlay ImGui duplicado: Select + Start, botón ≡ y Atrás vuelven directo al lanzador con VOLVER/RESUME.",
+          "Pausa y reanudación segura del swapchain Vulkan (FLAG_ACTIVITY_REORDER_TO_FRONT): el proceso del juego sigue vivo sin reiniciarse ni cerrarse."
+        ],
+        "ja": [
+          "ランチャーを Disgaea D2 風のゴシックテーマ（黒曜石・銀・金・深紅）に刷新。インストール済みゲームのアイコン/アートと PCSB00098 1.01 バッジを表示。",
+          "4:3 画面（Anbernic RG477M 1280×960 など）向けのレスポンシブ配置を修正し、ボタン内の単語の途中改行を解消。",
+          "重複していた ImGui オーバーレイを廃止し、Select + Start・≡ ボタン・戻るでランチャー（再開ボタン）へ直接戻れるように改善。",
+          "Vulkan スワップチェーンの一時停止/再開処理を安全化（FLAG_ACTIVITY_REORDER_TO_FRONT）。ゲームプロセスを維持したままクラッシュなしで復帰可能。"
+        ]
+      }
+    },
+    {
       "versao": "1.5.0", "codigo": 12, "data": "2026-12-27",
       "notas": {
         "pt-BR": [

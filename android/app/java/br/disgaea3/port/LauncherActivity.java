@@ -52,10 +52,12 @@ import java.util.zip.ZipOutputStream;
 
 /** O launcher: jogar, instalar os dados (ISO, ZIP/VPK ou pasta), configurar e cuidar dos saves. Toque ou controle. */
 public class LauncherActivity extends Activity {
-    // as cores do launcher do PC (iniciar.py)
-    static final int FUNDO = 0xff0d0a18, PAINEL = 0xd9161229, PAINEL2 = 0xff211b3b, BORDA = 0xff3b3066, TXT = 0xfff1f5f9, SUAVE = 0xffa39bc4,
-        CARMIM = 0xffe11d48, CARMIM2 = 0xfffb7185, OURO = 0xfff5b041, CIANO = 0xff38bdf8, VERDE = 0xff4ade80;
+    // paleta gotica obsidian / prata / ouro / carmesim (mesma identidade do Disgaea D2 v1.0.64)
+    static final int FUNDO = 0xff0a0c12, PAINEL = 0xe611141e, PAINEL2 = 0xff161a26, BORDA = 0xff3e4554, TXT = 0xfff2eee4, SUAVE = 0xffb5bdcb,
+        CARMIM = 0xffc83246, CARMIM2 = 0xff7c1828, CARMIM_SEL = 0xffa32638, CARMIM_SEL2 = 0xff5f1320, OURO = 0xffd9a648, OURO2 = 0xfff0c35e,
+        CIANO = 0xff38bdf8, VERDE = 0xff4ade80;
     static final int P_ARQUIVO = 1, P_PASTA = 2, P_BACKUP = 3, P_RESTAURA = 4, P_PUP = 5;
+    static volatile boolean emJogo;
 
     /** O trabalho em andamento fica fora da Activity: girar a tela ou abrir o seletor nao o interrompe. */
     static volatile Thread trabalho; static volatile String passo = ""; static volatile long feito, total; static LauncherActivity viva;
@@ -66,12 +68,18 @@ public class LauncherActivity extends Activity {
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b); viva = this;
+        emJogo = getIntent().getBooleanExtra("em_jogo", false);
         getWindow().setStatusBarColor(FUNDO); getWindow().setNavigationBarColor(FUNDO);
         try { inst = new Instalador(this); mont = new Montagem(this, inst); } catch (IOException e) { erroInicial = e.toString(); Log.e("Disgaea3", "launcher", e); }
         String l = ini("ui_lang", null); if (l == null) { String s = Locale.getDefault().getLanguage(); l = s.equals("pt") ? "pt-BR" : s; }
         Textos.idioma = 1; for (int i = 0; i < 4; i++) if (Textos.IDS[i].equals(l)) Textos.idioma = i;
         if (b != null) pagina = b.getString("pagina", pagina); else if (inst == null || !tudoPronto()) pagina = "dados";
         nov = new Novidades(this); monta(true); if (nov.naHora()) procura(false);
+    }
+    @Override protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent); setIntent(intent);
+        if (intent.getBooleanExtra("em_jogo", false)) emJogo = true;
+        if (inst != null) monta(true);
     }
     @Override protected void onSaveInstanceState(Bundle b) { super.onSaveInstanceState(b); b.putString("pagina", pagina); }
     @Override protected void onResume() { super.onResume(); viva = this; telaCheia(); atualiza(); mostra(); }
@@ -82,8 +90,12 @@ public class LauncherActivity extends Activity {
         w.getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY | View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_LAYOUT_STABLE
             | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
     }
+    String txtVoltarJogo() {
+        switch (Textos.idioma) { case 0: return "VOLTAR"; case 2: return "再開"; case 3: return "VOLVER"; default: return "RESUME"; }
+    }
     @Override public boolean onKeyDown(int k, KeyEvent e) {
         if (k == KeyEvent.KEYCODE_BUTTON_START && trabalho == null && e.getRepeatCount() == 0) { principal.performClick(); return true; }
+        if ((k == KeyEvent.KEYCODE_BUTTON_B || k == KeyEvent.KEYCODE_BACK) && emJogo && pronto && trabalho == null && e.getRepeatCount() == 0) { joga(); return true; }
         if ((k == KeyEvent.KEYCODE_BUTTON_L1 || k == KeyEvent.KEYCODE_BUTTON_R1) && trabalho == null) {
             String[] p = { "opcoes", "saves", "dados", "novidades", "sobre" }; int i = 0; while (!p[i].equals(pagina)) i++;
             pagina = p[(i + (k == KeyEvent.KEYCODE_BUTTON_R1 ? 1 : p.length - 1)) % p.length]; monta(false); return true;
@@ -94,35 +106,44 @@ public class LauncherActivity extends Activity {
     // ---- telas
     int dp(float v) { return Math.round(v * getResources().getDisplayMetrics().density * escala()); }
     float escala() { float h = Math.min(getResources().getDisplayMetrics().heightPixels, getResources().getDisplayMetrics().widthPixels) / getResources().getDisplayMetrics().density; return Math.max(0.85f, Math.min(1.5f, h / 400f)); }
+    float largDp() { int w = Math.max(getResources().getDisplayMetrics().widthPixels, getResources().getDisplayMetrics().heightPixels); return w / (getResources().getDisplayMetrics().density * escala()); }
 
     void monta(boolean focoPrincipal) {
         pronto = tudoPronto();
-        FrameLayout r = new FrameLayout(this); r.setBackground(new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[] { 0xff241b42, FUNDO, 0xff331630 }));
+        FrameLayout r = new FrameLayout(this); r.setBackground(new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[] { 0xff141824, FUNDO, 0xff1e131d }));
         Bitmap arte = arte();
         if (arte != null) {
-            ImageView f = new ImageView(this); f.setScaleType(ImageView.ScaleType.CENTER_CROP); f.setImageBitmap(arte); f.setAlpha(0.8f); r.addView(f, new FrameLayout.LayoutParams(-1, -1));
-            View s = new View(this); s.setBackground(new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, new int[] { 0xc80d0a18, 0x400d0a18, 0x700d0a18 })); r.addView(s, new FrameLayout.LayoutParams(-1, -1));
+            ImageView f = new ImageView(this); f.setScaleType(ImageView.ScaleType.CENTER_CROP); f.setImageBitmap(arte); f.setAlpha(0.72f); r.addView(f, new FrameLayout.LayoutParams(-1, -1));
+            View s = new View(this); s.setBackground(new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, new int[] { 0xe80a0c12, 0x880a0c12, 0xc00a0c12 })); r.addView(s, new FrameLayout.LayoutParams(-1, -1));
         }
-        LinearLayout tudo = col(); tudo.setPadding(dp(22), dp(14), dp(22), dp(12)); r.addView(tudo, new FrameLayout.LayoutParams(-1, -1));
+        LinearLayout tudo = col(); tudo.setPadding(dp(12), dp(10), dp(12), dp(10)); r.addView(tudo, new FrameLayout.LayoutParams(-1, -1));
 
         LinearLayout topo = lin(); topo.setGravity(Gravity.CENTER_VERTICAL);
-        ImageView ic = new ImageView(this); ic.setImageResource(R.mipmap.icone); ic.setBackground(caixa(0xff090712, OURO, 2, 8)); int m = dp(3); ic.setPadding(m, m, m, m); topo.addView(ic, new LinearLayout.LayoutParams(dp(54), dp(54)));
-        LinearLayout nomes = col(); nomes.setPadding(dp(14), 0, 0, 0);
-        TextView t = txt("DISGAEA 3", 24, TXT); t.setTypeface(Typeface.create("sans-serif-black", Typeface.NORMAL)); t.setLetterSpacing(0.06f); nomes.addView(t);
-        LinearLayout cores = lin(); int[] cs = { CARMIM, OURO, CIANO, 0xffa855f7 }; for (int c : cs) { View v = new View(this); v.setBackgroundColor(c); LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(26), dp(3)); lp.rightMargin = dp(4); cores.addView(v, lp); } nomes.addView(cores);
-        TextView sub = txt("Absence of Detention", 13, OURO); sub.setPadding(0, dp(3), 0, 0); nomes.addView(sub); topo.addView(nomes, new LinearLayout.LayoutParams(0, -2, 1));
-        estado = txt("", 13, TXT); estado.setPadding(dp(14), dp(7), dp(14), dp(7)); estado.setBackground(caixa(0xcc0d0a18, BORDA, 1, 20)); topo.addView(estado); tudo.addView(topo);
+        ImageView ic = new ImageView(this); Bitmap icBmp = iconeJogo();
+        if (icBmp != null) ic.setImageBitmap(icBmp); else ic.setImageResource(R.mipmap.icone);
+        ic.setBackground(caixa(0xff0a0c12, OURO, 2, 8)); int m = dp(3); ic.setPadding(m, m, m, m); topo.addView(ic, new LinearLayout.LayoutParams(dp(50), dp(50)));
+        LinearLayout nomes = col(); nomes.setPadding(dp(12), 0, 0, 0);
+        TextView t = txt("DISGAEA 3", 21, TXT); t.setTypeface(Typeface.create("sans-serif-black", Typeface.NORMAL)); t.setLetterSpacing(0.06f); nomes.addView(t);
+        View barraOuro = new View(this); barraOuro.setBackground(new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, new int[] { OURO2, CARMIM, 0x00c83246 }));
+        LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(dp(150), dp(2)); blp.topMargin = dp(2); blp.bottomMargin = dp(2); nomes.addView(barraOuro, blp);
+        TextView sub = txt("Absence of Detention  •  PCSB00098 1.01", 11.5f, OURO2); sub.setSingleLine(true); nomes.addView(sub); topo.addView(nomes, new LinearLayout.LayoutParams(0, -2, 1));
+        estado = txt("", 11.5f, TXT); estado.setSingleLine(true); estado.setPadding(dp(12), dp(5), dp(12), dp(5)); estado.setBackground(caixa(0xdd0a0c12, OURO, 1, 16)); topo.addView(estado); tudo.addView(topo);
 
-        LinearLayout meio = lin(); LinearLayout.LayoutParams ml = new LinearLayout.LayoutParams(-1, 0, 1); ml.topMargin = dp(12); tudo.addView(meio, ml);
-        menu = col(); meio.addView(menu, new LinearLayout.LayoutParams(dp(196), -1));
-        String acao = proximo(); principal = botao(Textos.t(acao), true); principal.setTextSize(px(pronto ? 21 : 16)); principal.setMinimumHeight(dp(58)); principal.setOnClickListener(v -> { if (pronto) joga(); else if (!pagina.equals("dados")) { pagina = "dados"; monta(false); } else if (acao.equals("montar")) montaJogo(); else if (acao.equals("a_firmware")) escolhePup(); else escolheArquivo(); });
+        LinearLayout meio = lin(); LinearLayout.LayoutParams ml = new LinearLayout.LayoutParams(-1, 0, 1); ml.topMargin = dp(10); tudo.addView(meio, ml);
+        menu = col(); menu.setBackground(caixa(0xe60a0c12, BORDA, 1, 12)); menu.setPadding(dp(8), dp(8), dp(8), dp(8)); meio.addView(menu, new LinearLayout.LayoutParams(dp(largDp() < 600 ? 150 : 184), -1));
+        View div = new View(this); div.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[] { 0x00d9a648, OURO, CARMIM, 0x00c83246 }));
+        LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(dp(2), -1); dlp.leftMargin = dp(6); dlp.rightMargin = dp(6); meio.addView(div, dlp);
+        String acao = proximo();
+        principal = botao(pronto && emJogo ? txtVoltarJogo() : Textos.t(acao), true);
+        principal.setTextSize(px(pronto ? 17.5f : 13.5f)); principal.setSingleLine(true); principal.setMinimumHeight(dp(48));
+        principal.setOnClickListener(v -> { if (pronto) joga(); else if (!pagina.equals("dados")) { pagina = "dados"; monta(false); } else if (acao.equals("montar")) montaJogo(); else if (acao.equals("a_firmware")) escolhePup(); else escolheArquivo(); });
         menu.addView(principal, new LinearLayout.LayoutParams(-1, -2)); espaco(menu, 8);
         String[][] ps = { { "opcoes", "m_opcoes" }, { "saves", "m_saves" }, { "dados", "m_dados" }, { "novidades", "m_novidades" }, { "sobre", "m_sobre" } }; View atual = null;
         for (String[] p : ps) {
-            TextView b = botao(Textos.t(p[1]) + (p[0].equals("novidades") && nov.nova() != null ? "  ●" : ""), false); boolean sel = p[0].equals(pagina); b.setGravity(Gravity.CENTER_VERTICAL); if (sel) { b.setTextColor(OURO); atual = b; }
+            TextView b = botao(Textos.t(p[1]) + (p[0].equals("novidades") && nov.nova() != null ? "  ●" : ""), false); boolean sel = p[0].equals(pagina); b.setSelected(sel); b.setGravity(Gravity.CENTER_VERTICAL); b.setSingleLine(true); b.setTextSize(px(13f)); b.setPadding(dp(11), dp(8), dp(11), dp(8)); b.setMinimumHeight(dp(36)); if (sel) { b.setTextColor(OURO2); atual = b; }
             b.setOnClickListener(v -> { pagina = p[0]; monta(false); }); menu.addView(b, new LinearLayout.LayoutParams(-1, -2)); espaco(menu, 5);
         }
-        corpo = new FrameLayout(this); corpo.setBackground(caixa(PAINEL, BORDA, 1, 12)); LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(0, -1, 1); cl.leftMargin = dp(16); meio.addView(corpo, cl);
+        corpo = new FrameLayout(this); corpo.setBackground(caixa(PAINEL, BORDA, 1, 12)); meio.addView(corpo, new LinearLayout.LayoutParams(0, -1, 1));
         setContentView(r); telaCheia(); preenche(); atualiza();
         View foco = focoPrincipal || atual == null ? principal : atual; foco.requestFocus();
     }
@@ -142,9 +163,12 @@ public class LauncherActivity extends Activity {
     Bitmap arte() {   // a arte do proprio jogo instalado; antes disso, so o fundo em degrade
         if (inst == null) return null; File f = inst.arq("app0/sce_sys/pic0.png"); return f.isFile() ? BitmapFactory.decodeFile(f.getPath()) : null;
     }
+    Bitmap iconeJogo() {
+        if (inst == null) return null; File f = inst.arq("app0/sce_sys/icon0.png"); return f.isFile() ? BitmapFactory.decodeFile(f.getPath()) : null;
+    }
 
     void preenche() {
-        corpo.removeAllViews(); progTxt = null; ScrollView s = new ScrollView(this); s.setFocusable(false); conteudo = col(); conteudo.setPadding(dp(20), dp(14), dp(20), dp(16)); s.addView(conteudo); corpo.addView(s, new FrameLayout.LayoutParams(-1, -1));
+        corpo.removeAllViews(); progTxt = null; ScrollView s = new ScrollView(this); s.setFocusable(false); conteudo = col(); int padH = largDp() < 600 ? 12 : 18; conteudo.setPadding(dp(padH), dp(12), dp(padH), dp(14)); s.addView(conteudo); corpo.addView(s, new FrameLayout.LayoutParams(-1, -1));
         if (trabalho != null) { progresso(); return; }
         if (inst == null) { conteudo.addView(txt(Textos.t("e_geral", erroInicial), 14, CARMIM2)); return; }
         switch (pagina) { case "saves": saves(); break; case "dados": dados(); break; case "novidades": novidades(); break; case "sobre": titulo("m_sobre"); conteudo.addView(txt(Textos.t("sobre", versaoApp()), 14, TXT)); espaco(conteudo, 8); licencas(); break; default: opcoes(); }
@@ -154,7 +178,7 @@ public class LauncherActivity extends Activity {
         titulo("m_opcoes");
         opcao("g_idioma", Textos.NOMES, Textos.IDS, Textos.IDS[Textos.idioma], v -> { for (int i = 0; i < 4; i++) if (Textos.IDS[i].equals(v)) Textos.idioma = i; grava("ui_lang", v); monta(false); });
         opcao("g_texto", new String[] { "Português (BR)", "English" }, new String[] { "pt-BR", "en" }, ini("game_text", "pt-BR"), v -> grava("game_text", v));
-        opcao("g_res", new String[] { "1×  960×544", "2×  1920×1088", "3×  2880×1632", "4×  3840×2176" }, new String[] { "1", "2", "3", "4" }, ini("render_scale", "2"), v -> grava("render_scale", v));
+        opcao("g_res", new String[] { "1×\n960×544", "2×\n1920×1088", "3×\n2880×1632", "4×\n3840×2176" }, new String[] { "1", "2", "3", "4" }, ini("render_scale", "2"), v -> grava("render_scale", v));
         String tex = ini("tex_nearest", "0").equals("1") ? "pp" : ini("hd_textures", "1").equals("1") ? "hd" : "orig";
         opcao("g_tex", new String[] { "HD", Textos.t("tm_pp"), "Original" }, new String[] { "hd", "pp", "orig" }, tex, v -> grava("tex_nearest", v.equals("pp") ? "1" : "0", "hd_textures", v.equals("orig") ? "0" : "1"));
         opcao("g_fps", new String[] { "60", "30" }, new String[] { "60", "30" }, ini("frame_rate", "60"), v -> grava("frame_rate", v));
@@ -168,14 +192,31 @@ public class LauncherActivity extends Activity {
 
     interface Escolha { void muda(String v); }
     void opcao(String chave, String[] nomes, String[] vals, String atual, Escolha e) {
-        LinearLayout l = lin(); l.setGravity(Gravity.CENTER_VERTICAL); l.addView(txt(Textos.t(chave), 14, TXT), new LinearLayout.LayoutParams(0, -2, 0.36f));
+        boolean estreito = largDp() < 600;
+        LinearLayout l = lin(); l.setGravity(Gravity.CENTER_VERTICAL);
+        TextView lab = txt(Textos.t(chave), estreito ? 12.5f : 13.5f, TXT); lab.setPadding(0, 0, dp(6), 0);
+        l.addView(lab, new LinearLayout.LayoutParams(0, -2, estreito ? 0.28f : 0.34f));
         LinearLayout g = lin(); List<TextView> bs = new ArrayList<>();
         for (int i = 0; i < vals.length; i++) {
-            String v = vals[i]; TextView b = botao(nomes[i], false); b.setTextSize(px(12.5f)); b.setPadding(dp(4), dp(8), dp(4), dp(8)); b.setSelected(v.equals(atual)); b.setTextColor(v.equals(atual) ? OURO : SUAVE); bs.add(b);
-            b.setOnClickListener(x -> { for (TextView o : bs) { o.setSelected(o == b); o.setTextColor(o == b ? OURO : SUAVE); } e.muda(v); });
-            LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, -1, 1); if (i > 0) p.leftMargin = dp(5); g.addView(b, p);
+            String v = vals[i]; TextView b = botao(nomes[i], false);
+            boolean multi = nomes[i].indexOf('\n') >= 0;
+            float sz = multi ? (estreito ? 9.5f : 10.5f) : (vals.length >= 4 ? (estreito ? 10f : 11.5f) : (estreito ? 11.5f : 12.5f));
+            b.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, dp(sz));
+            b.setIncludeFontPadding(false);
+            b.setLineSpacing(0, 1.05f);
+            if (!multi) {
+                b.setSingleLine(true);
+                b.setAutoSizeTextTypeUniformWithConfiguration(dp(8), dp(sz), 1, android.util.TypedValue.COMPLEX_UNIT_PX);
+            } else {
+                b.setMaxLines(2);
+            }
+            b.setMinimumHeight(dp(multi ? 38 : 34));
+            b.setPadding(dp(3), dp(6), dp(3), dp(6));
+            b.setSelected(v.equals(atual)); b.setTextColor(v.equals(atual) ? OURO2 : SUAVE); bs.add(b);
+            b.setOnClickListener(x -> { for (TextView o : bs) { o.setSelected(o == b); o.setTextColor(o == b ? OURO2 : SUAVE); } e.muda(v); });
+            LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, -1, 1); if (i > 0) p.leftMargin = dp(4); g.addView(b, p);
         }
-        l.addView(g, new LinearLayout.LayoutParams(0, -2, 0.64f)); LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, -2); p.bottomMargin = dp(7); conteudo.addView(l, p);
+        l.addView(g, new LinearLayout.LayoutParams(0, -2, estreito ? 0.72f : 0.66f)); LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, -2); p.bottomMargin = dp(5); conteudo.addView(l, p);
     }
 
     File pastaSaves() { return inst.arq("recomp/fs/savedata0"); }
@@ -256,7 +297,8 @@ public class LauncherActivity extends Activity {
     // ---- acoes
     void joga() {
         if (trabalho != null) return;
-        if (tudoPronto()) startActivity(new Intent(this, Disgaea3Activity.class)); else { pagina = "dados"; monta(true); }
+        if (tudoPronto()) startActivity(new Intent(this, Disgaea3Activity.class).addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT));
+        else { pagina = "dados"; monta(true); }
     }
     static volatile Instalador emUso;
     /** Demora varios minutos; a tela fica acesa. Fechado no meio, continua de onde parou. */
@@ -431,16 +473,22 @@ public class LauncherActivity extends Activity {
     LinearLayout col() { LinearLayout l = new LinearLayout(this); l.setOrientation(LinearLayout.VERTICAL); return l; }
     TextView txt(String s, float sp, int cor) { TextView t = new TextView(this); t.setText(s); t.setTextSize(px(sp)); t.setTextColor(cor); return t; }
     void espaco(LinearLayout l, int d) { l.addView(new View(this), new LinearLayout.LayoutParams(-1, dp(d))); }
-    void titulo(String k) { TextView t = txt(Textos.t(k), 19, TXT); t.setTypeface(Typeface.DEFAULT_BOLD); t.setPadding(0, 0, 0, dp(10)); conteudo.addView(t); }
+    void titulo(String k) { TextView t = txt(Textos.t(k), 17.5f, TXT); t.setTypeface(Typeface.DEFAULT_BOLD); t.setPadding(0, 0, 0, dp(8)); conteudo.addView(t); }
     void nota(String k) { TextView t = txt(Textos.t(k), 12, SUAVE); t.setPadding(0, dp(6), 0, 0); t.setLineSpacing(0, 1.15f); conteudo.addView(t); }
     void linha(String a, String b, int cor) { LinearLayout l = lin(); l.setPadding(0, dp(4), 0, dp(4)); l.addView(txt(a, 14, TXT), new LinearLayout.LayoutParams(0, -2, 1)); l.addView(txt(b, 14, cor)); conteudo.addView(l); }
     void dupla(View a, View b) { LinearLayout l = lin(); l.addView(a, new LinearLayout.LayoutParams(0, -1, 1)); LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, -1, 1); p.leftMargin = dp(8); l.addView(b, p); conteudo.addView(l, new LinearLayout.LayoutParams(-1, -2)); espaco(conteudo, 6); }
     GradientDrawable caixa(int cor, int borda, int larg, int raio) { GradientDrawable g = new GradientDrawable(); g.setColor(cor); g.setCornerRadius(dp(raio)); if (larg > 0) g.setStroke(dp(larg), borda); return g; }
+    GradientDrawable caixaGrad(int c1, int c2, int borda, int larg, int raio) {
+        GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[] { c1, c2 });
+        g.setCornerRadius(dp(raio)); if (larg > 0) g.setStroke(dp(larg), borda); return g;
+    }
     TextView botao(String s, boolean forte) {
-        TextView b = txt(s, 14.5f, Color.WHITE); b.setGravity(Gravity.CENTER); b.setTypeface(forte ? Typeface.DEFAULT_BOLD : Typeface.create("sans-serif-medium", Typeface.NORMAL)); b.setPadding(dp(14), dp(10), dp(14), dp(10)); b.setMinimumHeight(dp(40)); b.setClickable(true); b.setFocusable(true);
+        TextView b = txt(s, 14.5f, TXT); b.setGravity(Gravity.CENTER); b.setTypeface(forte ? Typeface.DEFAULT_BOLD : Typeface.create("sans-serif-medium", Typeface.NORMAL)); b.setPadding(dp(14), dp(10), dp(14), dp(10)); b.setMinimumHeight(dp(40)); b.setClickable(true); b.setFocusable(true);
         StateListDrawable e = new StateListDrawable();
-        e.addState(new int[] { android.R.attr.state_focused }, caixa(forte ? CARMIM2 : 0xff382f66, OURO, 3, 9)); e.addState(new int[] { android.R.attr.state_selected }, caixa(0xff2f2452, OURO, 1, 9)); e.addState(new int[0], caixa(forte ? CARMIM : 0xff272047, forte ? 0xffff6b86 : BORDA, 1, 9));
-        b.setBackground(new RippleDrawable(ColorStateList.valueOf(0x40ffffff), e, null)); return b;
+        e.addState(new int[] { android.R.attr.state_focused }, caixaGrad(forte ? 0xffe03e54 : 0xff2b3042, forte ? 0xff941c2e : 0xff191c26, OURO2, 2, 9));
+        e.addState(new int[] { android.R.attr.state_selected }, caixaGrad(CARMIM_SEL, CARMIM_SEL2, OURO, 1, 9));
+        e.addState(new int[0], caixaGrad(forte ? CARMIM : 0xff222631, forte ? CARMIM2 : 0xff151821, forte ? OURO : BORDA, 1, 9));
+        b.setBackground(new RippleDrawable(ColorStateList.valueOf(0x33f0c35e), e, null)); return b;
     }
     void caixaSave(String msg, Runnable mesclar, Runnable substituir) {
         LinearLayout l = col(); l.setBackground(caixa(PAINEL2, OURO, 1, 14)); l.setPadding(dp(22), dp(20), dp(22), dp(16)); TextView t = txt(msg, 15, TXT); t.setPadding(0, 0, 0, dp(16)); l.addView(t); LinearLayout bs = lin(); bs.setGravity(Gravity.END); l.addView(bs);

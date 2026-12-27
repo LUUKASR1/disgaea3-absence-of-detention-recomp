@@ -36,7 +36,7 @@
 > **Projeto comunitário em melhoria contínua. Qualquer ajuda é bem-vinda**: testes em outros PCs, relatos de erro com log, capturas de tela, tradução e código.
 > **Nenhum arquivo do jogo, atualização, firmware, chave, save ou código compilado do jogo é distribuído.** Você precisa da sua própria cópia. Projeto independente, sem vínculo com os detentores dos direitos.
 
-> **Esta página descreve a 1.1.3 do Windows + Android 1.5.0 (estável).** Os pacotes de textura estão na [release 1.1.1](https://github.com/LUUKASR1/disgaea3-absence-of-detention-recomp/releases/tag/v1.1.1) e o APK Android mais recente na [release android-v1.5.0](https://github.com/LUUKASR1/disgaea3-absence-of-detention-recomp/releases/tag/android-v1.5.0) (também incluído na [1.1.3](https://github.com/LUUKASR1/disgaea3-absence-of-detention-recomp/releases/tag/v1.1.3)).
+> **Esta página descreve a 1.1.3 do Windows + Android 1.6.0 (estável).** Os pacotes de textura estão na [release 1.1.1](https://github.com/LUUKASR1/disgaea3-absence-of-detention-recomp/releases/tag/v1.1.1) e o APK Android mais recente na [release android-v1.6.0](https://github.com/LUUKASR1/disgaea3-absence-of-detention-recomp/releases/tag/android-v1.6.0) (também incluído na [1.1.3](https://github.com/LUUKASR1/disgaea3-absence-of-detention-recomp/releases/tag/v1.1.3)).
 >
 > **Já joga em uma versão anterior?** Extraia a nova por cima da pasta `port` e rode `Preparar Disgaea 3.bat` de novo. Saves, opções e texturas ficam. O [pack HD opcional](https://github.com/LUUKASR1/disgaea3-absence-of-detention-recomp/releases/download/v1.0.4/vita3k_pack.zip) é o mesmo da 1.0.4: quem já instalou não precisa baixar outra vez.
 
@@ -54,9 +54,17 @@
 - 💾 **Saves** com backup, restauração e importação/exportação ZIP pelo launcher (subpastas, qualquer slot, `.slot<N>` automático, aviso para saves criptografados PFS e **Mesclar / Substituir**); **watchdog** opcional que desliga o PC se o jogo travar sem janela por muito tempo (com 60 s para cancelar).
 - 🏆 **Troféus**: o registro NPWR02979_00 (54 troféus) e o toast do Nativ, com página própria dentro do jogo (ícones, como ganhar, data e progresso); desbloqueio confirmado em jogo.
 
-### 📱 Android (estável — 1.5.0)
+### 📱 Android (estável — 1.6.0)
 
-Port nativo ARM64 com launcher próprio, que instala o jogo no aparelho a partir de uma **ISO, ZIP/VPK ou pasta** do seu dump de Vita. Joga-se com controle ou com botões na tela. O APK não leva nada do jogo: na primeira vez, o próprio aparelho monta o programa a partir da sua cópia (Vita europeu, atualização 1.01) e do `PSVUPDAT.PUP`. Aceita os mesmos pacotes de textura do Windows (`vita3k_pack.zip`, ZIP só de PNGs do Vita3K e `pixel_perfeito_pack.zip`) direto no app. Testado em um AYN Odin 2 Portal e em um Anbernic RG477M (GPU Mali, Android 14) na versão **1.5.0 estável** (modo `4:3` em título/base/batalha, pacotes de textura, importação de saves SAF e proteção contra fontes incompatíveis do sistema). Passo a passo e limites: [android/LEIA-ME.md](android/LEIA-ME.md).
+Port nativo ARM64 com launcher próprio, que instala o jogo no aparelho a partir de uma **ISO, ZIP/VPK ou pasta** do seu dump de Vita. Joga-se com controle ou com botões na tela. O APK não leva nada do jogo: na primeira vez, o próprio aparelho monta o programa a partir da sua cópia (Vita europeu, atualização 1.01) e do `PSVUPDAT.PUP`. Aceita os mesmos pacotes de textura do Windows (`vita3k_pack.zip`, ZIP só de PNGs do Vita3K e `pixel_perfeito_pack.zip`) direto no app.
+
+Na **1.6.0**: launcher redesenhado no tema gótico **Disgaea D2** (obsidiana, prata, ouro e carmesim), layout responsivo corrigido para telas 4:3 (`1280×960`, ex.: Anbernic RG477M), **fim do overlay ImGui duplicado** (`Select + Start`, `≡` e `Voltar` retornam direto ao launcher com `RESUME`/`VOLTAR`) e pausa/retomada segura do swapchain Vulkan (mantendo o mesmo processo vivo, sem crash). Passo a passo e limites: [android/LEIA-ME.md](android/LEIA-ME.md).
+
+<p align="center"><img alt="Launcher Android antes e depois" src="docs/images/android-1.6.0/compare-android-launcher.gif" width="720"><br><sub>Comparação animada (4:3 RG477M) · <a href="https://luukasr1.github.io/disgaea3-absence-of-detention-recomp/compare.html">Abrir slider interativo (mouse e toque) →</a></sub></p>
+
+| Antes (1.5.0) | Depois (1.6.0) |
+|:---:|:---:|
+| <img src="docs/images/android-1.6.0/android-launcher-before.jpg" width="420"><br><sub>Visual antigo rosa/roxo com texto quebrado em 4:3</sub> | <img src="docs/images/android-1.6.0/android-launcher-after.jpg" width="420"><br><sub>Tema D2 responsivo + `PCSB00098 1.01` + `RESUME`</sub> |
 
 ### 🎮 Compatibilidade / Compatibility
 
@@ -161,7 +169,7 @@ Nasceu da paixão por Disgaea, em especial **Disgaea 3**, e é um projeto comuni
 > **Community project, improved continuously. Any help is welcome**: testing on other PCs, bug reports with logs, screenshots, translations and code.
 > **No game files, updates, firmware, keys, saves or compiled game code are distributed.** You need your own copy. Independent project, not affiliated with the rights holders.
 
-> **This page describes 1.1.3 for Windows + Android 1.5.0 (stable).** The texture packs are in the [1.1.1 release](https://github.com/LUUKASR1/disgaea3-absence-of-detention-recomp/releases/tag/v1.1.1), and the latest Android APK is in [android-v1.5.0](https://github.com/LUUKASR1/disgaea3-absence-of-detention-recomp/releases/tag/android-v1.5.0) (also included in [1.1.3](https://github.com/LUUKASR1/disgaea3-absence-of-detention-recomp/releases/tag/v1.1.3)).
+> **This page describes 1.1.3 for Windows + Android 1.6.0 (stable).** The texture packs are in the [1.1.1 release](https://github.com/LUUKASR1/disgaea3-absence-of-detention-recomp/releases/tag/v1.1.1), and the latest Android APK is in [android-v1.6.0](https://github.com/LUUKASR1/disgaea3-absence-of-detention-recomp/releases/tag/android-v1.6.0) (also included in [1.1.3](https://github.com/LUUKASR1/disgaea3-absence-of-detention-recomp/releases/tag/v1.1.3)).
 >
 > **Already playing an earlier version?** Extract the new one over the `port` folder and run `Preparar Disgaea 3.bat` again. Saves, settings and textures stay. The [optional HD pack](https://github.com/LUUKASR1/disgaea3-absence-of-detention-recomp/releases/download/v1.0.4/vita3k_pack.zip) is the same one from 1.0.4: if you already installed it, you do not need to download it again.
 
@@ -171,7 +179,7 @@ Nasceu da paixão por Disgaea, em especial **Disgaea 3**, e é um projeto comuni
 
 **Quick start.** You need your own PS Vita **PCSB00098 1.01** dump + `PSVUPDAT.PUP`, and [Project Nativ v0.1.6 for Windows](https://github.com/TheLostPantheon/nativ). Extract the port folder next to Project Nativ, open Project Nativ once to add the update PUP, place your dump (`PCSB00098` and `PCSB00098_patch`, or `PCSB00098` + a **`.pkg`** 1.01 update) — or an **ISO, ZIP or VPK** of the PS Vita dump (drag the archive onto `Preparar Disgaea 3.bat` to pick one) — beside the port folder, run `Preparar Disgaea 3.bat` once (it reads the folders or the archive without modifying it, builds the game and the PT-BR translation on your PC), then open **`Disgaea3Launcher.exe`** and press **Play**. A PS3 ISO is only for the optional PS3 texture extras and is rejected as an install source. In game, **F10 > Game** opens the Disgaea 3 section. Full manual: [LEIA-ME.md](LEIA-ME.md).
 
-**Android (stable — 1.5.0).** Native ARM64 port with its own launcher, which installs the game on the device from an **ISO, ZIP/VPK or folder** made from your Vita dump. The APK carries nothing from the game: the first time, the device itself builds the program from your own copy (European Vita, update 1.01) and `PSVUPDAT.PUP`. Tested on an AYN Odin 2 Portal and an Anbernic RG477M (Mali GPU, Android 14) on **1.5.0 stable** (`4:3` mode in title/base/battle, texture packs, SAF save import and safe system font handling); play with a gamepad or on-screen buttons. Guide (Portuguese): [android/LEIA-ME.md](android/LEIA-ME.md).
+**Android (stable — 1.6.0).** Native ARM64 port with its own launcher, which installs the game on the device from an **ISO, ZIP/VPK or folder** made from your Vita dump. The APK carries nothing from the game: the first time, the device itself builds the program from your own copy (European Vita, update 1.01) and `PSVUPDAT.PUP`. **New in 1.6.0:** Disgaea D2 gothic obsidian/silver/gold/crimson theme, responsive 4:3 layout fix (zero mid-word wrapping on RG477M `1280×960`), duplicate ImGui overlay removed (`Select + Start`, `≡` and `Back` return straight to the launcher with `RESUME`), and safe Vulkan swapchain pause/resume keeping the same game PID alive. <a href="https://luukasr1.github.io/disgaea3-absence-of-detention-recomp/compare.html">Interactive before/after slider →</a> Guide (Portuguese): [android/LEIA-ME.md](android/LEIA-ME.md).
 
 **Help.** Open an [issue](https://github.com/LUUKASR1/disgaea3-absence-of-detention-recomp/issues) with your log (`port\preparar.log` or `port\launcher.log`) and a screenshot if possible. Pull requests are welcome.
 
