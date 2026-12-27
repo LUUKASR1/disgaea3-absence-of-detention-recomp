@@ -1,6 +1,40 @@
 {
  "versoes": [
   {
+   "versao": "1.1.3",
+   "data": "2026-12-27",
+   "notas": {
+    "pt-BR": [
+     "Importação de saves mais fácil: aceita saves dentro de subpastas e qualquer slot (não exige mais o slot 1).",
+     "Gera automaticamente o arquivo .slot<N> para saves descriptografados vindos do Vita Save Manager / Vita3K.",
+     "Detecta saves ainda criptografados (PFS do PS Vita) e avisa sem apagar seus saves atuais.",
+     "Opção de Mesclar slots (adicionar/atualizar só os slots do ZIP) ou Substituir tudo (com backup antes).",
+     "Lançada junto com o Android 1.4.4 (modo 4:3 exclusivo para telas 4:3 e mesmo importador de saves)."
+    ],
+    "en": [
+     "Easier save importing: accepts saves inside subfolders and any slot (no longer requires slot 1).",
+     "Automatically generates .slot<N> metadata for decrypted saves from Vita Save Manager / Vita3K.",
+     "Detects still-encrypted saves (PS Vita PFS) and warns without erasing existing saves.",
+     "Option to Merge slots (add/update only the slots in the ZIP) or Replace all (with backup first).",
+     "Released together with Android 1.4.4 (Android-only 4:3 mode and the same save importer)."
+    ],
+    "es": [
+     "Importación de partidas más fácil: acepta partidas en subcarpetas y cualquier espacio (ya no exige el espacio 1).",
+     "Genera automáticamente el archivo .slot<N> para partidas descifradas de Vita Save Manager / Vita3K.",
+     "Detecta partidas aún cifradas (PFS de PS Vita) y avisa sin borrar las actuales.",
+     "Opción de Combinar espacios (añadir/actualizar solo los del ZIP) o Reemplazar todo (con copia antes).",
+     "Publicada junto con Android 1.4.4 (modo 4:3 exclusivo para pantallas 4:3 y el mismo importador de partidas)."
+    ],
+    "ja": [
+     "セーブインポートを改善: サブフォルダー内や任意のスロットに対応しました。",
+     "Vita Save Manager・Vita3K の復号済みセーブに .slot<N> を自動生成します。",
+     "暗号化されたままのセーブ (PS Vita PFS) を検出し、既存セーブを消さずに警告します。",
+     "スロット統合 (ZIP内のスロットのみ追加・更新) と全置換 (事前バックアップ付き) を選択できます。",
+     "Android 1.4.4 と同時公開 (Android専用の4:3モードと同じセーブインポーター)。"
+    ]
+   }
+  },
+  {
    "versao": "1.1.2",
    "data": "2026-12-27",
    "notas": {

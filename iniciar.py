@@ -4,9 +4,11 @@
 import ctypes
 import html
 import json
+import math
 import os
 import re
 import shutil
+import struct
 import subprocess
 import sys
 import tempfile
@@ -414,12 +416,67 @@ def launch_game(paths, state, cfg):
     return proc, logf, cmd
 
 
+_SAVE_FILE_RE = re.compile(r"^(?:data\d{4}_\d+\.bin|\.slot\d+)$")
+
+
 def _valid_save_names(names):
-    ok = any(re.fullmatch(r"data0000_\d+\.bin", n) for n in names)
-    for n in names:
-        if "/" in n or "\\" in n or n in (".", "..") or not n:
-            return False
-    return ok
+    return any(re.fullmatch(r"data\d{4}_\d+\.bin", n) for n in names) and all(
+        "/" not in n and "\\" not in n and n not in ("", ".", "..") for n in names
+    )
+
+
+def _save_esta_criptografado(data):
+    """Detecta save ainda cifrado (PFS do PS Vita): alta entropia e quase sem bytes zero."""
+    amostra = data[:65536]
+    if len(amostra) < 1024:
+        return False
+    zeros = amostra.count(0) / len(amostra)
+    if zeros >= 0.10:
+        return False
+    freq = [0] * 256
+    for b in amostra:
+        freq[b] += 1
+    n = float(len(amostra))
+    ent = -sum((c / n) * math.log2(c / n) for c in freq if c)
+    return ent > 7.0
+
+
+def _gera_slot_param(slot_id, total_bytes, when=None):
+    """Gera um arquivo .slot<N> (0x34c bytes, SceAppUtilSaveDataSlotParam) para saves descriptografados sem metadados."""
+    buf = bytearray(0x34c)
+    title = b"Disgaea 3: Absence of Detention"
+    sub = f"Slot {slot_id + 1}".encode("utf-8")
+    detail = b"Save importado\n"
+    icon = b"app0:/Data/savedata/ICON00.PNG"
+    buf[0x04 : 0x04 + len(title)] = title
+    buf[0x44 : 0x44 + len(sub)] = sub
+    buf[0xc4 : 0xc4 + len(detail)] = detail
+    buf[0x2c4 : 0x2c4 + len(icon)] = icon
+    size_kb = max(3168, total_bytes // 1024 + 96)
+    dt = when or datetime.now()
+    struct.pack_into("<II", buf, 0x304, 0, size_kb)
+    struct.pack_into("<6HI", buf, 0x30c, dt.year, dt.month, dt.day, dt.hour, dt.minute, dt.second, 0)
+    return bytes(buf)
+
+
+def _completa_slots_save(files):
+    """Valida se os saves nao estao criptografados e cria .slot<N> faltantes."""
+    por_slot = {}
+    for name, data in files.items():
+        m = re.fullmatch(r"data(\d{4})_(\d+)\.bin", name)
+        if not m:
+            continue
+        sid = int(m.group(1))
+        por_slot.setdefault(sid, 0)
+        por_slot[sid] += len(data)
+        if m.group(2) == "0" and _save_esta_criptografado(data):
+            raise RuntimeError("save_criptografado")
+    out = dict(files)
+    for sid, total_bytes in sorted(por_slot.items()):
+        sname = f".slot{sid}"
+        if sname not in out:
+            out[sname] = _gera_slot_param(sid, total_bytes)
+    return out
 
 
 def zip_saves(save_dir, dest):
@@ -436,16 +493,25 @@ def zip_saves(save_dir, dest):
 
 
 def _read_save_zip(zip_path):
+    files = {}
     with zipfile.ZipFile(zip_path, "r") as z:
-        names = [i.filename for i in z.infolist() if not i.is_dir()]
-        if not _valid_save_names(names):
-            raise RuntimeError("backup_invalido")
-        return {n: z.read(n) for n in names}
+        for info in z.infolist():
+            if info.is_dir():
+                continue
+            rel = info.filename.replace("\\", "/")
+            if ".." in rel.split("/") or "__MACOSX/" in rel or "/sce_sys/" in f"/{rel.lower()}":
+                continue
+            base = rel.rsplit("/", 1)[-1]
+            if not _SAVE_FILE_RE.match(base):
+                continue
+            files[base] = z.read(info)
+    if not _valid_save_names(list(files)):
+        raise RuntimeError("backup_invalido")
+    return _completa_slots_save(files)
 
 
-def restore_saves(save_dir, zip_path):
+def _grava_saves(save_dir, files, mesclar=False):
     save_dir = Path(save_dir)
-    files = _read_save_zip(zip_path)
     save_dir.mkdir(parents=True, exist_ok=True)
     BACKUP_DIR.mkdir(parents=True, exist_ok=True)
     if any(save_dir.iterdir()):
@@ -453,33 +519,35 @@ def restore_saves(save_dir, zip_path):
     with tempfile.TemporaryDirectory() as td:
         for name, data in files.items():
             (Path(td) / name).write_bytes(data)
-        for f in list(save_dir.iterdir()):
-            if f.is_file():
-                f.unlink()
+        if not mesclar:
+            for f in list(save_dir.iterdir()):
+                if f.is_file():
+                    f.unlink()
         for name in files:
             shutil.copy2(Path(td) / name, save_dir / name)
     return len(files)
 
 
-def import_save_folder(save_dir, folder):
+def restore_saves(save_dir, zip_path, mesclar=False):
+    return _grava_saves(save_dir, _read_save_zip(zip_path), mesclar=mesclar)
+
+
+def import_save_folder(save_dir, folder, mesclar=False):
     folder = Path(folder)
     if (folder / "savedata0").is_dir():
         folder = folder / "savedata0"
-    files = [f for f in folder.iterdir() if f.is_file()] if folder.is_dir() else []
-    names = [f.name for f in files]
-    if not _valid_save_names(names):
+    files = {}
+    if folder.is_dir():
+        for f in sorted(folder.rglob("*")):
+            if not f.is_file():
+                continue
+            rel = f.relative_to(folder).as_posix()
+            if "/sce_sys/" in f"/{rel.lower()}" or not _SAVE_FILE_RE.match(f.name):
+                continue
+            files[f.name] = f.read_bytes()
+    if not _valid_save_names(list(files)):
         raise RuntimeError("pasta_invalida")
-    save_dir = Path(save_dir)
-    BACKUP_DIR.mkdir(parents=True, exist_ok=True)
-    if save_dir.is_dir() and any(save_dir.iterdir()):
-        zip_saves(save_dir, BACKUP_DIR / f"PCSB00098_antes_de_importar_{datetime.now():%Y%m%d-%H%M%S}.zip")
-    save_dir.mkdir(parents=True, exist_ok=True)
-    for f in list(save_dir.iterdir()):
-        if f.is_file():
-            f.unlink()
-    for f in files:
-        shutil.copy2(f, save_dir / f.name)
-    return len(files)
+    return _grava_saves(save_dir, _completa_slots_save(files), mesclar=mesclar)
 
 
 def export_saves(save_dir, dest_parent):
@@ -673,8 +741,9 @@ T = {
     "saves_open": ("Abrir pasta de saves", "Open saves folder", "Abrir carpeta de partidas"),
     "saves_refresh": ("Atualizar", "Refresh", "Actualizar"),
     "saves_empty": ("Nenhum save encontrado.", "No saves found.", "No se encontraron partidas."),
-    "saves_confirm_restore": ("Substituir os saves atuais pelo backup?\nUm backup de segurança do estado atual será criado antes.", "Replace the current saves with this backup?\nA safety backup of the current state will be created first.", "¿Reemplazar las partidas actuales por esta copia?\nAntes se creará una copia de seguridad del estado actual."),
-    "saves_confirm_import": ("Substituir os saves atuais pelos arquivos deste ZIP?\nUm backup de segurança será criado antes.", "Replace the current saves with this ZIP's files?\nA safety backup will be created first.", "¿Reemplazar las partidas actuales por los archivos de este ZIP?\nAntes se creará una copia de seguridad."),
+    "saves_confirm_restore": ("Você já tem saves nesta pasta.\n\n• Sim = Mesclar (adiciona/atualiza só os slots do ZIP)\n• Não = Substituir tudo (faz backup antes)\n• Cancelar = voltar", "You already have saves here.\n\n• Yes = Merge (adds/updates only the slots in the ZIP)\n• No = Replace all (backs up first)\n• Cancel = go back", "Ya tienes partidas guardadas.\n\n• Sí = Combinar (añade/actualiza solo los espacios del ZIP)\n• No = Reemplazar todo (hace copia antes)\n• Cancelar = volver"),
+    "saves_confirm_import": ("Você já tem saves nesta pasta.\n\n• Sim = Mesclar (adiciona/atualiza só os slots do ZIP)\n• Não = Substituir tudo (faz backup antes)\n• Cancelar = voltar", "You already have saves here.\n\n• Yes = Merge (adds/updates only the slots in the ZIP)\n• No = Replace all (backs up first)\n• Cancel = go back", "Ya tienes partidas guardadas.\n\n• Sí = Combinar (añade/actualiza solo los espacios del ZIP)\n• No = Reemplazar todo (hace copia antes)\n• Cancelar = volver"),
+    "saves_encrypted": ("Estes saves ainda estão criptografados (PFS do PS Vita). Exporte-os descriptografados pelo Vita Save Manager, Apollo Save Tool ou Vita3K antes de importar.", "These saves are still encrypted (PS Vita PFS). Export them decrypted with Vita Save Manager, Apollo Save Tool or Vita3K before importing.", "Estas partidas siguen cifradas (PFS de PS Vita). Expórtalas descifradas con Vita Save Manager, Apollo Save Tool o Vita3K antes de importar."),
     "saves_running": ("Feche o jogo antes de restaurar ou importar saves.", "Close the game before restoring or importing saves.", "Cierra el juego antes de restaurar o importar partidas."),
     "ok": ("Concluído", "Done", "Hecho"),
     "error": ("Erro", "Error", "Error"),
@@ -822,8 +891,9 @@ T_JA = {
     "saves_open": "セーブフォルダーを開く",
     "saves_refresh": "更新",
     "saves_empty": "セーブが見つかりません。",
-    "saves_confirm_restore": "現在のセーブをこのバックアップに置き換えますか？\n先に現在の状態の安全バックアップが作成されます。",
-    "saves_confirm_import": "現在のセーブをこの ZIP のファイルに置き換えますか？\n先に安全バックアップが作成されます。",
+    "saves_confirm_restore": "既にセーブが存在します。\n\n• はい = 統合 (ZIP のスロットのみ追加・更新)\n• いいえ = すべて置き換え (先にバックアップ)\n• キャンセル = 戻る",
+    "saves_confirm_import": "既にセーブが存在します。\n\n• はい = 統合 (ZIP のスロットのみ追加・更新)\n• いいえ = すべて置き換え (先にバックアップ)\n• キャンセル = 戻る",
+    "saves_encrypted": "これらのセーブは暗号化されたままです (PS Vita PFS)。Vita Save Manager・Apollo Save Tool・Vita3K で復号してからインポートしてください。",
     "saves_running": "セーブを復元・インポートする前にゲームを閉じてください。",
     "ok": "完了",
     "error": "エラー",
@@ -1823,20 +1893,32 @@ class Launcher(tk.Tk):
         except Exception as e:
             messagebox.showerror(self.t("error"), str(e))
 
-    def _save_restore(self):
+    def _restaura_zip_ui(self, title_key, msg_key):
         if self._game_running():
             messagebox.showwarning(self.t("info"), self.t("saves_running")); return
-        f = filedialog.askopenfilename(title=self.t("saves_restore"), filetypes=[("ZIP", "*.zip"), (self.t("all_files"), "*.*")])
+        f = filedialog.askopenfilename(title=self.t(title_key), filetypes=[("ZIP", "*.zip"), (self.t("all_files"), "*.*")])
         if not f:
             return
-        if not messagebox.askyesno(self.t("saves_restore"), self.t("saves_confirm_restore")):
-            return
+        tem_saves = self.paths["saves"].is_dir() and any(self.paths["saves"].iterdir())
+        if tem_saves:
+            r = messagebox.askyesnocancel(self.t(title_key), self.t(msg_key))
+            if r is None:
+                return
+            mesclar = bool(r)
+        else:
+            mesclar = False
         try:
-            n = restore_saves(self.paths["saves"], f)
+            n = restore_saves(self.paths["saves"], f, mesclar=mesclar)
             self._refresh_saves()
             messagebox.showinfo(self.t("ok"), self.t("files_count").format(n=n))
+        except RuntimeError as e:
+            msg = self.t("saves_encrypted") if str(e) == "save_criptografado" else str(e)
+            messagebox.showerror(self.t("error"), msg)
         except Exception as e:
             messagebox.showerror(self.t("error"), str(e))
+
+    def _save_restore(self):
+        self._restaura_zip_ui("saves_restore", "saves_confirm_restore")
 
     def _save_export(self):
         if not self.paths["saves"].is_dir():
@@ -1851,19 +1933,7 @@ class Launcher(tk.Tk):
             messagebox.showerror(self.t("error"), str(e))
 
     def _save_import(self):
-        if self._game_running():
-            messagebox.showwarning(self.t("info"), self.t("saves_running")); return
-        f = filedialog.askopenfilename(title=self.t("saves_import"), filetypes=[("ZIP", "*.zip"), (self.t("all_files"), "*.*")])
-        if not f:
-            return
-        if not messagebox.askyesno(self.t("saves_import"), self.t("saves_confirm_import")):
-            return
-        try:
-            n = restore_saves(self.paths["saves"], f)
-            self._refresh_saves()
-            messagebox.showinfo(self.t("ok"), self.t("files_count").format(n=n))
-        except Exception as e:
-            messagebox.showerror(self.t("error"), str(e))
+        self._restaura_zip_ui("saves_import", "saves_confirm_import")
 
     def _update_wd_label(self):
         if not hasattr(self, "wd_status_var"):

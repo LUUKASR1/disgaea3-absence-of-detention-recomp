@@ -158,7 +158,7 @@ public class LauncherActivity extends Activity {
         String tex = ini("tex_nearest", "0").equals("1") ? "pp" : ini("hd_textures", "1").equals("1") ? "hd" : "orig";
         opcao("g_tex", new String[] { "HD", Textos.t("tm_pp"), "Original" }, new String[] { "hd", "pp", "orig" }, tex, v -> grava("tex_nearest", v.equals("pp") ? "1" : "0", "hd_textures", v.equals("orig") ? "0" : "1"));
         opcao("g_fps", new String[] { "60", "30" }, new String[] { "60", "30" }, ini("frame_rate", "60"), v -> grava("frame_rate", v));
-        opcao("g_ws", new String[] { "16:9", "21:9", Textos.t("ws_tela") }, new String[] { "native", "21:9", "window" }, ini("aspect_ratio", "native"), v -> grava("aspect_ratio", v));
+        opcao("g_ws", new String[] { "4:3", "16:9", "21:9", Textos.t("ws_tela") }, new String[] { "4:3", "native", "21:9", "window" }, ini("aspect_ratio", "native"), v -> grava("aspect_ratio", v));
         opcao("g_fit", new String[] { Textos.t("fit_fit"), Textos.t("fit_stretch"), Textos.t("fit_fill") }, new String[] { "fit", "stretch", "fill" }, ini("aspect", "fit"), v -> grava("aspect", v));
         opcao("g_toque", new String[] { Textos.t("t_auto"), Textos.t("t_sempre"), Textos.t("t_nunca") }, new String[] { "auto", "always", "never" }, ini("touch_buttons", "auto"), v -> grava("touch_buttons", v));
         opcao("g_toque_tam", new String[] { Textos.t("t_p"), Textos.t("t_m"), Textos.t("t_g") }, new String[] { "s", "m", "l" }, ini("touch_size", "m"), v -> grava("touch_size", v));
@@ -179,9 +179,17 @@ public class LauncherActivity extends Activity {
     }
 
     File pastaSaves() { return inst.arq("recomp/fs/savedata0"); }
+    boolean temSaves() { File[] l = pastaSaves().listFiles(); if (l != null) for (File f : l) if (f.isFile()) return true; return false; }
     void saves() {
         titulo("m_saves"); conteudo.addView(txt(Textos.t("s_lista"), 13, SUAVE)); espaco(conteudo, 6); int n = 0; DateFormat df = DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT);
-        for (int i = 0; i < 100; i++) { File f = new File(pastaSaves(), String.format(Locale.ROOT, "data%04d_0.bin", i)); if (f.isFile()) { linha(Textos.t("s_espaco", i + 1), df.format(new Date(f.lastModified())), TXT); n++; } }
+        for (int i = 0; i < 100; i++) {
+            File f = new File(pastaSaves(), String.format(Locale.ROOT, "data%04d_0.bin", i));
+            File sm = new File(pastaSaves(), ".slot" + i);
+            if (f.isFile() || sm.isFile()) {
+                long lm = f.isFile() ? f.lastModified() : sm.lastModified();
+                linha(Textos.t("s_espaco", i + 1), df.format(new Date(lm)), TXT); n++;
+            }
+        }
         if (n == 0) conteudo.addView(txt(Textos.t("s_vazio"), 14, TXT));
         espaco(conteudo, 10); TextView a = botao(Textos.t("s_backup"), false); a.setEnabled(n > 0); a.setAlpha(n > 0 ? 1 : 0.4f);
         a.setOnClickListener(v -> abreSeletor(new Intent(Intent.ACTION_CREATE_DOCUMENT).setType("application/zip").addCategory(Intent.CATEGORY_OPENABLE).putExtra(Intent.EXTRA_TITLE, "Disgaea3_saves_" + agora() + ".zip"), P_BACKUP));
@@ -317,27 +325,80 @@ public class LauncherActivity extends Activity {
         if (cod == P_PASTA) instala(null, u);
         else if (cod == P_ARQUIVO || cod == P_PUP) instala(() -> { ParcelFileDescriptor p = getContentResolver().openFileDescriptor(u, "r"); if (p == null) throw new IOException("" + u); return new ParcelFileDescriptor.AutoCloseInputStream(p).getChannel(); }, null);
         else if (cod == P_BACKUP) trabalha(() -> { try (OutputStream o = getContentResolver().openOutputStream(u, "wt")) { zipa(o); } return Textos.t("f_backup"); });
-        else if (cod == P_RESTAURA) caixaDialogo(Textos.t("s_confirma"), () -> trabalha(() -> { restaura(u); return Textos.t("f_restaura"); }));
+        else if (cod == P_RESTAURA) {
+            if (!temSaves()) trabalha(() -> { restaura(u, false); return Textos.t("f_restaura"); });
+            else caixaSave(Textos.t("s_confirma"), () -> trabalha(() -> { restaura(u, true); return Textos.t("f_restaura"); }), () -> trabalha(() -> { restaura(u, false); return Textos.t("f_restaura"); }));
+        }
     }
 
     void zipa(OutputStream o) throws IOException {
         File[] l = pastaSaves().listFiles(); byte[] b = new byte[1 << 16];
         try (ZipOutputStream z = new ZipOutputStream(o)) { if (l != null) for (File f : l) if (f.isFile()) { ZipEntry e = new ZipEntry(f.getName()); e.setTime(f.lastModified()); z.putNextEntry(e); try (InputStream s = new FileInputStream(f)) { for (int r; (r = s.read(b)) > 0; ) z.write(b, 0, r); } z.closeEntry(); } }
     }
-    void restaura(Uri u) throws IOException {
-        Map<String, byte[]> m = new LinkedHashMap<>(); Map<String, Long> datas = new LinkedHashMap<>(); boolean ok = false; long soma = 0; byte[] b = new byte[1 << 16];
+    static boolean saveCriptografado(byte[] data) {
+        int n = Math.min(data.length, 65536); if (n < 1024) return false;
+        int[] freq = new int[256]; for (int i = 0; i < n; i++) freq[data[i] & 255]++;
+        if (freq[0] / (double) n >= 0.10) return false;
+        double ent = 0; for (int c : freq) if (c > 0) { double p = c / (double) n; ent -= p * (Math.log(p) / Math.log(2)); }
+        return ent > 7.0;
+    }
+    static byte[] geraSlotParam(int slotId, long totalBytes, long whenMs) {
+        byte[] b = new byte[0x34c];
+        byte[] title = "Disgaea 3: Absence of Detention".getBytes(StandardCharsets.UTF_8);
+        byte[] sub = ("Slot " + (slotId + 1)).getBytes(StandardCharsets.UTF_8);
+        byte[] det = "Save importado\n".getBytes(StandardCharsets.UTF_8);
+        byte[] icon = "app0:/Data/savedata/ICON00.PNG".getBytes(StandardCharsets.UTF_8);
+        System.arraycopy(title, 0, b, 0x04, Math.min(title.length, 63));
+        System.arraycopy(sub, 0, b, 0x44, Math.min(sub.length, 127));
+        System.arraycopy(det, 0, b, 0xc4, Math.min(det.length, 511));
+        System.arraycopy(icon, 0, b, 0x2c4, Math.min(icon.length, 63));
+        long kb = Math.max(3168L, totalBytes / 1024L + 96L);
+        java.nio.ByteBuffer bb = java.nio.ByteBuffer.wrap(b).order(java.nio.ByteOrder.LITTLE_ENDIAN);
+        bb.putInt(0x304, 0); bb.putInt(0x308, (int) kb);
+        java.util.Calendar cal = java.util.Calendar.getInstance(); if (whenMs > 0) cal.setTimeInMillis(whenMs);
+        bb.putShort(0x30c, (short) cal.get(java.util.Calendar.YEAR));
+        bb.putShort(0x30e, (short) (cal.get(java.util.Calendar.MONTH) + 1));
+        bb.putShort(0x310, (short) cal.get(java.util.Calendar.DAY_OF_MONTH));
+        bb.putShort(0x312, (short) cal.get(java.util.Calendar.HOUR_OF_DAY));
+        bb.putShort(0x314, (short) cal.get(java.util.Calendar.MINUTE));
+        bb.putShort(0x316, (short) cal.get(java.util.Calendar.SECOND));
+        return b;
+    }
+    void restaura(Uri u, boolean mesclar) throws IOException {
+        Map<String, byte[]> m = new LinkedHashMap<>(); Map<String, Long> datas = new LinkedHashMap<>(); Map<Integer, Long> tamSlot = new LinkedHashMap<>();
+        boolean ok = false; long soma = 0; byte[] b = new byte[1 << 16];
         try (ZipInputStream z = new ZipInputStream(getContentResolver().openInputStream(u))) {
             for (ZipEntry e; (e = z.getNextEntry()) != null; ) {
-                String n = e.getName(); if (n.contains("/") || n.contains("\\") || n.equals("..") || !n.matches("[\\w.\\-]+")) throw new Instalador.Aviso("s_ruim", "");
-                java.io.ByteArrayOutputStream o = new java.io.ByteArrayOutputStream(); for (int r; (r = z.read(b)) > 0; ) { o.write(b, 0, r); if ((soma += r) > 400L << 20) throw new Instalador.Aviso("s_ruim", ""); }
-                m.put(n, o.toByteArray()); datas.put(n, e.getTime()); ok |= n.matches("data\\d{4}_\\d+\\.bin");
+                if (e.isDirectory()) continue;
+                String raw = e.getName().replace('\\', '/'), rawL = raw.toLowerCase(Locale.ROOT);
+                if (raw.contains("..") || raw.contains("__MACOSX/") || ("/" + rawL).contains("/sce_sys/")) continue;
+                String n = raw.substring(raw.lastIndexOf('/') + 1);
+                if (!n.matches("data\\d{4}_\\d+\\.bin|\\.slot\\d+")) continue;
+                java.io.ByteArrayOutputStream o = new java.io.ByteArrayOutputStream();
+                for (int r; (r = z.read(b)) > 0; ) { o.write(b, 0, r); if ((soma += r) > 400L << 20) throw new Instalador.Aviso("s_ruim", ""); }
+                byte[] dados = o.toByteArray();
+                if (n.matches("data\\d{4}_0\\.bin") && saveCriptografado(dados)) throw new Instalador.Aviso("s_cripto", "");
+                if (n.matches("data\\d{4}_\\d+\\.bin")) {
+                    int sid = Integer.parseInt(n.substring(4, 8));
+                    tamSlot.put(sid, (tamSlot.containsKey(sid) ? tamSlot.get(sid) : 0L) + dados.length);
+                    ok = true;
+                }
+                m.put(n, dados); datas.put(n, e.getTime());
             }
         } catch (java.util.zip.ZipException e) { throw new Instalador.Aviso("s_ruim", ""); }
         if (!ok) throw new Instalador.Aviso("s_ruim", "");
+        for (Map.Entry<Integer, Long> se : tamSlot.entrySet()) {
+            String sn = ".slot" + se.getKey();
+            if (!m.containsKey(sn)) {
+                String p0 = String.format(Locale.ROOT, "data%04d_0.bin", se.getKey());
+                long t = datas.containsKey(p0) ? datas.get(p0) : 0L;
+                m.put(sn, geraSlotParam(se.getKey(), se.getValue(), t)); datas.put(sn, t);
+            }
+        }
         File d = pastaSaves(); File[] l = d.listFiles(); d.mkdirs();
         if (l != null && l.length > 0) { File s = inst.arq("saves_backup"); s.mkdirs(); zipa(new FileOutputStream(new File(s, "antes_de_restaurar_" + agora() + ".zip"))); }
         for (Map.Entry<String, byte[]> e : m.entrySet()) { File t = new File(d, e.getKey() + ".parte"); try (OutputStream o = new FileOutputStream(t)) { o.write(e.getValue()); } }   // tudo gravado antes de trocar qualquer um
-        if (l != null) for (File f : l) if (f.isFile()) f.delete();
+        if (!mesclar && l != null) for (File f : l) if (f.isFile()) f.delete();
         for (String n : m.keySet()) { File x = new File(d, n); if (!new File(d, n + ".parte").renameTo(x)) throw new IOException(n); if (datas.get(n) > 0) x.setLastModified(datas.get(n)); }
     }
 
@@ -380,6 +441,15 @@ public class LauncherActivity extends Activity {
         StateListDrawable e = new StateListDrawable();
         e.addState(new int[] { android.R.attr.state_focused }, caixa(forte ? CARMIM2 : 0xff382f66, OURO, 3, 9)); e.addState(new int[] { android.R.attr.state_selected }, caixa(0xff2f2452, OURO, 1, 9)); e.addState(new int[0], caixa(forte ? CARMIM : 0xff272047, forte ? 0xffff6b86 : BORDA, 1, 9));
         b.setBackground(new RippleDrawable(ColorStateList.valueOf(0x40ffffff), e, null)); return b;
+    }
+    void caixaSave(String msg, Runnable mesclar, Runnable substituir) {
+        LinearLayout l = col(); l.setBackground(caixa(PAINEL2, OURO, 1, 14)); l.setPadding(dp(22), dp(20), dp(22), dp(16)); TextView t = txt(msg, 15, TXT); t.setPadding(0, 0, 0, dp(16)); l.addView(t); LinearLayout bs = lin(); bs.setGravity(Gravity.END); l.addView(bs);
+        AlertDialog d = new AlertDialog.Builder(this).setView(l).create(); if (d.getWindow() != null) d.getWindow().setBackgroundDrawable(new ColorDrawable(0));
+        TextView c = botao(Textos.t("cancelar"), false); c.setOnClickListener(v -> d.dismiss()); bs.addView(c); bs.addView(new View(this), new LinearLayout.LayoutParams(dp(8), 1));
+        TextView s = botao(Textos.t("s_substituir"), false); s.setOnClickListener(v -> { d.dismiss(); substituir.run(); }); bs.addView(s); bs.addView(new View(this), new LinearLayout.LayoutParams(dp(8), 1));
+        TextView m = botao(Textos.t("s_mesclar"), true); m.setOnClickListener(v -> { d.dismiss(); mesclar.run(); }); bs.addView(m); d.setOnShowListener(x -> m.requestFocus());
+        if (d.getWindow() != null) { d.getWindow().setFlags(WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE, WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE); telaCheia(d.getWindow()); }
+        d.show(); if (d.getWindow() != null) d.getWindow().clearFlags(WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE);
     }
     void caixaDialogo(String msg, Runnable sim) {
         LinearLayout l = col(); l.setBackground(caixa(PAINEL2, OURO, 1, 14)); l.setPadding(dp(22), dp(20), dp(22), dp(16)); TextView t = txt(msg, 15, TXT); t.setPadding(0, 0, 0, dp(16)); l.addView(t); LinearLayout bs = lin(); bs.setGravity(Gravity.END); l.addView(bs);

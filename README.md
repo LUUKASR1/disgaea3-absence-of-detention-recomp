@@ -55,7 +55,7 @@
 
 ### 📱 Android (experimental)
 
-Port nativo ARM64 com launcher próprio, que instala o jogo no aparelho a partir de uma **ISO, ZIP/VPK ou pasta** do seu dump de Vita. Joga-se com controle ou com botões na tela. O APK não leva nada do jogo: na primeira vez, o próprio aparelho monta o programa a partir da sua cópia (Vita europeu, atualização 1.01) e do `PSVUPDAT.PUP`. Aceita os mesmos pacotes de textura do Windows (`vita3k_pack.zip`, ZIP só de PNGs do Vita3K e `pixel_perfeito_pack.zip`) direto no app. Testado em um AYN Odin 2 Portal e em um Anbernic RG477M (GPU Mali) até a versão 1.4.3 (suporte ampliado aos pacotes de textura `vita3k_pack.zip`, ZIP só de PNGs e `pixel_perfeito_pack.zip`). Passo a passo e limites: [android/LEIA-ME.md](android/LEIA-ME.md).
+Port nativo ARM64 com launcher próprio, que instala o jogo no aparelho a partir de uma **ISO, ZIP/VPK ou pasta** do seu dump de Vita. Joga-se com controle ou com botões na tela. O APK não leva nada do jogo: na primeira vez, o próprio aparelho monta o programa a partir da sua cópia (Vita europeu, atualização 1.01) e do `PSVUPDAT.PUP`. Aceita os mesmos pacotes de textura do Windows (`vita3k_pack.zip`, ZIP só de PNGs do Vita3K e `pixel_perfeito_pack.zip`) direto no app. Testado em um AYN Odin 2 Portal e em um Anbernic RG477M (GPU Mali) até a versão 1.4.4 (modo 4:3 exclusivo no Android, pacotes de textura e importação de saves melhorada). Passo a passo e limites: [android/LEIA-ME.md](android/LEIA-ME.md).
 
 ### 🎮 Compatibilidade / Compatibility
 

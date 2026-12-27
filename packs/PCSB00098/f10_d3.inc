@@ -171,7 +171,14 @@ static int d3_fps_desenha(ImDrawList *dl, float barra) {
 	return 1;
 }
 static void d3op_quadro(void) {
-	static const char *const props[4] = {"native", "21:9", "32:9", "window"}, *const huds[3] = {"edges", "16:9", "stretch"}, *const lids[4] = {"pt-BR", "en", "es", "ja"}, *const txt[2] = {"en", "pt-BR"};
+#ifdef __ANDROID__
+	static const char *const props[5] = {"native", "21:9", "32:9", "window", "4:3"};
+	const int nprops = 5;
+#else
+	static const char *const props[4] = {"native", "21:9", "32:9", "window"};
+	const int nprops = 4;
+#endif
+	static const char *const huds[3] = {"edges", "16:9", "stretch"}, *const lids[4] = {"pt-BR", "en", "es", "ja"}, *const txt[2] = {"en", "pt-BR"};
 	static const int an[5] = {0, 2, 4, 8, 16};
 	enum { FPS30, PULAR, VOLUME, OSD, TEXTO, F10, CHEIA, ESCALA, PROPORCAO, HUD, AJUSTE, SUAVE, NITIDEZ, ANISO, TEXTURAS, FILTRO, FORCA, MOUSE, CAMERA, SENS, DEDO, CANTO, ICONES, FIXA, N };
 	int pediu = 0, v;
@@ -187,7 +194,7 @@ static void d3op_quadro(void) {
 		case F10: settings_set_str("ui_lang", lids[v & 3]); break;
 		case CHEIA: window_set_fullscreen(v); break;
 		case ESCALA: gfx_gpu_render_scale_request(v + 1); break;
-		case PROPORCAO: settings_set_str("aspect_ratio", props[v & 3]); break;
+		case PROPORCAO: settings_set_str("aspect_ratio", props[v % nprops]); break;
 		case HUD: settings_set_str("hud_layout", huds[v % 3]); break;
 		case AJUSTE: window_set_aspect(v); break;
 		case SUAVE: settings_set_int("fsr", v == 2); settings_set_int("post_aa", v == 1); break;
@@ -211,7 +218,7 @@ static void d3op_quadro(void) {
 	int q[N];
 	q[FPS30] = settings_int("frame_rate", 60) >= 60; q[PULAR] = settings_int("skip_movies", 0) != 0; q[VOLUME] = (int)lround(settings_float("volume", 1.0) * 10); q[OSD] = settings_int("osd", 0) == 2 && settings_int("d3_fps_texto", 0) ? 3 : settings_int("osd", 0);
 	q[TEXTO] = d3_escolhe("game_text", "en", txt, 2); q[F10] = d3_escolhe("ui_lang", "en", lids, 4); q[CHEIA] = window_get_fullscreen() != 0; q[ESCALA] = gfx_gpu_render_scale_wanted() - 1;
-	q[PROPORCAO] = d3_escolhe("aspect_ratio", "native", props, 4); q[HUD] = d3_escolhe("hud_layout", "edges", huds, 3); q[AJUSTE] = window_get_aspect();
+	q[PROPORCAO] = d3_escolhe("aspect_ratio", "native", props, nprops); q[HUD] = d3_escolhe("hud_layout", "edges", huds, 3); q[AJUSTE] = window_get_aspect();
 	q[SUAVE] = settings_int("fsr", 0) ? 2 : settings_int("post_aa", 1) ? 1 : 0; q[NITIDEZ] = (int)lround(settings_float("sharpen", 0.35) * 10);
 	q[ANISO] = 4; for (int i = 0, a = settings_int("anisotropy", 16); i < 5; i++) if (an[i] == a) q[ANISO] = i;
 	q[TEXTURAS] = settings_int("tex_nearest", 0) ? 1 : settings_int("hd_textures", 1) ? 0 : 2; q[FILTRO] = settings_int("d3_filter", 0); q[FORCA] = (int)lround(settings_float("filter_strength", 0.6) * 10);
@@ -227,7 +234,7 @@ static void d3_icones_desenha(ImDrawList *dl) {
 	static ImFontAtlasRectId feito[128]; static bool inicio; if (!inicio) { inicio = true; for (auto &f : feito) f = ImFontAtlasRectId_Invalid - 1; }
 	ImFontAtlas *atlas = ImGui::GetIO().Fonts;
 	const int L = 128;
-	char hud[16]; settings_str("hud_layout", "edges", hud, sizeof hud); const float k = std::strcmp(hud, "stretch") ? window_aspect_widen() : 1.0f;   /* em tela larga a pagina fica no centro (gfx_gpu.c, hud_janelas) */
+	char hud[16]; settings_str("hud_layout", "edges", hud, sizeof hud); const float kw = window_aspect_widen(); const float k = std::strcmp(hud, "stretch") && kw >= 1.01f ? kw : 1.0f;   /* em tela larga a pagina fica no centro (gfx_gpu.c, hud_janelas) */
 	auto cx = [k](float x) { return (int)((480 + (x - 480) / k) * 2); };
 	for (int i = 0; i < n; i++) {
 		const int id = v[i].id; if (id < 0 || id >= 128) continue;
@@ -304,12 +311,19 @@ static void d3_game_rows(void) {
 	ui::row(t("Widescreen (proporcao)", "Widescreen (aspect)", "Pantalla ancha (proporcion)"),
 		t("21:9, 32:9 ou a proporcao da janela; o original e 16:9. Tambem fica em F10 > Display.", "21:9, 32:9 or the window's aspect; the original is 16:9. Also in F10 > Display.", "21:9, 32:9 o la proporcion de la ventana; el original es 16:9. Tambien en F10 > Display."));
 	{
+#ifdef __ANDROID__
+		static const char *const ids[5] = {"native", "21:9", "32:9", "window", "4:3"};
+		const char *const names[5] = {"16:9##d3ws", "21:9##d3ws", "32:9##d3ws", t("Tela##d3ws", "Screen##d3ws", "Pantalla##d3ws"), "4:3##d3ws"};
+		const int nids = 5;
+#else
 		static const char *const ids[4] = {"native", "21:9", "32:9", "window"};
 		const char *const names[4] = {"16:9##d3ws", "21:9##d3ws", "32:9##d3ws", t("Janela##d3ws", "Window##d3ws", "Ventana##d3ws")};
+		const int nids = 4;
+#endif
 		char cur[16]; settings_str("aspect_ratio", "native", cur, sizeof cur);
-		int v = 0; for (int i = 0; i < 4; i++) if (!std::strcmp(cur, ids[i])) v = i;
+		int v = 0; for (int i = 0; i < nids; i++) if (!std::strcmp(cur, ids[i])) v = i;
 		ImGui::BeginDisabled(!window_aspect_supported());
-		if (ui::segmented(names, 4, &v)) { settings_set_str("aspect_ratio", ids[v]); settings_save(); }
+		if (ui::segmented(names, nids, &v)) { settings_set_str("aspect_ratio", ids[v]); settings_save(); }
 		ImGui::EndDisabled();
 	}
 	if (gfx_gpu_hud_supported()) {

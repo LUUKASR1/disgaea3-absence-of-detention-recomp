@@ -40,6 +40,13 @@ AJUSTES = [
     ("runtime/ui/window.c", "\t\tif (extra && q < extra) {", "\t\tif (extra && q < frame) {"),
     # atomics em float: o clang do NDK nao os aceita; uma leitura/escrita volatile alinhada ja e indivisivel no ARM64
     ("runtime/ui/window.c", "return __atomic_load_n(&win_refresh_hz, __ATOMIC_RELAXED);", "return win_refresh_hz;"),
+    # suporte a 4:3 (e "window" em telas 4:3, ex.: RG477M) somente no Android: permite k < 1.0 (ate 0.6)
+    ("runtime/ui/window.c",
+     '\tfloat a = !strcmp(b, "21:9") ? 21.0f / 9.0f : !strcmp(b, "32:9") ? 32.0f / 9.0f : 0;\n\tif (!strcmp(b, "window") && win_pw && win_ph) a = (float)win_pw / (float)win_ph;\n\tfloat k = a > 0 ? a / native : 1.0f;\n\treturn k < 1.02f ? 1.0f : k > 2.5f ? 2.5f : k;   /* narrower than native: native (letterboxed as before) */',
+     '\tfloat a = !strcmp(b, "4:3") ? 4.0f / 3.0f : !strcmp(b, "21:9") ? 21.0f / 9.0f : !strcmp(b, "32:9") ? 32.0f / 9.0f : 0;\n\tif (!strcmp(b, "window") && win_pw && win_ph) a = (float)win_pw / (float)win_ph;\n\tfloat k = a > 0 ? a / native : 1.0f;\n\treturn k >= 0.98f && k <= 1.02f ? 1.0f : k < 0.6f ? 0.6f : k > 2.5f ? 2.5f : k;'),
+    ("runtime/ui/overlay.cpp",
+     '\t{\tstatic const char *const ids[4] = {"native", "21:9", "32:9", "window"}, *const names[4] = {"Off##ar", "21:9##ar", "32:9##ar", "Window##ar"};\n\t\tchar cur[16]; settings_str("aspect_ratio", "native", cur, sizeof cur);\n\t\tint v = 0; for (int i = 0; i < 4; i++) if (!strcmp(cur, ids[i])) v = i;\n\t\tImGui::BeginDisabled(!window_aspect_supported());\n\t\tif (ui::segmented(names, 4, &v)) { settings_set_str("aspect_ratio", ids[v]); settings_save(); }',
+     '\t{\tstatic const char *const ids[5] = {"native", "21:9", "32:9", "window", "4:3"}, *const names[5] = {"16:9##ar", "21:9##ar", "32:9##ar", "Screen##ar", "4:3##ar"};\n\t\tchar cur[16]; settings_str("aspect_ratio", "native", cur, sizeof cur);\n\t\tint v = 0; for (int i = 0; i < 5; i++) if (!strcmp(cur, ids[i])) v = i;\n\t\tImGui::BeginDisabled(!window_aspect_supported());\n\t\tif (ui::segmented(names, 5, &v)) { settings_set_str("aspect_ratio", ids[v]); settings_save(); }'),
     ("runtime/ui/window.c", "\t\t\tif (dm && dm->refresh_rate > 1) __atomic_store_n(&win_refresh_hz, dm->refresh_rate, __ATOMIC_RELAXED);", "\t\t\tif (dm && dm->refresh_rate > 1) win_refresh_hz = dm->refresh_rate;"),
     ("runtime/ui/window.c", "refresh_ms = 1000.0f / dm->refresh_rate; __atomic_store_n(&win_refresh_hz, dm->refresh_rate, __ATOMIC_RELAXED);", "refresh_ms = 1000.0f / dm->refresh_rate; win_refresh_hz = dm->refresh_rate;"),
     # o menu no tamanho de uma tela de portatil (o do PC, de 15 pontos, some em 1080p de 7 polegadas), com as fontes do Android

@@ -1,6 +1,27 @@
 {
   "versoes": [
     {
+      "versao": "1.4.4", "codigo": 10, "data": "2026-12-27",
+      "notas": {
+        "pt-BR": [
+          "Modo 4:3 exclusivo no Android: opção 4:3 em Proporção do jogo (e dentro das Opções do jogo), e \"Da tela\" também detecta telas 4:3 (ex.: RG477M 1280×960) com câmera 3D na proporção real e sem tarjas pretas.",
+          "Importação de saves melhorada: aceita ZIPs com subpastas e qualquer slot, gera .slot<N> automaticamente para saves descriptografados, avisa se estiverem criptografados e oferece Mesclar ou Substituir."
+        ],
+        "en": [
+          "Android-only 4:3 mode: 4:3 option in Game aspect (and in-game Settings), and \"Screen\" also detects 4:3 screens (e.g. RG477M 1280×960) with true 4:3 3D camera framing and no black bars.",
+          "Improved save import: accepts ZIPs with subfolders and any slot, auto-generates .slot<N> for decrypted saves, warns if encrypted, and offers Merge or Replace."
+        ],
+        "es": [
+          "Modo 4:3 exclusivo en Android: opción 4:3 en Proporción del juego (y en Ajustes del juego), y \"De la pantalla\" también detecta pantallas 4:3 (ej.: RG477M 1280×960) con cámara 3D en proporción real y sin bordes negros.",
+          "Importación de partidas mejorada: acepta ZIP con subcarpetas y cualquier espacio, genera .slot<N> automáticamente para partidas descifradas, avisa si están cifradas y ofrece Combinar o Reemplazar."
+        ],
+        "ja": [
+          "Android専用の4:3モード: 画面比率 (およびゲーム内設定) に 4:3 を追加。「画面に合わせる」も 4:3 画面 (RG477M 1280×960 など) を自動検出し、黒帯なしで正しい3D比率にします。",
+          "セーブインポートを改善: サブフォルダー付きZIP・任意スロット対応、復号済みセーブへの .slot<N> 自動生成、暗号化検出、統合/置換の選択を追加。"
+        ]
+      }
+    },
+    {
       "versao": "1.4.3", "codigo": 9, "data": "2026-12-26",
       "notas": {
         "pt-BR": [

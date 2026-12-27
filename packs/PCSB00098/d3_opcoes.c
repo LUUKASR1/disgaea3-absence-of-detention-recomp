@@ -30,7 +30,11 @@ static const Item itens[] = {
 	{ P_SISTEMA, OP_F10, 0, T("Idioma do menu F10", "F10 menu language"), T("O menu do F10 tem o resto dos ajustes.", "The F10 menu has the rest of the settings."), { T("Português", "Português"), T("English", "English"), T("Español", "Español"), T("Japonês", "Japanese") } },
 	{ P_VIDEO, OP_CHEIA, 1, T("Tela cheia", "Full screen"), T("Tela cheia sem bordas ou janela.", "Borderless full screen or a window."), LD },
 	{ P_VIDEO, OP_ESCALA, 2, T("Resolução interna", "Internal resolution"), T("3x cobre um monitor 1440p, 4x um 4K.", "3x covers a 1440p display, 4x a 4K one."), { T("1x", "1x"), T("2x", "2x"), T("3x", "3x"), T("4x", "4x"), T("5x", "5x"), T("6x", "6x") } },
+#ifdef __ANDROID__
+	{ P_VIDEO, OP_PROPORCAO, 0, T("Proporção", "Aspect ratio"), T("4:3 preenche telas 4:3; 21:9 amplia telas largas.", "4:3 fills 4:3 screens; 21:9 widens wide screens."), { T("16:9", "16:9"), T("21:9", "21:9"), T("32:9", "32:9"), T("Tela", "Screen"), T("4:3", "4:3") } },
+#else
 	{ P_VIDEO, OP_PROPORCAO, 0, T("Proporção", "Aspect ratio"), T("Mostra mais do mapa em telas largas.", "Shows more of the map on wide screens."), { T("16:9", "16:9"), T("21:9", "21:9"), T("32:9", "32:9"), T("Janela", "Window") } },
+#endif
 	{ P_VIDEO, OP_HUD, 0, T("Menus em tela larga", "Menus on wide screens"), T("Onde os menus ficam em 21:9 e 32:9.", "Where menus go in 21:9 and 32:9."), { T("Bordas", "Edges"), T("Centro", "Center"), T("Esticado", "Stretched") } },
 	{ P_VIDEO, OP_AJUSTE, 0, T("Preencher a tela", "Picture fit"), T("Como a imagem ocupa a janela.", "How the picture fills the window."), { T("Ajustar", "Fit"), T("Esticar", "Stretch"), T("Preencher", "Fill") } },
 	{ P_VIDEO, OP_SUAVE, 1, T("Suavização", "Anti-aliasing"), T("FSR 3.1 é experimental.", "FSR 3.1 is experimental."), { T("Nenhuma", "None"), T("Simples", "Simple"), T("FSR 3.1", "FSR 3.1") } },

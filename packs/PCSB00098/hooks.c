@@ -179,7 +179,11 @@ void recomp_hook_d3_cam_rot(Cpu *c) {
 void recomp_ihook_d3_aspect(Cpu *c, int reg) {
 	if (reg < 0 || reg > 14 || c->r[reg] != 0x3f111111u) return;
 	const double k = aspect_widen();
+#ifdef __ANDROID__
+	if (k > 0.98 && k < 1.02) return;   /* Android: tambem aceita 4:3 (k ~ 0.755) */
+#else
 	if (k <= 1.0) return;
+#endif
 	const float a = (float)(544.0 / 960.0 / k);
 	memcpy(&c->r[reg], &a, 4);
 	if (getenv("RECOMP_D3_ASPECT_TRACE")) { static unsigned n; if (n++ % 300 == 0) fprintf(stderr, "d3 camera: x scale ratio 544/960 -> %g (widened %g, lr %#x)\n", a, k, c->r[14]); }
