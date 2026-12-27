@@ -1,6 +1,23 @@
 {
   "versoes": [
     {
+      "versao": "1.4.5", "codigo": 11, "data": "2026-12-27",
+      "notas": {
+        "pt-BR": [
+          "Corrigido o fechamento ao abrir o jogo em aparelhos cujas fontes do sistema (ex.: NotoSansCJK CFF2 ou Roboto incompatível) falhavam no Dear ImGui: o app agora valida as fontes antes de carregar, usa alternativas seguras e cai para a fonte embutida se preciso."
+        ],
+        "en": [
+          "Fixed a startup crash on devices whose system fonts (e.g. CFF2 NotoSansCJK or an incompatible Roboto) failed to parse in Dear ImGui: the app now validates fonts before loading, tries safe fallbacks, and falls back to the built-in font if needed."
+        ],
+        "es": [
+          "Corregido el cierre al abrir el juego en dispositivos cuyas fuentes del sistema (p. ej., NotoSansCJK CFF2 o Roboto incompatible) fallaban en Dear ImGui: ahora la app valida las fuentes antes de cargarlas, usa alternativas seguras y recurre a la fuente integrada si hace falta."
+        ],
+        "ja": [
+          "一部の端末でシステムフォント (CFF2 版 NotoSansCJK や非対応の Roboto など) の読み込みに失敗し、起動直後に強制終了する問題を修正。読み込み前に検証し、安全な代替フォントや内蔵フォントへフォールバックします。"
+        ]
+      }
+    },
+    {
       "versao": "1.4.4", "codigo": 10, "data": "2026-12-27",
       "notas": {
         "pt-BR": [
