@@ -1,28 +1,31 @@
 #!/usr/bin/env python3
-"""Empacota a release do Windows do Disgaea 3 Port (zip, launcher, SHA256SUMS.txt e release_body.md).
+"""Empacota a release do Disgaea 3 Port (Windows, Android APK, packs de textura, SHA256SUMS.txt e release_body.md).
 
-O texto vem de docs/notas/<versao>.md. O APK tem release propria (android/construir_apk.py). O vita3k_pack.zip
-so entra com --com-zip-texturas: o da v1.0.4 serve em todas as versoes.
+O texto vem de docs/notas/<versao>.md.
+Use --unificado para gerar tudo junto no mesmo release (Windows + Android + vita3k_pack.zip + pixel_perfeito_pack.zip).
 
 Uso:
-  python empacotar_release.py [--versao 1.0.4] [--com-zip-texturas]
+  python empacotar_release.py [--versao 1.1.1] [--com-zip-texturas] [--com-android] [--unificado]
 """
 import argparse
 import hashlib
 import os
 import re
 import shutil
+import sys
 import zipfile
 from pathlib import Path
 
 PORT = Path(__file__).resolve().parent
+if str(PORT) not in sys.path:
+    sys.path.insert(0, str(PORT))
 
 EXCLUIR_DIR = {
     ".git", "android", "_build", "_diag", "dist", "saves_backup",
     "__pycache__", "texturas_vita3k", "_obra", "ferramentas/python",
 }
 EXCLUIR_ARQ = {
-    "launcher_config.json", "vita3k_pack.zip", "Disgaea3-Vita3K-HD-Pack.zip",
+    "launcher_config.json", "vita3k_pack.zip", "pixel_perfeito_pack.zip", "Disgaea3-Vita3K-HD-Pack.zip",
 }
 EXCLUIR_EXT = {".log", ".pyc", ".pyo", ".spec", ".keystore"}
 
@@ -73,11 +76,23 @@ def cria_zip_windows(destino: Path):
     return len(arqs)
 
 
+def _pasta_pixel_perfeito_padrao():
+    base = os.environ.get("ATIV_DUMP") or os.path.join(os.environ.get("LOCALAPPDATA", ""), "ProjectNativ", "Nativ", "library")
+    p = Path(base) / "decrypted" / "PCSB00098" / "texturas" / "pixel_perfeito"
+    return p if p.is_dir() and any(p.glob("*.png")) else None
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--versao", default=versao_padrao())
     ap.add_argument("--com-zip-texturas", action="store_true")
+    ap.add_argument("--com-android", action="store_true")
+    ap.add_argument("--unificado", action="store_true", help="inclui Windows, Android APK, vita3k_pack.zip e pixel_perfeito_pack.zip")
+    ap.add_argument("--pixel-perfeito", type=Path, help="pasta pixel_perfeito ou ZIP pronto")
     a = ap.parse_args()
+    if a.unificado:
+        a.com_zip_texturas = True
+        a.com_android = True
 
     out_dir = PORT / "_build" / "release" / f"v{a.versao}"
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -88,12 +103,35 @@ def main():
 
     itens = [(win_zip.name, win_zip)]
 
-    v3k_src = PORT / "vita3k_pack.zip"
-    if a.com_zip_texturas and v3k_src.is_file():
-        v3k_dst = out_dir / "vita3k_pack.zip"
-        link_ou_copia(v3k_src, v3k_dst)
-        itens.append(("vita3k_pack.zip", v3k_dst))
-        print(f"Vita3K ZIP: {v3k_dst} ({v3k_dst.stat().st_size / (1024 * 1024):.1f} MB)")
+    if a.com_android:
+        apk_src = PORT / "dist" / "Disgaea3-Android-arm64.apk"
+        if not apk_src.is_file():
+            raise SystemExit(f"APK nao encontrado em {apk_src}. Rode: python android/construir_apk.py")
+        apk_dst = out_dir / apk_src.name
+        link_ou_copia(apk_src, apk_dst)
+        itens.append((apk_dst.name, apk_dst))
+        print(f"Android APK: {apk_dst} ({apk_dst.stat().st_size / (1024 * 1024):.1f} MB)")
+
+    if a.com_zip_texturas:
+        v3k_src = next((p for p in (PORT / "vita3k_pack.zip", PORT.parent / "vita3k_pack.zip") if p.is_file()), None)
+        if v3k_src:
+            v3k_dst = out_dir / "vita3k_pack.zip"
+            link_ou_copia(v3k_src, v3k_dst)
+            itens.append(("vita3k_pack.zip", v3k_dst))
+            print(f"Vita3K ZIP: {v3k_dst} ({v3k_dst.stat().st_size / (1024 * 1024):.1f} MB)")
+
+        pp_dst = out_dir / "pixel_perfeito_pack.zip"
+        pp_src = a.pixel_perfeito or next((p for p in (PORT / "pixel_perfeito_pack.zip", PORT.parent / "pixel_perfeito_pack.zip") if p.is_file()), None)
+        if pp_src and pp_src.is_file():
+            link_ou_copia(pp_src, pp_dst)
+            itens.append(("pixel_perfeito_pack.zip", pp_dst))
+            print(f"Pixel perfeito ZIP: {pp_dst} ({pp_dst.stat().st_size / (1024 * 1024):.1f} MB)")
+        else:
+            pp_dir = pp_src if (pp_src and pp_src.is_dir()) else _pasta_pixel_perfeito_padrao()
+            if pp_dir:
+                import vita3k_pack
+                vita3k_pack.empacotar_pixel_perfeito_zip(pp_dir, pp_dst)
+                itens.append(("pixel_perfeito_pack.zip", pp_dst))
 
     exe_src = PORT / "Disgaea3Launcher.exe"
     if exe_src.is_file():

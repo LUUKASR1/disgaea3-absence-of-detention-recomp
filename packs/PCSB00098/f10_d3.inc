@@ -10,6 +10,9 @@ extern "C" {
 	void d3_cheat_lock_set(int on);
 	int d3_cheat_orig_ready(void);
 	float window_refresh_hz(void);
+#ifdef __ANDROID__
+	int d3_toque_virtual(SDL_JoystickID);
+#endif
 }
 static const char *d3_ja(const char *en) {
 	if (!std::strcmp(en, "Changes the text of the Disgaea 3 options in this menu.")) return "このメニューの Disgaea 3 オプションの言語を変更します。";
@@ -128,7 +131,7 @@ static void d3_aparelho(int quer) {   /* quer: 0 automatico, 1 PlayStation, 2 Xb
 	if (!quer) {
 		static int fam_v = D3FAM_PS, conta, tem; if (conta++ % 8 == 0) { const char *l, *r, *a; bool tp; pad_names(&l, &r, &a, &tp, &fam_v); int n = 0; SDL_JoystickID *ids = SDL_GetGamepads(&n); 
 #ifdef __ANDROID__
-			extern int d3_toque_virtual(SDL_JoystickID); int so = 1; for (int i = 0; i < n; i++) so &= d3_toque_virtual(ids[i]) != 0;
+			int so = 1; for (int i = 0; i < n; i++) so &= d3_toque_virtual(ids[i]) != 0;
 			tem = 1; if (so) fam_v = D3FAM_PS;   /* so os botoes na tela, que sao os do PlayStation */
 #else
 			tem = n > 0;

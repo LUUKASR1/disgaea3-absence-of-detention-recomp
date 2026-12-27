@@ -51,10 +51,10 @@ class Instalador {
     long tamJogo() { long t = 0; for (Arq a : dados) t += a.tam; return t; }
     int texturas(String sub) {
         String[] l = arq("texturas/" + sub).list(); int n = 0;
-        if (l != null) for (String s : l) if (s.endsWith(".png")) n++;
-        if (sub.equals("hd") && arq("texturas/vita3k/index.bin").isFile()) {
+        if (l != null) for (String s : l) if (s.toLowerCase(Locale.ROOT).endsWith(".png")) n++;
+        if (sub.equals("hd")) {
             String[] v = arq("texturas/vita3k").list();
-            if (v != null) for (String s : v) if (s.endsWith(".png")) n++;
+            if (v != null) for (String s : v) if (s.toLowerCase(Locale.ROOT).endsWith(".png")) n++;
         }
         return n;
     }
@@ -82,24 +82,42 @@ class Instalador {
             byte[] m = new byte[7]; try (InputStream s = f.abre(por.get(base + "data/start.dat"))) { cheio(s, m); }
             if (!new String(m, StandardCharsets.US_ASCII).equals("NISPACK")) throw new Aviso("e_cripto", "");
         } else if (ps3) throw new Aviso("e_ps3", "");
-        int tex = 0; boolean temV3kIdx = false, novoIdx = false; Set<String> vieram = new HashSet<>();
-        for (Fonte.Item i : f.itens) for (String sub : new String[] { "hd", "pixel_perfeito", "vita3k" }) {
-            String n = i.nome, nl = n.toLowerCase(Locale.ROOT), fn = null;
-            String k = "texturas/" + sub + "/";
-            int q = nl.lastIndexOf(k);
-            if (q >= 0 && (q == 0 || n.charAt(q - 1) == '/')) fn = n.substring(q + k.length());
-            else if (sub.equals("vita3k")) {
-                if (nl.startsWith("vita3k/")) fn = n.substring(7);
-                else { int q2 = nl.lastIndexOf("/vita3k/"); if (q2 >= 0) fn = n.substring(q2 + 8); }
+        int tex = 0, v3k = 0; boolean temV3kIdx = false, novoV3k = false;
+        Set<String> vieramHd = new HashSet<>(), vieramV3k = new HashSet<>(), destinos = new HashSet<>();
+        for (Fonte.Item i : f.itens) {
+            String n = i.nome, nl = n.toLowerCase(Locale.ROOT), destino = null, subAlvo = null;
+            for (String sub : new String[] { "hd", "hd_antigas", "pixel_perfeito", "vita3k" }) {
+                String k = "texturas/" + sub + "/", fn = null;
+                int q = nl.lastIndexOf(k);
+                if (q >= 0 && (q == 0 || n.charAt(q - 1) == '/')) fn = n.substring(q + k.length());
+                else if (!sub.equals("hd")) {
+                    String k2 = sub + "/";
+                    if (nl.startsWith(k2)) fn = n.substring(k2.length());
+                    else { int q2 = nl.lastIndexOf("/" + k2); if (q2 >= 0) fn = n.substring(q2 + k2.length() + 1); }
+                } else if (nl.startsWith("hd/")) fn = n.substring(3);
+                if (fn == null || fn.indexOf('/') >= 0) continue;
+                String fnl = fn.toLowerCase(Locale.ROOT);
+                boolean ok = sub.equals("vita3k") ? (fnl.endsWith(".png") || fnl.equals("index.bin") || fnl.equals("map.txt")) : fnl.endsWith(".png");
+                if (!ok) continue;
+                subAlvo = sub; destino = k + (sub.equals("vita3k") ? fnl : fn);
+                break;
             }
-            if (fn == null || fn.indexOf('/') >= 0) continue;
-            String fnl = fn.toLowerCase(Locale.ROOT);
-            boolean ok = sub.equals("vita3k") ? (fnl.endsWith(".png") || fnl.equals("index.bin") || fnl.equals("map.txt")) : fnl.endsWith(".png");
-            if (!ok) continue;
-            if (sub.equals("vita3k") && fnl.equals("index.bin")) temV3kIdx = true;
-            tex++; String d = k + (sub.equals("vita3k") ? fnl : fn);
-            if (sub.equals("hd")) vieram.add(fnl);
-            if (arq(d).length() != i.tam) { fila.add(new Object[] { i, d, -1L, i.tam }); total += i.tam; if (d.endsWith("/index.bin")) novoIdx = true; }
+            if (destino == null && !nl.startsWith("app0/") && !nl.contains("/app0/") && !nl.contains("sce_sys/") && !nl.contains("originais/") && !nl.contains("recomp/")) {
+                int sl = n.lastIndexOf('/'); String fnl = (sl >= 0 ? n.substring(sl + 1) : n).toLowerCase(Locale.ROOT);
+                if (ehHex16Png(fnl)) { subAlvo = "vita3k"; destino = "texturas/vita3k/" + fnl; }
+            }
+            if (destino == null || !destinos.add(destino.toLowerCase(Locale.ROOT))) continue;
+            String fnl = destino.substring(destino.lastIndexOf('/') + 1).toLowerCase(Locale.ROOT);
+            if ("vita3k".equals(subAlvo)) {
+                vieramV3k.add(fnl);
+                if (fnl.equals("index.bin")) temV3kIdx = true;
+                else if (fnl.endsWith(".png")) v3k++;
+            } else if ("hd".equals(subAlvo)) vieramHd.add(fnl);
+            tex++;
+            if (arq(destino).length() != i.tam) {
+                fila.add(new Object[] { i, destino, -1L, i.tam }); total += i.tam;
+                if ("vita3k".equals(subAlvo)) novoV3k = true;
+            }
         }
         boolean exe = false; for (Fonte.Item i : f.itens) exe |= Montagem.interessa(i.nome) || Montagem.ehPup(i.nome);
         if (base == null && tex == 0 && !exe) throw new Aviso("e_nada", "");
@@ -110,18 +128,29 @@ class Instalador {
             try (InputStream s = f.abre((Fonte.Item) o[0])) { long c = copia(s, d, tam, buf, p, feito, total); if (crc >= 0 && c != crc) { arq(d + ".parte").delete(); throw new Aviso("e_corrompido", d); } }
             troca(d); feito += tam;
         }
-        if (temV3kIdx) limpaTexturas(vieram, novoIdx);   // so depois da copia inteira: cancelar no meio nao perde as texturas de antes
+        if (temV3kIdx || v3k > 0) limpaTexturas(vieramHd, vieramV3k, v3k > 0, novoV3k);   // so depois da copia inteira: cancelar no meio nao perde as texturas de antes
+    }
+
+    private static boolean ehHex16Png(String s) {
+        if (s.length() != 20 || !s.endsWith(".png")) return false;
+        for (int i = 0; i < 16; i++) { char c = s.charAt(i); if (!((c >= '0' && c <= '9') || (c >= 'a' && c <= 'f'))) return false; }
+        return true;
     }
 
     /** O pack do Vita3K ocupa o lugar das texturas de hd/: ficam as fontes PT-BR (as mesmas que texpack.c reserva) e o que veio no proprio arquivo. */
-    private void limpaTexturas(Set<String> vieram, boolean novoIdx) {
+    private void limpaTexturas(Set<String> vieramHd, Set<String> vieramV3k, boolean limpaV3k, boolean novoV3k) {
         File[] hds = arq("texturas/hd").listFiles();
         if (hds != null) for (File h : hds) {
             String n = h.getName().toLowerCase(Locale.ROOT); boolean fonte = false; for (String k : FONTES) fonte |= n.startsWith(k);
-            if (h.isFile() && !fonte && !vieram.contains(n)) h.delete();
+            if (h.isFile() && !fonte && !vieramHd.contains(n)) h.delete();
         }
-        File[] v = novoIdx ? arq("texturas/vita3k").listFiles() : null;   // "sem par" anotado com o pack antigo nao vale para o novo
-        if (v != null) for (File m : v) if (m.getName().startsWith("misses")) m.delete();
+        File[] v = arq("texturas/vita3k").listFiles();
+        if (v != null) for (File f : v) {
+            String n = f.getName().toLowerCase(Locale.ROOT);
+            if (!f.isFile()) continue;
+            if (novoV3k && n.startsWith("misses")) { f.delete(); continue; }
+            if (limpaV3k && !vieramV3k.contains(n) && (n.endsWith(".png") || n.equals("index.bin") || n.equals("map.txt"))) f.delete();
+        }
     }
 
     /** Le tudo de novo e compara com o CRC. Devolve os arquivos ruins, que sao apagados para a proxima instalacao repor. */

@@ -1,6 +1,32 @@
 {
  "versoes": [
   {
+   "versao": "1.1.1",
+   "data": "2026-12-26",
+   "notas": {
+    "pt-BR": [
+     "Pacote Pixel perfeito (pixel_perfeito_pack.zip) incluído na release, com as 638 texturas 1:1 do PS3 já corrigidas.",
+     "Importar pack (.zip) no launcher e no Preparar Disgaea 3.bat também aceita o pixel_perfeito_pack.zip sem apagar as texturas HD.",
+     "Release unificada com o Android 1.4.3 (que agora aceita ZIP do Vita3K só com PNGs e pixel_perfeito_pack.zip direto no app)."
+    ],
+    "en": [
+     "Pixel-perfect pack (pixel_perfeito_pack.zip) included in the release, with all 638 fixed PS3 1:1 textures.",
+     "Import pack (.zip) in the launcher and Preparar Disgaea 3.bat also accepts pixel_perfeito_pack.zip without erasing HD textures.",
+     "Unified release with Android 1.4.3 (which now accepts PNG-only Vita3K ZIPs and pixel_perfeito_pack.zip straight in the app)."
+    ],
+    "es": [
+     "Pack Pixel perfecto (pixel_perfeito_pack.zip) incluido en la release, con las 638 texturas 1:1 de PS3 ya corregidas.",
+     "Importar pack (.zip) en el lanzador y Preparar Disgaea 3.bat también acepta pixel_perfeito_pack.zip sin borrar las texturas HD.",
+     "Release unificada con Android 1.4.3 (que ahora acepta ZIP de Vita3K solo con PNG y pixel_perfeito_pack.zip directo en la app)."
+    ],
+    "ja": [
+     "修正済みPS3 1:1テクスチャ638枚のピクセルパーフェクトパック (pixel_perfeito_pack.zip) をリリースに同梱しました。",
+     "ランチャーのパック読み込みと Preparar Disgaea 3.bat がHDテクスチャを消さずに pixel_perfeito_pack.zip に対応しました。",
+     "Android 1.4.3 との統合リリース (PNGのみのVita3K ZIPと pixel_perfeito_pack.zip をアプリから直接導入可能)。"
+    ]
+   }
+  },
+  {
    "versao": "1.1.0",
    "data": "2026-12-26",
    "notas": {

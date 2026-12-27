@@ -152,8 +152,8 @@ Uso: `python cenarios_ps3.py --nativ <ProjectNativ> --ps3 "<Data do PS3, pasta d
 
 O port também carrega packs de texturas do **Vita3K** (`texturas/vita3k/`), preservando a fonte PT-BR em `texturas/hd/`:
 
-- **Pelo launcher**: em **Gráficos > Importar pack (.zip)**, selecione [`vita3k_pack.zip`](https://github.com/LUUKASR1/disgaea3-absence-of-detention-recomp/releases/download/v1.0.4/vita3k_pack.zip) (publicado na versão 1.0.4, serve em todas) ou um `.zip` bruto do Vita3K.
-- **Automático ao preparar**: se `vita3k_pack.zip` (ou a pasta `texturas_vita3k`) estiver dentro da pasta `port`, `preparar.py` instala o pack automaticamente.
+- **Pelo launcher**: em **Gráficos > Importar pack (.zip)**, selecione [`vita3k_pack.zip`](https://github.com/LUUKASR1/disgaea3-absence-of-detention-recomp/releases/download/v1.0.4/vita3k_pack.zip) (publicado na versão 1.0.4, serve em todas), um `.zip` bruto do Vita3K, ou o `pixel_perfeito_pack.zip` (este instala em `texturas/pixel_perfeito/` sem mexer nas texturas HD).
+- **Automático ao preparar**: se `vita3k_pack.zip` (ou a pasta `texturas_vita3k`) e/ou `pixel_perfeito_pack.zip` estiverem dentro ou ao lado da pasta `port`, `preparar.py` instala os packs automaticamente.
 - **Pela linha de comando**: `python vita3k_pack.py --origem <pasta_PCSB00098 | arquivo.zip> --nativ <ProjectNativ>` (copia as texturas e gera o `index.bin`).
 
 Cada textura é achada pela **assinatura exata** que o próprio Vita3K usa no nome do arquivo (XXH3 dos pontos da textura, combinado com paleta e formato), e não mais por semelhança: o que não tem par no pack fica com a textura do port. O `vita3k_pack.zip` guarda uma vez só as imagens idênticas usadas por mais de uma textura; `packs/PCSB00098/v3k_iguais.h` diz quais são, e o resultado é o do pack inteiro.

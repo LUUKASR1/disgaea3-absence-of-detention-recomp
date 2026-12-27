@@ -1,6 +1,31 @@
 {
   "versoes": [
     {
+      "versao": "1.4.3", "codigo": 9, "data": "2026-12-26",
+      "notas": {
+        "pt-BR": [
+          "Instalar texturas direto pelo app ficou mais fácil: agora aceita ZIP do Vita3K só com PNGs (sem index.bin) e também o pixel_perfeito_pack.zip.",
+          "Trocar de pack do Vita3K limpa arquivos antigos do pack anterior só depois de copiar tudo; cancelar no meio não apaga nada.",
+          "Baseado no Windows 1.1.1, lançado junto na mesma release com os dois pacotes de textura."
+        ],
+        "en": [
+          "Installing texture packs in the app is easier: now accepts PNG-only Vita3K ZIPs (without index.bin) as well as pixel_perfeito_pack.zip.",
+          "Switching Vita3K packs cleans old files from the previous pack only after copying finishes; cancelling halfway erases nothing.",
+          "Aligned with Windows 1.1.1, released together in the same release with both texture packs."
+        ],
+        "es": [
+          "Instalar paquetes de texturas en la app es más fácil: ahora acepta ZIP de Vita3K solo con PNG (sin index.bin) y también pixel_perfeito_pack.zip.",
+          "Cambiar de pack de Vita3K limpia los archivos del pack anterior solo al terminar la copia; cancelar a medias no borra nada.",
+          "Alineado con Windows 1.1.1, publicado junto en la misma release con ambos paquetes de texturas."
+        ],
+        "ja": [
+          "アプリでのテクスチャ導入を改善: index.bin なしのPNGのみのVita3K ZIPと pixel_perfeito_pack.zip に対応しました。",
+          "Vita3Kパックの切り替え時はコピー完了後にのみ古いファイルを削除し、途中キャンセルで既存テクスチャが消えなくなりました。",
+          "Windows版 1.1.1 に合わせて、両テクスチャパックと共に同一リリースで公開。"
+        ]
+      }
+    },
+    {
       "versao": "1.4.2", "codigo": 8, "data": "2026-12-26",
       "notas": {
         "pt-BR": ["Corrigida a tela preta em aparelhos com GPU Mali."],

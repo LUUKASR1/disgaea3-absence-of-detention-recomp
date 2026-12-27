@@ -10,7 +10,7 @@ Port nativo para ARM64, sem emulador: o mesmo código recompilado do port de Win
 
 Você precisa de:
 
-- O APK `Disgaea3-Android-arm64.apk` (82 MB): **[baixar a versão 1.4.2](https://github.com/LUUKASR1/disgaea3-absence-of-detention-recomp/releases/tag/android-v1.4.2)**.
+- O APK `Disgaea3-Android-arm64.apk` (82 MB): **[baixar a última versão](https://github.com/LUUKASR1/disgaea3-absence-of-detention-recomp/releases/latest)** (1.4.3).
 - Uma cópia sua do **Disgaea 3: Absence of Detention de Vita, europeu (PCSB00098)**, já **descriptografada** e com a **atualização 1.01**: a pasta `Data`, o `eboot.bin` e a pasta `sce_module`, numa ISO, ZIP, VPK ou pasta.
 - O `PSVUPDAT.PUP`, a atualização oficial do console, 3.65 ou mais nova. O jogo usa quatro bibliotecas que só existem nela.
 - Cerca de 6 GB livres (a cópia escolhida, mais o que o app instala e usa na montagem) e, na montagem, pelo menos 1 GB de memória livre.
@@ -32,7 +32,8 @@ Depois é só **JOGAR**. A ISO e o PUP podem ser apagados do aparelho. Uma vers�
 
 - **ISO, ZIP ou VPK**, reconhecido pelo conteúdo, ou uma **pasta**. A `Data` do jogo pode estar em qualquer lugar dentro dele, então o seu próprio dump compactado também serve.
 - O jogo precisa ser o **Vita europeu PCSB00098**, descriptografado. Cada arquivo é conferido por tamanho e CRC, e o programa, por SHA-256.
-- **Pack de texturas do Vita3K**: o APK não traz texturas. Copie o `vita3k_pack.zip` para o aparelho e escolha-o em **Dados do jogo**; ele ocupa o lugar das texturas de `texturas/hd` (as fontes ficam). Texturas antigas postas em `texturas/hd_antigas` são usadas só onde o pack não tem par.
+- **Packs de texturas (HD e Pixel perfeito)**: o APK não traz texturas. Copie o `vita3k_pack.zip` (ou qualquer ZIP só de PNGs do Vita3K) e/ou o `pixel_perfeito_pack.zip` para o aparelho e escolha-o em **Dados do jogo**. No caso do Vita3K, ele ocupa o lugar das texturas de `texturas/hd` (as fontes ficam), e texturas antigas postas em `texturas/hd_antigas` são usadas só onde o pack não tem par.
+- Na 1.4.3, a instalação de texturas também limpa arquivos antigos do pack anterior só no fim da cópia, então cancelar no meio ou escolher um ZIP inválido não apaga nada.
 - A **ISO de PS3 não serve** para jogar: o port roda o programa da versão de Vita. O app reconhece e avisa. No PC, ela serve para gerar as texturas HD.
 - O app monta o texto PT-BR em cima do seu `START.dat`. No APK, a tradução vai sem os textos originais em inglês (só um resumo criptográfico de cada um).
 - Na montagem, o conversor do Project Nativ transforma o seu `eboot.bin` em C, e um clang incluído no app compila esse C para o processador. O resultado (`libjogo.so`) fica na pasta interna do app.
@@ -56,7 +57,9 @@ Direcional, ✕ ○ □ △, L, R, Select, Start, o analógico da câmera e o bo
 
 O que é tocado fora deles continua sendo o toque da tela do Vita. Em telas 16:9 eles ficam por cima da imagem, bem transparentes; nas mais largas, parte deles cai nas faixas laterais. Não há analógico esquerdo: o direcional também anda pelo mapa.
 
-## Estado testado (26/12/2026, AYN Odin 2 Portal)
+## Estado testado (26/12/2026, Anbernic RG477M / AYN Odin 2 Portal)
+
+Versão 1.4.3, por cima da 1.4.2 no Anbernic RG477M (Mali-G615) e sem montar o jogo de novo: instalação pelo app de `pixel_perfeito_pack.zip` (638 arquivos), de ZIP do Vita3K só com PNGs (sem `index.bin`) e do `vita3k_pack.zip` completo (3.348 arquivos); abertura do jogo com os dois packs carregados (`638 pixel perfeito, 3523 Vita3K`) e vídeo de abertura rodando normalmente.
 
 Versão 1.4.2, por cima da 1.4.1 e sem montar o jogo de novo: tela preta e cores do vídeo de abertura corrigidas nas GPUs Mali. No Anbernic RG477M (Mali-G615): abertura, título, base e entrada em batalha. No Odin 2 Portal: abertura e título.
 

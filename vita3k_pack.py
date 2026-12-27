@@ -29,6 +29,7 @@ if str(AQUI) not in sys.path:
 import ampliar_texturas as at
 
 HEX16 = re.compile(r"^([0-9a-fA-F]{16})(?:[^0-9a-fA-F].*)?\.png$")
+PP_NAME = re.compile(r"^[0-9a-fA-F]{16}_\d+x\d+_f[0-9a-fA-F]{2}_[rc]{2}.*\.png$")
 MAGIC = b"V3KI"
 VERSION = 1
 MAX_DIM = 8192
@@ -216,11 +217,77 @@ def _instala_zip_preconvertido(z, dst_v3k, prefixo, log=print):
     return n_png
 
 
+def _instala_pixel_perfeito_zip(z, pasta_texturas, log=print):
+    dst_pp = Path(pasta_texturas) / "pixel_perfeito"
+    dst_pp.mkdir(parents=True, exist_ok=True)
+    n_png = 0
+    for info in z.infolist():
+        if info.is_dir():
+            continue
+        rel = info.filename.replace("\\", "/").lstrip("/")
+        base = rel.rsplit("/", 1)[-1]
+        if not PP_NAME.match(base) and "/pixel_perfeito/" not in f"/{rel.lower()}":
+            continue
+        if not base.lower().endswith(".png"):
+            continue
+        alvo = dst_pp / base
+        tmp = alvo.with_suffix(".tmp")
+        with z.open(info, "r") as src, open(tmp, "wb") as dst:
+            shutil.copyfileobj(src, dst, 1 << 20)
+        os.replace(tmp, alvo)
+        n_png += 1
+    log(f"Pack Pixel perfeito importado do ZIP: {n_png} PNGs.")
+    return n_png
+
+
+def _instala_pixel_perfeito_dir(origem, pasta_texturas, log=print):
+    src_pp = origem / "pixel_perfeito" if (origem / "pixel_perfeito").is_dir() else origem
+    dst_pp = Path(pasta_texturas) / "pixel_perfeito"
+    dst_pp.mkdir(parents=True, exist_ok=True)
+    n_png = 0
+    for f in sorted(src_pp.iterdir()):
+        if f.is_file() and f.name.lower().endswith(".png") and (PP_NAME.match(f.name) or src_pp.name.lower() == "pixel_perfeito"):
+            alvo = dst_pp / f.name
+            tmp = alvo.with_suffix(".tmp")
+            shutil.copy2(f, tmp)
+            os.replace(tmp, alvo)
+            n_png += 1
+    log(f"Pack Pixel perfeito copiado: {n_png} PNGs.")
+    return n_png
+
+
+def _eh_origem_pixel_perfeito(origem):
+    if origem.is_dir():
+        if _eh_pack_convertido_dir(origem):
+            return False
+        if (origem / "pixel_perfeito").is_dir() and not (origem / "vita3k").is_dir():
+            return any((origem / "pixel_perfeito").glob("*.png"))
+        if origem.name.lower() == "pixel_perfeito":
+            return any(origem.glob("*.png"))
+        return False
+    if origem.is_file() and origem.suffix.lower() == ".zip":
+        with zipfile.ZipFile(origem, "r") as z:
+            nomes = [i.filename.replace("\\", "/").lstrip("/") for i in z.infolist() if not i.is_dir()]
+        if any(n == "index.bin" or n.endswith("/index.bin") or "/vita3k/" in f"/{n.lower()}" for n in nomes):
+            return False
+        return any("/pixel_perfeito/" in f"/{n.lower()}" and n.lower().endswith(".png") for n in nomes) or (
+            any(PP_NAME.match(n.rsplit("/", 1)[-1]) for n in nomes)
+            and not any(re.fullmatch(r"[0-9a-fA-F]{16}\.png", n.rsplit("/", 1)[-1]) for n in nomes)
+        )
+    return False
+
+
 def instalar(origem, pasta_texturas, substituir=True, log=print):
-    """Instala um pack Vita3K (pasta bruta, pasta convertida ou .zip) em <pasta_texturas>/vita3k.
+    """Instala um pack Vita3K (ou Pixel perfeito) em <pasta_texturas>/vita3k (ou pixel_perfeito).
 
     O que estava la so sai depois de o pack novo entrar inteiro: um arquivo errado ou cortado nao apaga nada."""
+    origem = Path(origem)
     pasta_texturas = Path(pasta_texturas)
+    if _eh_origem_pixel_perfeito(origem):
+        if origem.is_dir():
+            return _instala_pixel_perfeito_dir(origem, pasta_texturas, log=log)
+        with zipfile.ZipFile(origem, "r") as z:
+            return _instala_pixel_perfeito_zip(z, pasta_texturas, log=log)
     dst_v3k, novo, velho = (pasta_texturas / n for n in ("vita3k", "vita3k.novo", "vita3k.velho"))
     shutil.rmtree(novo, ignore_errors=True)
     if velho.is_dir():
@@ -353,6 +420,37 @@ def empacotar_zip(origem, zip_saida, log=print):
         return zip_saida
 
 
+def empacotar_pixel_perfeito_zip(origem, zip_saida, log=print):
+    """Empacota a pasta pixel_perfeito em um ZIP pronto para importar no PC ou no Android."""
+    origem = Path(origem)
+    src_pp = origem / "pixel_perfeito" if (origem / "pixel_perfeito").is_dir() else origem
+    arqs = sorted(f for f in src_pp.iterdir() if f.is_file() and f.name.lower().endswith(".png"))
+    if not arqs:
+        raise RuntimeError(f"Nenhuma textura PNG encontrada em {src_pp}")
+    zip_saida = Path(zip_saida)
+    zip_saida.parent.mkdir(parents=True, exist_ok=True)
+    tmp = zip_saida.with_suffix(".tmp")
+    with zipfile.ZipFile(tmp, "w", zipfile.ZIP_DEFLATED, compresslevel=6) as z:
+        for f in arqs:
+            z.write(f, f"pixel_perfeito/{f.name}")
+    os.replace(tmp, zip_saida)
+    mb = zip_saida.stat().st_size / (1024 * 1024)
+    log(f"ZIP Pixel perfeito gerado: {zip_saida} ({len(arqs)} arquivos, {mb:.1f} MB)")
+    return zip_saida
+
+
+def acha_pack_pixel_perfeito():
+    raiz = AQUI.parent
+    for cand in (
+        AQUI / "pixel_perfeito_pack.zip",
+        raiz / "pixel_perfeito_pack.zip",
+        AQUI / "texturas_pixel_perfeito",
+    ):
+        if cand.exists():
+            return cand
+    return None
+
+
 def acha_pack_padrao():
     raiz = AQUI.parent
     for cand in (
@@ -376,8 +474,15 @@ def main():
     ap.add_argument("--pasta", type=Path, help="pasta texturas (em vez de --nativ)")
     ap.add_argument("--vita-data", type=Path, help=argparse.SUPPRESS)
     ap.add_argument("--empacotar-zip", type=Path, help="gera um ZIP pronto para distribuicao/importacao")
+    ap.add_argument("--empacotar-pixel-perfeito", type=Path, help="gera pixel_perfeito_pack.zip a partir de --origem")
     ap.add_argument("--nao-substituir", action="store_true", help="mantem texturas antigas em texturas/hd")
     a = ap.parse_args()
+
+    if a.empacotar_pixel_perfeito:
+        if not a.origem:
+            sys.exit("ERRO: informe --origem com a pasta pixel_perfeito")
+        empacotar_pixel_perfeito_zip(a.origem, a.empacotar_pixel_perfeito)
+        return
 
     origem = Path(a.origem) if a.origem else acha_pack_padrao()
     if not origem or not origem.exists():

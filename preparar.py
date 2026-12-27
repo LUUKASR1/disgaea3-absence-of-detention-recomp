@@ -606,6 +606,25 @@ def prepara_texturas_vita3k(jogo, w):
         diz("Aviso: falha ao instalar pack Vita3K:", e)
 
 
+def prepara_texturas_pixel_perfeito(w):
+    """Instala automaticamente o pack Pixel perfeito quando pixel_perfeito_pack.zip esta presente."""
+    pp_dir = os.path.join(w, "texturas", "pixel_perfeito")
+    if os.path.isdir(pp_dir) and any(f.lower().endswith(".png") for f in os.listdir(pp_dir)):
+        return
+    try:
+        import vita3k_pack
+    except Exception:
+        return
+    origem = vita3k_pack.acha_pack_pixel_perfeito()
+    if not origem:
+        return
+    diz("Instalando pack Pixel perfeito de", origem)
+    try:
+        vita3k_pack.instalar(origem, os.path.join(w, "texturas"), log=diz)
+    except Exception as e:
+        diz("Aviso: falha ao instalar pack Pixel perfeito:", e)
+
+
 def conserta_texturas_ps3(jogo, w):
     """Pedacos que o Vita trocou em folhas geradas do PS3 (o pedestal da base, por exemplo): sem isto o modo Pixel os mostra errados."""
     if not os.path.isdir(os.path.join(w, "texturas", "pixel_perfeito")): return
@@ -694,6 +713,7 @@ def main():
         shutil.copytree(os.path.join(AQUI, "packs", TITLE), os.path.join(nativ, "packs", TITLE), dirs_exist_ok=True)
         prepara_traducao(jogo, w)
         prepara_texturas_vita3k(jogo, w)
+        prepara_texturas_pixel_perfeito(w)
         conserta_texturas_ps3(jogo, w)
         for etapa in ("ready", "build"):
             diz("==", etapa)
@@ -718,6 +738,7 @@ def main():
     if roda(vr + ["import", TITLE]): fim("a importacao falhou (veja acima)")
     prepara_traducao(jogo, w)
     prepara_texturas_vita3k(jogo, w)
+    prepara_texturas_pixel_perfeito(w)
     conserta_texturas_ps3(jogo, w)
     if a.so_preparar: diz("Pronto. Falta: analyze, recompile e build."); return
     fw = os.path.join(lib, "firmware")
