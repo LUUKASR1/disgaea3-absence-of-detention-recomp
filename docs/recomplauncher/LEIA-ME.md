@@ -10,7 +10,7 @@ As conquistas só aparecem lá depois que a lista `conquistas.json` for cadastra
 
 ## Antes de cadastrar
 
-- `game` precisa ser o id que o port tiver no catálogo deles. Se mudar, mude também em `packs/PCSB00098/d3_conquistas.c`.
+- `game` é o id do port no [catálogo deles](https://recomplauncher.com/game/disgaea3-absence-of-detention-recomp). Se ele mudar, mude também em `packs/PCSB00098/d3_conquistas.c`.
 - `console` não foi preenchido: o Vita não está na lista de consoles deles. Pergunte o que usar.
 - 23, 24 e 25 pedem entrar nos rankings do jogo. Estão como `bonus`, para o "Mastered" não depender de algo on-line que não foi testado no port.
 - Os pontos e as descrições são deste port. As descrições de 15 a 30 vieram de um guia da internet, não de teste no jogo.
