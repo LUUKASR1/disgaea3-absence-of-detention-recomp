@@ -14,7 +14,7 @@ import argparse, concurrent.futures, glob, hashlib, json, os, re, shutil, subpro
 AQUI = os.path.dirname(os.path.abspath(__file__)); PORT = os.path.dirname(AQUI)
 TITLE, PACOTE, API = "PCSB00098", "br.disgaea3.port", 29
 _NOVA = json.load(open(os.path.join(AQUI, "novidades.json"), encoding="utf-8"))["versoes"][0]   # a versao do app e a primeira de novidades.json
-VERSAO, VERSAO_COD = _NOVA["versao"], _NOVA["codigo"]
+VERSAO, VERSAO_COD = _NOVA["versao"] + "-teste", _NOVA["codigo"]
 
 # Ajustes no runtime copiado: (arquivo, texto original, texto novo). O original precisa aparecer uma vez.
 AJUSTES = [
@@ -234,6 +234,15 @@ AJUSTES = [
      "\t\t\tif (pad_back && pad_start && !pad_combo_latch) { pad_combo_latch = 1; extern void d3_abre_launcher(void); buttons = 0; touch_down = 0; gamepad_touch_release(); d3_abre_launcher(); continue; }\n"),
     # as texturas HD: no PC a pasta e lida num construtor, ja dentro de recomp/; aqui a biblioteca carrega antes disso, e d3_android.c chama
     ("packs/PCSB00098/texpack.c", "__attribute__((constructor)) static void texpack_start(void) {", "void texpack_start(void) {"),
+    # velocidade do processador (nativo/d3_desempenho.c): as threads da cadeia do quadro e quanto cada quadro levou
+    ("runtime/core/kernel.c", "\trecomp_runfast();   /* FPCR is per host thread */\n\tcur_tid = t->uid; cur_thread = t;\n",
+     "\t{ extern void d3_desempenho_entra(const char *); d3_desempenho_entra(t->name); }\n\trecomp_runfast();   /* FPCR is per host thread */\n\tcur_tid = t->uid; cur_thread = t;\n"),
+    ("runtime/core/kernel.c", "\tsched_thread_exit(t);\n\tpthread_mutex_lock(&klock);\n\tt->status = status;",
+     "\t{ extern void d3_desempenho_sai(void); d3_desempenho_sai(); }\n\tsched_thread_exit(t);\n\tpthread_mutex_lock(&klock);\n\tt->status = status;"),
+    ("runtime/ui/window.c", "\tGame g = {fn, arg};\n", "\tGame g = {fn, arg};\n\t{ extern void d3_desempenho_entra(const char *); d3_desempenho_entra(0); }\n"),
+    ("runtime/ui/window.c", "Game *g = p; g->fn(g->arg); return 0;", "Game *g = p; extern void d3_desempenho_entra(const char *); d3_desempenho_entra(0); g->fn(g->arg); return 0;"),
+    ("runtime/gfx/display.c", "\tmetrics_game_frame();   /* once per", "\textern void d3_desempenho_quadro(int); d3_desempenho_quadro(0);\n\tmetrics_game_frame();   /* once per"),
+    ("runtime/gfx/display.c", "\tint b = sched_block_begin();   /* presenting is", "\td3_desempenho_quadro(1);\n\tint b = sched_block_begin();   /* presenting is"),
     # a pilha nativa num travamento, com o nome da funcao (o Nativ nao a mostra no Android)
     ("runtime/platform/platform_posix.c",
      "#if !defined(__ANDROID__)\n#include <execinfo.h>\n#endif",
@@ -359,7 +368,7 @@ def nativo(kit, nativ, work, cpu):
     run_env = '-DRECOMP_BUILTIN_ENV="' + pack["RUN_ENV"] + '"'
     for n in lista_host(os.path.join(nativ, "runtime", "build.py")) + ["platform_posix"]:
         add(fonte(n), {"main": ["-Dmain=nativ_main", run_env], "hooks": [run_env], "window": [run_env]}.get(n, []))
-    for s in sorted(glob.glob(os.path.join(src, "packs", TITLE, "*.c"))) + sorted(glob.glob(os.path.join(src, "third_party", "libatrac9", "*.c"))) + [os.path.join(src, "nativo", f) for f in ("d3_mediacodec.c", "d3_toque.c", "d3_jogo.c", "d3_funcoes.c")]:
+    for s in sorted(glob.glob(os.path.join(src, "packs", TITLE, "*.c"))) + sorted(glob.glob(os.path.join(src, "third_party", "libatrac9", "*.c"))) + [os.path.join(src, "nativo", f) for f in ("d3_mediacodec.c", "d3_toque.c", "d3_jogo.c", "d3_funcoes.c", "d3_desempenho.c")]:
         add(s, ["-include", "stdint.h"] if s.endswith("d3_fx.c") else [])
     add(os.path.join(src, "nativo", "d3_android.c"), [f'-DD3_MODULES="{" ".join(mods)}"', f'-DD3_VERSAO="{VERSAO}"'])
     for s in ("imgui.cpp", "imgui_draw.cpp", "imgui_tables.cpp", "imgui_widgets.cpp", "backends/imgui_impl_sdl3.cpp", "backends/imgui_impl_sdlgpu3.cpp"): add(os.path.join(im, *s.split("/")), cpp=True)
