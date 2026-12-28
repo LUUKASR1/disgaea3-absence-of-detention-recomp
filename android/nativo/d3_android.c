@@ -66,6 +66,37 @@ static void first_file(const char *path, const char *text) {   /* so quando aind
 	FILE *f = fopen(path, "w"); if (f) { fputs(text, f); fclose(f); }
 }
 
+/* As configuracoes, antes de o runtime as ler: a do jogo primeiro, depois a compartilhada (runtime/core/settings.h) */
+#define INI_JOGO "settings.ini"
+#define INI_TODOS "../settings_shared.ini"
+static int le_ini(const char *path, const char *chave, char *v, size_t n) {
+	FILE *f = fopen(path, "r"); char l[256]; int achou = 0; if (!f) return 0;
+	while (fgets(l, sizeof l, f)) {
+		char *k = l + strspn(l, " \t"), *eq = strchr(k, '='); if (*k == '#' || *k == ';' || !eq) continue;
+		*eq = 0; k[strcspn(k, " \t")] = 0; if (strcmp(k, chave)) continue;
+		char *x = eq + 1 + strspn(eq + 1, " \t"); x[strcspn(x, " \t\r\n")] = 0;
+		snprintf(v, n, "%s", x); achou = 1;   /* repetida: vale a ultima, como no runtime */
+	}
+	fclose(f); return achou;
+}
+static const char *config(const char *chave, const char *padrao, char *v, size_t n) {
+	if (!le_ini(INI_JOGO, chave, v, n) && !le_ini(INI_TODOS, chave, v, n)) snprintf(v, n, "%s", padrao);
+	return v;
+}
+/* Sem valor salvo o runtime usa anisotropia 16x, que custa GPU no celular. Falta em quem atualizou de antes da 1.6.2 e
+ * quando o launcher cria o settings.ini. Quem escolheu um valor continua com ele */
+static void anisotropia_padrao(void) {
+	char v[32]; if (le_ini(INI_JOGO, "anisotropy", v, sizeof v) || le_ini(INI_TODOS, "anisotropy", v, sizeof v)) return;
+	FILE *f = fopen(INI_JOGO, "a+"); if (!f) return;
+	int fim = '\n'; if (!fseek(f, -1, SEEK_END)) fim = fgetc(f);
+	fseek(f, 0, SEEK_END); fprintf(f, "%sanisotropy = 0\n", fim == '\n' ? "" : "\n"); fclose(f);
+}
+static void registra_config(void) {
+	char p[32], a[32]; const char *ep = getenv("RECOMP_ASPECT"), *ea = getenv("RECOMP_ANISO");   /* env.txt vence os arquivos */
+	fprintf(stderr, "android: versao %s, proporcao %s, anisotropia %s\n", D3_VERSAO,
+		ep ? ep : config("aspect_ratio", "native", p, sizeof p), ea ? ea : config("anisotropy", "16", a, sizeof a));
+}
+
 /* Estado de pausa (Android onPause / retorno ao launcher): evita DestroySurfaceKHR em ANativeWindow ja destruida. */
 static atomic_int d3_pausado = 0, d3_gpu_iniciada = 0, d3_gpu_liberada = 0;
 int d3_android_pausado(void) { return atomic_load(&d3_pausado); }
@@ -114,8 +145,9 @@ __attribute__((visibility("default"))) int SDL_main(int argc, char **argv) {
 	log_start();
 	mkdir("fs", 0775); mkdir("captures", 0775);
 	first_file("fs/app0.link", "../../app0\n");
-	/* Padroes do aparelho: tela cheia, 2x (1920x1088), sem filtro/anisotropia para 60 fps cravados. */
-	first_file("settings.ini", "fullscreen = 1\nrender_scale = 2\ngame_language = english_us\nui_lang = pt-BR\ngame_text = pt-BR\nhd_textures = 1\nskip_movies = 0\nanisotropy = 0\nd3_filter = 0\ntouch_intro_shown = 1\n");
+	/* Padroes do aparelho: tela cheia, 2x (1920x1088), sem filtro (e sem anisotropia, logo abaixo) para 60 fps cravados. */
+	first_file("settings.ini", "fullscreen = 1\nrender_scale = 2\ngame_language = english_us\nui_lang = pt-BR\ngame_text = pt-BR\nhd_textures = 1\nskip_movies = 0\nd3_filter = 0\ntouch_intro_shown = 1\n");
+	anisotropia_padrao();
 
 	char mods[] = D3_MODULES, list[1024] = ""; size_t n = 0; char missing[128] = "";
 	if (access("game.img", R_OK)) snprintf(missing, sizeof missing, "Falta recomp/game.img.");
@@ -134,6 +166,7 @@ __attribute__((visibility("default"))) int SDL_main(int argc, char **argv) {
 	for (size_t i = 0; i < sizeof env / sizeof *env; i++) setenv(env[i][0], env[i][1], 1);
 	setenv("RECOMP_MODULES", list, 1);
 	env_file("../env.txt");
+	registra_config();
 	texpack_start();   /* depois da pasta de trabalho e das variaveis */
 
 	/* o codigo do jogo, montado neste aparelho: por ultimo, quando o runtime ja tem o que os construtores dele usam */

@@ -361,7 +361,7 @@ def nativo(kit, nativ, work, cpu):
         add(fonte(n), {"main": ["-Dmain=nativ_main", run_env], "hooks": [run_env], "window": [run_env]}.get(n, []))
     for s in sorted(glob.glob(os.path.join(src, "packs", TITLE, "*.c"))) + sorted(glob.glob(os.path.join(src, "third_party", "libatrac9", "*.c"))) + [os.path.join(src, "nativo", f) for f in ("d3_mediacodec.c", "d3_toque.c", "d3_jogo.c", "d3_funcoes.c")]:
         add(s, ["-include", "stdint.h"] if s.endswith("d3_fx.c") else [])
-    add(os.path.join(src, "nativo", "d3_android.c"), [f'-DD3_MODULES="{" ".join(mods)}"'])
+    add(os.path.join(src, "nativo", "d3_android.c"), [f'-DD3_MODULES="{" ".join(mods)}"', f'-DD3_VERSAO="{VERSAO}"'])
     for s in ("imgui.cpp", "imgui_draw.cpp", "imgui_tables.cpp", "imgui_widgets.cpp", "backends/imgui_impl_sdl3.cpp", "backends/imgui_impl_sdlgpu3.cpp"): add(os.path.join(im, *s.split("/")), cpp=True)
     add(os.path.join(R, "ui", "overlay.cpp"), cpp=True)
 
