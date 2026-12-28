@@ -167,6 +167,7 @@ Cada textura é achada pela **assinatura exata** que o próprio Vita3K usa no no
 ## Troféus e cheats
 
 - **Troféus**: o registro NPWR02979_00 (54 troféus) carrega no Nativ. O `runtime/core/trophy.c` já implementa a leitura de `TROPHY.TRP`, `TROP.SFM`/`TROP_<lang>.SFM`, `sceNpTrophyUnlockTrophy`, salvamento local em `ux0:user/00/trophy/data/<NPWR...>/nativ_trophies.txt`, toast e desbloqueio automático da platina. No código gerado, `fn_8103ce8a` e `fn_8103cf74` chamam `sceNpTrophyUnlockTrophy` (`0x8124b80c`). Desbloqueio confirmado em jogo: ao começar um jogo novo, o jogo libera "A Single Step", o aviso aparece e a data fica gravada. Não há patch artificial de troféu; os endereços candidatos estão anotados no `pack.toml` (`0x8103ce8a`, `0x8103cf74`).
+- **RecompLauncher**: aberto por ele, o port avisa cada troféu como um evento (`trophy_001` a `trophy_053`; `packs/PCSB00098/d3_conquistas.c`). A lista para cadastrar lá e o jeito de testar estão em [docs/recomplauncher](docs/recomplauncher/LEIA-ME.md).
 - **Cheats (F10 > Game > Cheats)**: implementados para a versão 1.01 e testados na tela Status:
   - **Dinheiro (HL)**: lê o HL em `0x83c97cd0`; botões **Máximo (9.999.999)** e **+1.000.000** (teto de 9.999.999).
   - **Status máximo do time**: HP/SP atuais e máximos e ATK, DEF, INT, RES, SPD e HIT em 9999 nos 6 personagens do time atual (`0x83c98898`, passo `0x2c40`).

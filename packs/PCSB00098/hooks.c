@@ -6,6 +6,7 @@
 #include "hooks.h"
 #include "d3_ui.h"
 #include "d3_personagens.h"
+#include "d3_conquistas.h"
 #include <stdatomic.h>
 #include <time.h>
 
@@ -50,18 +51,21 @@ uint32_t d3_cheat_hl(void) { return RD32(D3_HL_ADDR); }
 int d3_cheat_orig_ready(void) { return atomic_load(&d3_orig_ok); }
 
 void d3_cheat_set_hl(uint32_t v) {
+	d3_conq_cheat();
 	d3_orig_capture();
 	if (v > D3_CHEAT_HL_MAX) v = D3_CHEAT_HL_MAX;
 	WR32(D3_HL_ADDR, v);
 }
 
 void d3_cheat_add_hl(uint32_t add) {
+	d3_conq_cheat();
 	d3_orig_capture();
 	uint64_t sum = (uint64_t)RD32(D3_HL_ADDR) + add;
 	WR32(D3_HL_ADDR, sum > D3_CHEAT_HL_MAX ? D3_CHEAT_HL_MAX : (uint32_t)sum);
 }
 
 void d3_cheat_max_party(void) {
+	d3_conq_cheat();
 	d3_orig_capture();
 	for (int s = 0; s < D3_PARTY_SLOTS; s++) {
 		if (!d3_slot_used(s)) continue;
@@ -72,6 +76,7 @@ void d3_cheat_max_party(void) {
 }
 
 void d3_cheat_heal_party(void) {
+	d3_conq_cheat();
 	d3_orig_capture();
 	for (int s = 0; s < D3_PARTY_SLOTS; s++) {
 		if (!d3_slot_used(s)) continue;
@@ -82,7 +87,7 @@ void d3_cheat_heal_party(void) {
 
 int d3_cheat_lock_get(void) { return atomic_load(&d3_lock_full); }
 void d3_cheat_lock_set(int on) {
-	if (on) d3_orig_capture();
+	if (on) { d3_orig_capture(); d3_conq_cheat(); }
 	atomic_store(&d3_lock_full, on != 0);
 }
 
@@ -123,7 +128,7 @@ static void d3_acentos(void) {
 	for (size_t i = 0; i < sizeof a / sizeof *a; i++) WR8(D3_WIDTHS + a[i].code - 0x8300u, (uint8_t)(a[i].w - 2));
 }
 
-void recomp_hook_d3_frame(Cpu *c) { (void)c; d3_cheat_tick(); d3_p_quadro(); d3_acentos(); }
+void recomp_hook_d3_frame(Cpu *c) { (void)c; d3_cheat_tick(); d3_p_quadro(); d3_acentos(); d3_conq_quadro(); }
 
 /*
  * Camera livre pelo stick direito (Disgaea 3, EU 1.01).

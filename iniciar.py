@@ -370,6 +370,7 @@ def game_env(paths, state, entry):
     env.update({
         "RECOMP_TITLE": TITLE_ID,
         "RECOMP_GAME_NAME": GAME_NAME,
+        "DISGAEA3_VERSAO": versao_instalada(),   # a versao que o RecompLauncher ve (packs/PCSB00098/d3_conquistas.c)
         "RECOMP_LOG": "0",
         "RECOMP_HITCH_LOG": "50",
         "RECOMP_STALL_PROF": "150",
