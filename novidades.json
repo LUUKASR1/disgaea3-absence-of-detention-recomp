@@ -1,6 +1,36 @@
 {
  "versoes": [
   {
+   "versao": "1.1.6",
+   "data": "2026-12-28",
+   "notas": {
+    "pt-BR": [
+     "Novo launcher de Windows no mesmo visual gótico do PS3 1.8.0 / Disgaea D2 (launcher_d2.py): arte cheia de fundo, sidebar obsidiana/ouro/carmesim, 7 abas (Início, Troféus 2 colunas, Novidades, Vídeo com presets e < valor >, Controles, Saves com miniaturas e backups automáticos antes de jogar, Extras com atalho/limpar cache/logs/leia-me e checagem de instalação), 4 idiomas e tema Claro/Escuro.",
+     "Correção do Mao: restaurado o alias do sprite parado (ed0c979911434aa7 -> 8df7e8048db01952) em v3k_iguais.h e decodificação dos acentos PT-BR ('Mao Herói') nos cards de save do launcher.",
+     "Tema gótico Disgaea D2 também dentro do jogo: ui_theme.h (overlay F10, botões e toasts) e contador de FPS em obsidiana/ouro/carmesim, mais textos do menu nativo Opções atualizados.",
+     "Corrigido o desempacotamento de busca_novidades() no launcher para manter cliques de Início e Novidades sempre responsivos."
+    ],
+    "en": [
+     "Redesigned Windows launcher matching PS3 1.8.0 / Disgaea D2 gothic theme (launcher_d2.py): full-bleed background art, obsidian/gold/crimson sidebar, 7 tabs (Home, 2-column Trophies, What's New, Video with presets & steppers, Controls, Saves with real thumbnails & auto-backup before Play, Extras with shortcut/cache cleaner/logs/readme & install check), 4 languages and Light/Dark themes.",
+     "Mao fixes: restored confirmed Mao idle sprite alias (ed0c979911434aa7 -> 8df7e8048db01952) in v3k_iguais.h and decoded PT-BR font carrier accents ('Mao Herói') in launcher save cards.",
+     "Disgaea D2 gothic theme in-game: updated ui_theme.h (F10 overlay, buttons & toasts) and FPS badge to obsidian/gold/crimson, plus unified native Options menu labels.",
+     "Fixed busca_novidades() tuple unpacking in the launcher so Home and What's New clicks always stay responsive."
+    ],
+    "es": [
+     "Nuevo launcher de Windows con el visual gótico de PS3 1.8.0 / Disgaea D2 (launcher_d2.py): arte de fondo completo, barra lateral obsidiana/oro/carmesí, 7 pestañas (Inicio, Trofeos en 2 columnas, Novedades, Vídeo con preajustes, Controles, Partidas con miniaturas y auto-backup antes de jugar, Extras con acceso directo/caché/logs/léeme y comprobación), 4 idiomas y tema Claro/Oscuro.",
+     "Correcciones de Mao: restaurado el alias del sprite inactivo (ed0c979911434aa7 -> 8df7e8048db01952) en v3k_iguais.h y decodificación de acentos PT-BR ('Mao Herói') en las tarjetas de guardado.",
+     "Tema gótico Disgaea D2 dentro del juego: ui_theme.h y contador de FPS en obsidiana/oro/carmesí, más textos del menú nativo unificados.",
+     "Corregido el desempaquetado de busca_novidades() para que Inicio y Novedades respondan siempre a los clics."
+    ],
+    "ja": [
+     "Windows ランチャーを PS3 1.8.0 / Disgaea D2 ゴシックデザインに刷新 (launcher_d2.py): 背景アート全面表示、7 タブ構成、2 列トロフィー、プリセット付き映像設定、起動前自動バックアップ、4 言語・ライト/ダーク対応。",
+     "マオの修正: v3k_iguais.h に待機スプライトのエイリアス (ed0c979911434aa7 -> 8df7e8048db01952) を復元し、セーブカードのアクセント表示を修正。",
+     "ゲーム内 UI も D2 ゴシックテーマに統一: ui_theme.h と FPS 表示を黒曜石・金・深紅へ変更し、ネイティブオプションの案内文を更新。",
+     "更新チェックのタプル展開を修正し、ホーム・更新情報タブのクリック反応を安定化。"
+    ]
+   }
+  },
+  {
    "versao": "1.1.5",
    "data": "2026-12-27",
    "notas": {

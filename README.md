@@ -34,11 +34,13 @@
 
 > **No game files, updates, firmware, keys, saves, or compiled game code are distributed.** You need your own European PS Vita copy (`PCSB00098 1.01`) + `PSVUPDAT.PUP`. Independent project, not affiliated with the rights holders.
 >
-> **Current release:** **Windows `1.1.5` + Android `1.6.2` (Stable)**. Texture packs are hosted permanently in [v1.1.1](https://github.com/LUUKASR1/disgaea3-absence-of-detention-recomp/releases/tag/v1.1.1) (`vita3k_pack.zip` and `pixel_perfeito_pack.zip`).
+> **Current release:** **Windows `1.1.6` + Android `1.6.2` (Stable)**. Texture packs are hosted permanently in [v1.1.1](https://github.com/LUUKASR1/disgaea3-absence-of-detention-recomp/releases/tag/v1.1.1) (`vita3k_pack.zip` and `pixel_perfeito_pack.zip`).
 
-### 🆕 New in 1.1.5 + Android 1.6.2
+### 🆕 New in 1.1.6 + Android 1.6.2
 
-- 🎯 **Skip Story hand cursor fix (Windows &amp; Android):** `traduzir.py` now preserves original leading/trailing fullwidth spaces (`\u3000`), fixing the misaligned finger cursor on **`Yes` / `No`** plus **103 other aligned strings** in `INPROGRAMTXTDB.dat`.
+- 🎨 **Redesigned Windows launcher (PS3 1.8.0 / Disgaea D2 style):** full-bleed `background.png` art, floating obsidian/gold/crimson sidebar, 7 tabs (`Home`, 2-column `Trophies`, `What's New`, `Video` presets &amp; steppers, `Controls`, `Saves` with `ICONxx.PNG` thumbnails &amp; auto-backup before Play, `Extras` with shortcut/cache cleaner/logs/readme &amp; `✓` install check), 4 languages and Light/Dark themes.
+- 🧩 **Mao fixes &amp; in-game D2 gothic theme:** restored Mao idle sprite alias (`ed0c979911434aa7 → 8df7e8048db01952`) in `v3k_iguais.h`, decoded PT-BR accents (**`Mao Herói`**) in launcher save cards, themed the in-game F10 overlay/FPS badge/toasts in obsidian/gold/crimson, and updated native Options menu labels.
+- 🎯 **Skip Story hand cursor fix (1.1.5 / 1.6.2):** `traduzir.py` now preserves original leading/trailing fullwidth spaces (`\u3000`), fixing the misaligned finger cursor on **`Yes` / `No`** plus **103 other aligned strings** in `INPROGRAMTXTDB.dat`.
 - 🎞️ **Locked 60.000 FPS defaults on Android:** new installs default to `anisotropy = 0` and `d3_filter = 0` (validated on **AYN Odin 2 Portal** in the Raspberyl battle at `2x` / `2048×1088` — 9,000 consecutive frames at `60.000 FPS`, ±`0.001 s`).
 - 🌍 **100% PT-BR `talk.dat` translation (1.1.4 / 1.6.1):** **+5,716 unique lines translated** (`15,164 / 16,010` groups — **0** remaining English lines!), covering Honor Quotient tutorials, Raspberyl Mode, extra chapters, DLCs and base NPC dialogues.
 - 🎨 **Disgaea D2 gothic Android launcher (1.6.0):** obsidian, silver, gold and crimson palette, player's `icon0.png` / `pic0.png`, `PCSB00098 1.01` badge, and responsive **4:3** (`1280×960` RG477M) &amp; **16:9** (`1920×1080` Odin 2 Portal) layouts with zero mid-word wrapping.
@@ -88,7 +90,7 @@
 
 ### 📥 Quick Start
 
-- **Windows:** extract `Disgaea3-Port-Windows-v1.1.5.zip` next to [Project Nativ v0.1.6](https://github.com/TheLostPantheon/nativ), add `PSVUPDAT.PUP` inside Nativ once, place your Vita dump (folder, ISO, ZIP, or VPK) beside `port`, run `Preparar Disgaea 3.bat`, then open `Disgaea3Launcher.exe`.
+- **Windows:** extract `Disgaea3-Port-Windows-v1.1.6.zip` next to [Project Nativ v0.1.6](https://github.com/TheLostPantheon/nativ), add `PSVUPDAT.PUP` inside Nativ once, place your Vita dump (folder, ISO, ZIP, or VPK) beside `port`, run `Preparar Disgaea 3.bat`, then open `Disgaea3Launcher.exe`.
 - **Android:** install `Disgaea3-Android-arm64.apk`, choose your decrypted Vita EU 1.01 dump (ISO/ZIP/VPK/folder) and `PSVUPDAT.PUP`, tap **BUILD THE GAME**, and play. Guide: [android/LEIA-ME.md](android/LEIA-ME.md).
 
 ### 🤝 Support &amp; Credits
@@ -104,11 +106,13 @@ Built on [Project Nativ](https://github.com/TheLostPantheon/nativ) v0.1.6 (GPL-2
 
 > **Nenhum arquivo do jogo, atualização, firmware, chave, save ou código compilado é distribuído.** Você precisa da sua própria cópia europeia de PS Vita (`PCSB00098 1.01`) + `PSVUPDAT.PUP`.
 >
-> **Versão atual:** **Windows `1.1.5` + Android `1.6.2` (Estável)**. Pacotes de textura permanentes na [release v1.1.1](https://github.com/LUUKASR1/disgaea3-absence-of-detention-recomp/releases/tag/v1.1.1).
+> **Versão atual:** **Windows `1.1.6` + Android `1.6.2` (Estável)**. Pacotes de textura permanentes na [release v1.1.1](https://github.com/LUUKASR1/disgaea3-absence-of-detention-recomp/releases/tag/v1.1.1).
 
-### 🆕 Novidades da 1.1.5 + Android 1.6.2
+### 🆕 Novidades da 1.1.6 + Android 1.6.2
 
-- 🎯 **Dedinho alinhado na janela de Pular Cena (Windows e Android):** `traduzir.py` agora preserva os espaços de largura total (`\u3000`) iniciais e finais de `INPROGRAMTXTDB.dat`, corrigindo **`Sim` / `Não`** (7 espaços iniciais) e outras **103 strings alinhadas**.
+- 🎨 **Novo launcher de Windows (visual PS3 1.8.0 / Disgaea D2):** arte `background.png` cheia, sidebar flutuante obsidiana/ouro/carmesim, 7 abas (`Início`, `Troféus` 2 colunas, `Novidades`, `Vídeo` com presets e `< valor >`, `Controles`, `Saves` com miniaturas e auto-backup antes de jogar, `Extras` com atalho/cache/logs/leia-me e check `✓` de instalação), 4 idiomas e tema Claro/Escuro.
+- 🧩 **Correções do Mao e tema D2 no jogo:** alias do sprite parado (`ed0c979911434aa7 → 8df7e8048db01952`) restaurado em `v3k_iguais.h`, acentos PT-BR (**`Mao Herói`**) nos cards de save do launcher, overlay F10/contador de FPS/toasts em obsidiana/ouro/carmesim e rótulos atualizados do menu nativo Opções.
+- 🎯 **Dedinho alinhado na janela de Pular Cena (1.1.5 / 1.6.2):** `traduzir.py` agora preserva os espaços de largura total (`\u3000`) iniciais e finais de `INPROGRAMTXTDB.dat`, corrigindo **`Sim` / `Não`** (7 espaços iniciais) e outras **103 strings alinhadas**.
 - 🎞️ **60.000 FPS cravados por padrão no Android:** instalações novas abrem com `anisotropy = 0` e `d3_filter = 0` (validado no **AYN Odin 2 Portal** na batalha contra a Raspberyl em `2x` / `2048×1088` — 9.000 quadros seguidos sem quedas).
 - 🌍 **Tradução PT-BR 100% completa (`talk.dat` — 1.1.4 / 1.6.1):** **+5.716 falas únicas** (`15.164 / 16.010` grupos, **`0`** linhas em inglês restantes!), incluindo tutoriais do **Quociente de Honra**, **Raspberyl Mode**, capítulos extras, DLCs e diálogos da base.
 - 🎨 **Tema gótico Disgaea D2 no Android (1.6.0):** obsidiana, prata, ouro e carmesim, layout responsivo em **`4:3`** (RG477M) e **`16:9`** (Odin 2 Portal), fim do overlay ImGui duplicado (`Select + Start`, `≡`, `Voltar` → launcher com `RESUME`/`VOLTAR`) e pausa/retomada segura no Vulkan.

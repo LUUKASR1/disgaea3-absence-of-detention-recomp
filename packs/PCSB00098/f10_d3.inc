@@ -155,8 +155,8 @@ static int d3_fps_desenha(ImDrawList *dl, float barra) {
 	const float w = fmaxf(mais ? 180 * s : 0, 68 * s + wn + we), h = (mais ? 80 : 30) * s, pad = 10 * s; const int canto = settings_int("d3_fps_canto", 0);
 	const ImVec2 o(roundf(onde || canto & 1 ? tela.x - w - pad : pad), roundf(onde ? tela.y * 0.42f - h / 2 : canto & 2 ? tela.y - h - pad : pad + barra));
 	const auto P = [&](float x, float y) { return ImVec2(o.x + x, o.y + y); };
-	dl->AddRectFilled(o, P(w, h), IM_COL32(20, 16, 44, 178), 11 * s); dl->AddRect(o, P(w, h), IM_COL32(255, 255, 255, 60), 11 * s, s);
-	const ImU32 tom = fps >= 57 ? IM_COL32(122, 224, 150, 255) : fps >= 45 || (fps >= 29 && settings_int("frame_rate", 60) < 60) ? IM_COL32(250, 206, 84, 255) : IM_COL32(255, 108, 120, 255), fraca = IM_COL32(205, 200, 225, 255);
+	dl->AddRectFilled(o, P(w, h), IM_COL32(10, 12, 18, 212), 11 * s); dl->AddRect(o, P(w, h), IM_COL32(217, 166, 72, 175), 11 * s, s);
+	const ImU32 tom = fps >= 57 ? IM_COL32(74, 222, 128, 255) : fps >= 45 || (fps >= 29 && settings_int("frame_rate", 60) < 60) ? IM_COL32(240, 195, 94, 255) : IM_COL32(200, 50, 70, 255), fraca = IM_COL32(181, 189, 203, 255);
 	dl->AddCircleFilled(P(14 * s, 15 * s), 4 * s, tom);
 	dl->AddText(fo, fn, P(23 * s, 15 * s - fn / 2), IM_COL32_WHITE, num); dl->AddText(fo, fl, P(27 * s + wn, 16.5f * s - fl / 2), fraca, "FPS");
 	if (ex[0]) dl->AddText(fo, 14 * s, P(w - we - 4 * s, 15 * s - 7 * s), IM_COL32(150, 200, 255, 255), ex);

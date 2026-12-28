@@ -34,6 +34,8 @@ def main():
         "--name", NAME,
         "--icon", str(ICON),
         "--version-file", str(VERSION_FILE),
+        "--hidden-import", "launcher_d2",
+        "--add-data", f"{ROOT / 'launcher_d2.py'};.",
         "--add-data", f"{ICON};assets",
         "--add-data", f"{ICON_PNG};assets",
         "--add-data", f"{ROOT / 'novidades.json'};.",

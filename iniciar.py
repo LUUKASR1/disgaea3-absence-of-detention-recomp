@@ -1028,19 +1028,20 @@ def le_conquistas(paths):
 
 
 class Launcher(tk.Tk):
-    BG, PANEL, PANEL2 = "#0d0a18", "#161229", "#211b3b"
-    BORDER = "#3b3066"
+    # paleta gotica obsidian / prata / ouro / carmesim (mesma identidade do Disgaea D2 e do Android 1.6.x)
+    BG, PANEL, PANEL2 = "#0a0c12", "#11141e", "#161a26"
+    BORDER = "#3e4554"
     FG, MUTED, ACCENT, ACCENT2, GOLD, CYAN, DANGER = (
-        "#f1f5f9", "#a39bc4", "#e11d48", "#fb7185", "#f5b041", "#38bdf8", "#f43f5e"
+        "#f2eee4", "#b5bdcb", "#c83246", "#a32638", "#d9a648", "#38bdf8", "#c83246"
     )
-    # o tema escuro e o de sempre; o banner do topo fica escuro nos dois, por causa da arte
+    # o tema escuro segue o visual gotico do D2; o banner do topo fica escuro nos dois, por causa da arte
     TEMAS = {
-        "escuro": dict(FIELD="#0f0c1d", FIELD_OFF="#17132b", LIST="#120e22", BTN="#272047", BTN_H="#382f66", BTN_OFF="#1b1630", BTN_OFF_FG="#6a628a",
-                       TAB="#1a1530", TAB_H="#261f45", BAR="#141026", FOOT="#110d20", PILL="#0d0a18", EDGE="#090712", TROUGH="#0c0918", IND_H="#3c316b"),
-        "claro": dict(BG="#f1eef9", PANEL="#ffffff", PANEL2="#ebe6f7", BORDER="#c6bbe4", FG="#221a3d", MUTED="#625a82", ACCENT="#d11a41", ACCENT2="#b3123a",
-                      GOLD="#8a5200", CYAN="#0369a1", DANGER="#c81e3c", FIELD="#faf9fe", FIELD_OFF="#ece8f6", LIST="#ffffff", BTN="#e6e0f5", BTN_H="#d5caef",
-                      BTN_OFF="#efecf7", BTN_OFF_FG="#a49dbd", TAB="#e0d9f1", TAB_H="#d5caef", BAR="#ffffff", FOOT="#ffffff", PILL="#f1eef9", EDGE="#d8d0ec",
-                      TROUGH="#e2dcf2", IND_H="#d5caef"),
+        "escuro": dict(FIELD="#0e1119", FIELD_OFF="#131722", LIST="#0d1018", BTN="#222631", BTN_H="#2b3042", BTN_OFF="#151821", BTN_OFF_FG="#6f7787",
+                       TAB="#131722", TAB_H="#1d2230", BAR="#11141e", FOOT="#0c0f16", PILL="#0a0c12", EDGE="#06080d", TROUGH="#090b10", IND_H="#2b3042"),
+        "claro": dict(BG="#eef0f4", PANEL="#ffffff", PANEL2="#e4e7ee", BORDER="#b8bfcc", FG="#161922", MUTED="#555d6e", ACCENT="#b02638", ACCENT2="#8a1c2a",
+                      GOLD="#8f6514", CYAN="#0369a1", DANGER="#b02638", FIELD="#f7f8fa", FIELD_OFF="#e8ebf0", LIST="#ffffff", BTN="#e2e6ee", BTN_H="#d1d7e2",
+                      BTN_OFF="#eceef3", BTN_OFF_FG="#969fae", TAB="#dde1ea", TAB_H="#d1d7e2", BAR="#ffffff", FOOT="#f4f6f9", PILL="#eef0f4", EDGE="#ccd2dd",
+                      TROUGH="#dfe3ec", IND_H="#d1d7e2"),
     }
     LANG_LABELS = {"en": "English", "pt-BR": "Português (Brasil)", "es": "Español", "ja": "日本語"}
     GAME_TEXT_LABELS = {"en": "English (USA)", "pt-BR": "Português (Brasil)"}
@@ -1165,13 +1166,13 @@ class Launcher(tk.Tk):
                      bordercolor=self.BORDER, focuscolor=self.BORDER, font=(self.FONT, 9, "bold"))
         st.map("TButton", background=[("active", self.BTN_H), ("disabled", self.BTN_OFF)],
                foreground=[("disabled", self.BTN_OFF_FG)], bordercolor=[("active", self.GOLD)])
-        st.configure("Primary.TButton", background=self.ACCENT, foreground="#ffffff", padding=(24, 11),
-                     borderwidth=1, bordercolor="#ff6b86", focuscolor=self.GOLD, font=(self.FONT, 11, "bold"))
-        st.map("Primary.TButton", background=[("active", self.ACCENT2), ("disabled", "#4a2433")],
-               foreground=[("disabled", "#948aa8")], bordercolor=[("active", self.GOLD)])
-        st.configure("Danger.TButton", background="#681d30", foreground="#ffe4e8", padding=(12, 8),
-                     borderwidth=1, bordercolor="#962d47", font=(self.FONT, 9, "bold"))
-        st.map("Danger.TButton", background=[("active", "#8a263f")])
+        st.configure("Primary.TButton", background=self.ACCENT, foreground="#f2eee4", padding=(24, 11),
+                     borderwidth=1, bordercolor="#d9a648", focuscolor="#f0c35e", font=(self.FONT, 11, "bold"))
+        st.map("Primary.TButton", background=[("active", self.ACCENT2), ("disabled", "#421720")],
+               foreground=[("disabled", "#8e95a3")], bordercolor=[("active", "#f0c35e"), ("disabled", "#5c2a34")])
+        st.configure("Danger.TButton", background="#5f1320", foreground="#f2eee4", padding=(12, 8),
+                     borderwidth=1, bordercolor="#7c1828", font=(self.FONT, 9, "bold"))
+        st.map("Danger.TButton", background=[("active", "#a32638")], bordercolor=[("active", self.GOLD)])
         st.configure("TNotebook", background=self.BG, borderwidth=0, tabmargins=(2, 6, 2, 0))
         st.configure("TNotebook.Tab", background=self.TAB, foreground=self.MUTED, padding=(18, 9),
                      borderwidth=1, bordercolor=self.BORDER, font=(self.FONT, 10, "bold"))
@@ -1474,41 +1475,41 @@ class Launcher(tk.Tk):
         c.delete("all")
         w = max(900, c.winfo_width() or 1020)
         h = 158
-        # Fundo Evil Academy + faixas laterais Geo-Panel
-        c.create_rectangle(0, 0, w, h, fill="#110d20", outline="")
+        # Fundo obsidian estilo D2 + faixas laterais Geo-Panel
+        c.create_rectangle(0, 0, w, h, fill="#0c0f16", outline="")
         if self._hero_bg:
             # Posiciona o elenco principal de Disgaea 3 (metade esquerda de background.png) no painel direito do banner
             split_x = max(465, int(w * 0.45))
             c.create_image(split_x - 38, -142, anchor="nw", image=self._hero_bg)
             # Mascara diagonal escura cobrindo o lado esquerdo sobre a emenda da arte
-            c.create_polygon(0, 0, split_x + 42, 0, split_x - 24, h, 0, h, fill="#110d20", outline="")
+            c.create_polygon(0, 0, split_x + 42, 0, split_x - 24, h, 0, h, fill="#0c0f16", outline="")
             c.create_line(split_x + 42, 0, split_x - 24, h, fill=Launcher.ACCENT, width=3)
             c.create_line(split_x + 50, 0, split_x - 16, h, fill=Launcher.GOLD, width=2)
-            c.create_line(split_x + 56, 0, split_x - 10, h, fill=Launcher.CYAN, width=1)
+            c.create_line(split_x + 56, 0, split_x - 10, h, fill=Launcher.BORDER, width=1)
         else:
             # Emblemas geometricos Geo-Panel caso o dump ainda nao tenha sido extraido
-            for dx, col in ((w - 220, "#241b42"), (w - 135, "#331630"), (w - 55, "#192642")):
+            for dx, col in ((w - 220, "#181c28"), (w - 135, "#28141a"), (w - 55, "#142030")):
                 c.create_polygon(dx, 24, dx + 52, 76, dx, 128, dx - 52, 76, fill=col, outline=Launcher.BORDER, width=1)
 
-        # Barras Geo superior/inferior
+        # Barras superior/inferior (carmesim + prata/ouro)
         c.create_rectangle(0, 0, w, 3, fill=Launcher.ACCENT, outline="")
-        c.create_rectangle(0, h - 2, w, h, fill=Launcher.BORDER, outline="")
+        c.create_rectangle(0, h - 2, w, h, fill=Launcher.GOLD, outline="")
 
-        # Retrato/icone do Mao com moldura dourada e vermelha (1:1 de sce_sys/icon0.png)
+        # Retrato/icone do Mao com moldura dourada e carmesim (1:1 de sce_sys/icon0.png)
         x_txt = 24
         if self._hero_icon:
-            c.create_rectangle(20, 14, 150, 144, fill="#090712", outline=Launcher.GOLD, width=2)
+            c.create_rectangle(20, 14, 150, 144, fill="#07090e", outline=Launcher.GOLD, width=2)
             c.create_rectangle(17, 11, 153, 147, outline=Launcher.ACCENT, width=1)
             c.create_image(21, 15, anchor="nw", image=self._hero_icon)
             x_txt = 170
 
         # Titulo e selo do port
-        c.create_text(x_txt + 1, 31, anchor="w", text="DISGAEA 3", fill="#07050e", font=(self.FONT, 23, "bold"))
+        c.create_text(x_txt + 1, 31, anchor="w", text="DISGAEA 3", fill="#05070b", font=(self.FONT, 23, "bold"))
         c.create_text(x_txt, 30, anchor="w", text="DISGAEA 3", fill=Launcher.GOLD, font=(self.FONT, 23, "bold"))
-        c.create_text(x_txt, 62, anchor="w", text="ABSENCE OF DETENTION", fill=Launcher.ACCENT2, font=(self.FONT, 12, "bold"))
+        c.create_text(x_txt, 62, anchor="w", text="ABSENCE OF DETENTION", fill="#f0c35e", font=(self.FONT, 12, "bold"))
         c.create_text(x_txt, 90, anchor="w", text=self.t("subtitle"), fill=Launcher.FG, font=(self.FONT, 9))
-        # Pequenos blocos Geo-Panel decorativos
-        for i, col in enumerate((Launcher.ACCENT, Launcher.GOLD, Launcher.CYAN, "#a855f7")):
+        # Pequenos losangos decorativos (carmesim, ouro, ciano, prata)
+        for i, col in enumerate((Launcher.ACCENT, Launcher.GOLD, Launcher.CYAN, Launcher.MUTED)):
             bx = x_txt + i * 18
             c.create_polygon(bx, 116, bx + 6, 122, bx, 128, bx - 6, 122, fill=col, outline="")
         c.create_text(x_txt + 78, 122, anchor="w", text="PCSB00098  •  EVIL ACADEMY EDITION",
@@ -1519,22 +1520,22 @@ class Launcher(tk.Tk):
             w.destroy()
         hero_wrap = tk.Frame(self, bg=self.BG)
         hero_wrap.pack(fill="x")
-        self.hero = tk.Canvas(hero_wrap, height=158, bg="#110d20", highlightthickness=0, bd=0)
+        self.hero = tk.Canvas(hero_wrap, height=158, bg="#0c0f16", highlightthickness=0, bd=0)
         self.hero.pack(fill="x")
         self.hero.bind("<Configure>", self._redraw_hero)
 
         # Caixa de idioma flutuando no canto superior direito (Launcher + Texto do jogo)
-        cf = tk.Frame(hero_wrap, bg="#141026", highlightbackground=Launcher.BORDER, highlightthickness=1, padx=8, pady=5)
+        cf = tk.Frame(hero_wrap, bg="#11141e", highlightbackground=Launcher.BORDER, highlightthickness=1, padx=8, pady=5)
         cf.place(relx=1.0, x=-14, y=12, anchor="ne")
-        tk.Label(cf, text=self.t("lang_label"), bg="#141026", fg=Launcher.GOLD, font=(self.FONT, 8, "bold")).grid(row=0, column=0, sticky="w", padx=(0, 8))
+        tk.Label(cf, text=self.t("lang_label"), bg="#11141e", fg=Launcher.GOLD, font=(self.FONT, 8, "bold")).grid(row=0, column=0, sticky="w", padx=(0, 8))
         cb = ttk.Combobox(cf, textvariable=self.v_lang, values=list(self.LANG_LABELS.values()), state="readonly", width=17)
         cb.grid(row=1, column=0, pady=(2, 0), padx=(0, 8))
         cb.bind("<<ComboboxSelected>>", self._lang_changed)
-        tk.Label(cf, text=self.t("game_text_label"), bg="#141026", fg=Launcher.GOLD, font=(self.FONT, 8, "bold")).grid(row=0, column=1, sticky="w")
+        tk.Label(cf, text=self.t("game_text_label"), bg="#11141e", fg=Launcher.GOLD, font=(self.FONT, 8, "bold")).grid(row=0, column=1, sticky="w")
         gcb_top = ttk.Combobox(cf, textvariable=self.v_game_text, values=list(self.GAME_TEXT_LABELS.values()), state="readonly", width=17)
         gcb_top.grid(row=1, column=1, pady=(2, 0))
         gcb_top.bind("<<ComboboxSelected>>", self._game_text_changed)
-        tk.Label(cf, text=self.t("theme_label"), bg="#141026", fg=Launcher.GOLD, font=(self.FONT, 8, "bold")).grid(row=0, column=2, sticky="w", padx=(8, 0))
+        tk.Label(cf, text=self.t("theme_label"), bg="#11141e", fg=Launcher.GOLD, font=(self.FONT, 8, "bold")).grid(row=0, column=2, sticky="w", padx=(8, 0))
         tcb = ttk.Combobox(cf, values=[self.t("theme_dark"), self.t("theme_light")], state="readonly", width=8)
         tcb.current(1 if self.cfg.get("tema") == "claro" else 0); tcb.grid(row=1, column=2, pady=(2, 0), padx=(8, 0))
         tcb.bind("<<ComboboxSelected>>", lambda _e: self._muda_tema("claro" if tcb.current() else "escuro"))
@@ -1599,7 +1600,7 @@ class Launcher(tk.Tk):
             hd = self._hd_count()
             pp = sum(1 for _ in self.paths["pixel_perfeito"].glob("*.png")) if self.paths["pixel_perfeito"].is_dir() else 0
             orig = sum(1 for _ in self.paths["orig"].glob("*.png")) if self.paths["orig"].is_dir() else 0
-            txt, dot = self.t("status_ready").format(hd=hd, pp=pp, orig=orig), ("#38bdf8" if self._game_running() else "#22c55e")
+            txt, dot = self.t("status_ready").format(hd=hd, pp=pp, orig=orig), ("#38bdf8" if self._game_running() else "#4ade80")
         self.lbl_status.configure(text=txt)
         if hasattr(self, "lbl_tex_info"):
             self.lbl_tex_info.configure(text=self._tex_info())
@@ -2191,6 +2192,25 @@ def main():
                           "render_scale": state.get("render_scale")}, ensure_ascii=False))
         return
     enable_dpi()
+    use_classic = "--classic" in args
+    if not use_classic:
+        try:
+            import launcher_d2
+            app = launcher_d2.LauncherD2(sys.modules[__name__])
+            if "--dump-tabs" in args:
+                out_dir = Path(args[args.index("--dump-tabs") + 1])
+                out_dir.mkdir(parents=True, exist_ok=True)
+                app.update_idletasks()
+                for pg in ("home", "trophy", "news", "video", "ctrl", "saves", "extras"):
+                    app.page = pg
+                    im = app._render()
+                    im.save(out_dir / f"{pg}.png")
+                app.destroy()
+                return
+            app.mainloop()
+            return
+        except Exception as e:
+            log(f"launcher_d2 fallback para classico: {e}")
     app = Launcher()
     app.mainloop()
 

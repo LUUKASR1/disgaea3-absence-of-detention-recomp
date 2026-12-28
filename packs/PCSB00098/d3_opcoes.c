@@ -27,7 +27,7 @@ static const Item itens[] = {
 	{ P_SISTEMA, OP_PULAR, 0, T("Pular a abertura", "Skip the opening"), T("Vale na próxima vez que o jogo abrir.", "Applies the next time the game opens."), LD },
 	{ P_SISTEMA, OP_OSD, 0, T("Mostrar o FPS", "Show the FPS"), T("Detalhado mostra o tempo de cada quadro.", "Detailed shows the time of each frame."), { T("Desl", "Off"), T("Simples", "Simple"), T("Detalhado", "Detailed"), T("Texto completo", "Full text") } },
 	{ P_SISTEMA, OP_CANTO, 0, T("Lugar do FPS", "FPS position"), T("O canto da tela onde o contador fica.", "The corner of the screen for the counter."), { T("Alto, esquerda", "Top left"), T("Alto, direita", "Top right"), T("Baixo, esquerda", "Bottom left"), T("Baixo, direita", "Bottom right") } },
-	{ P_SISTEMA, OP_F10, 0, T("Idioma do menu F10", "F10 menu language"), T("O menu do F10 tem o resto dos ajustes.", "The F10 menu has the rest of the settings."), { T("Português", "Português"), T("English", "English"), T("Español", "Español"), T("Japonês", "Japanese") } },
+	{ P_SISTEMA, OP_F10, 0, T("Idioma dos menus", "Menu language"), T("Vale para as opções e os textos do port.", "Applies to the port menus and labels."), { T("Português", "Português"), T("English", "English"), T("Español", "Español"), T("Japonês", "Japanese") } },
 	{ P_VIDEO, OP_CHEIA, 1, T("Tela cheia", "Full screen"), T("Tela cheia sem bordas ou janela.", "Borderless full screen or a window."), LD },
 	{ P_VIDEO, OP_ESCALA, 2, T("Resolução interna", "Internal resolution"), T("3x cobre um monitor 1440p, 4x um 4K.", "3x covers a 1440p display, 4x a 4K one."), { T("1x", "1x"), T("2x", "2x"), T("3x", "3x"), T("4x", "4x"), T("5x", "5x"), T("6x", "6x") } },
 #ifdef __ANDROID__

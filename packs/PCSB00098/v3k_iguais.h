@@ -52,7 +52,7 @@ static const uint64_t v3k_iguais[][2] = {
 	{0xe204b998ee84b665ull, 0x025e76dfe293e1f1ull}, {0xe36f1cddf3002dd5ull, 0x24c7dbcdd9d3f2daull}, {0xe3f4ac9f1c59fe42ull, 0xcf8044bf0d5d2c15ull},
 	{0xe4c8f88baf57f72eull, 0xe4a561b19389a6dcull}, {0xe5fd55977578a829ull, 0x88655c0a68a58af0ull}, {0xe67bd0ff8ff2e8dfull, 0xa0baa8c124f0332aull},
 	{0xe758ee9e1ede7b03ull, 0x6f4537ccffb62c82ull}, {0xe772938239101d02ull, 0x62051617c5fd67d1ull}, {0xea0dc5a76382a02eull, 0xc6792d8772867279ull},
-	{0xeaa14b2d041f5e6cull, 0xbd00832898f27671ull}, {0xed552de61033c2cfull, 0x1fc5574f9aaa90a3ull}, {0xedf766aa64599183ull, 0x498b2faca35315a1ull},
+	{0xeaa14b2d041f5e6cull, 0xbd00832898f27671ull}, {0xed0c979911434aa7ull, 0x8df7e8048db01952ull}, {0xed552de61033c2cfull, 0x1fc5574f9aaa90a3ull}, {0xedf766aa64599183ull, 0x498b2faca35315a1ull},
 	{0xee17d80fa6de8950ull, 0x0e4d1748aac9dec4ull}, {0xf063f3247e6aa663ull, 0x839e6e3f89078582ull}, {0xf065fc852d0d487bull, 0xa05cc41e72ce3257ull},
 	{0xf13557b6c7e57239ull, 0x57b8411b501f5d46ull}, {0xf27efdd11482a58cull, 0x388556e029edf73aull}, {0xf2f1506fdb7f6c5aull, 0xde85b84fca7bbe0dull},
 	{0xf3eaa010478a4276ull, 0x0d1eb702459903c7ull}, {0xf5b4c3e7c09c488cull, 0x839fc956ba540e6full}, {0xf6ce81c2bad7afc2ull, 0x80e58b73c01fe921ull},

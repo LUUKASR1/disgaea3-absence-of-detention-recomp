@@ -26,6 +26,7 @@ EXCLUIR_DIR = {
 }
 EXCLUIR_ARQ = {
     "launcher_config.json", "vita3k_pack.zip", "pixel_perfeito_pack.zip", "Disgaea3-Vita3K-HD-Pack.zip",
+    "PCSE00022_descriptografado_port.zip",
 }
 EXCLUIR_EXT = {".log", ".pyc", ".pyo", ".spec", ".keystore"}
 

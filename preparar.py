@@ -408,6 +408,21 @@ static double window_fps_stats(uint64_t now) {
 }
 static void h_create_context(Cpu *c) {   /* (SceNpTrophyContext *,"""),
     ("runtime/core/trophy.c", "\tload_unlocks(x);\n\tx->used = 1;\n", "\tload_unlocks(x);\n\tplatina_atrasada(x);\n\tx->used = 1;\n"),
+    # visual gotico Disgaea D2 (obsidiana / prata / ouro / carmesim) no overlay F10 e toasts de trofeu
+    ("runtime/ui/ui_theme.h",
+     "inline const ImVec4 bg(0.071f, 0.078f, 0.098f, 1), surface(0.102f, 0.114f, 0.141f, 1), card(0.125f, 0.141f, 0.173f, 1),\n"
+     "\tcard_hi(0.149f, 0.168f, 0.204f, 1), border(0.173f, 0.192f, 0.231f, 1), text(0.914f, 0.902f, 0.875f, 1), muted(0.565f, 0.592f, 0.639f, 1),\n"
+     "\taccent(0.941f, 0.706f, 0.298f, 1), accent_hi(0.961f, 0.773f, 0.424f, 1), accent_ink(0.10f, 0.08f, 0.04f, 1),\n"
+     "\tready(0.345f, 0.761f, 0.545f, 1), warn(0.910f, 0.639f, 0.239f, 1), error(0.898f, 0.376f, 0.353f, 1),\n",
+     "inline const ImVec4 bg(0.039f, 0.047f, 0.071f, 1), surface(0.067f, 0.078f, 0.118f, 1), card(0.086f, 0.102f, 0.149f, 1),\n"
+     "\tcard_hi(0.133f, 0.149f, 0.192f, 1), border(0.243f, 0.271f, 0.329f, 1), text(0.949f, 0.933f, 0.894f, 1), muted(0.710f, 0.741f, 0.796f, 1),\n"
+     "\taccent(0.851f, 0.651f, 0.282f, 1), accent_hi(0.941f, 0.765f, 0.369f, 1), accent_ink(0.08f, 0.05f, 0.02f, 1),\n"
+     "\tready(0.290f, 0.871f, 0.502f, 1), warn(0.941f, 0.765f, 0.369f, 1), error(0.784f, 0.196f, 0.275f, 1),\n"),
+    ("runtime/ui/ui_theme.h",
+     "c[ImGuiCol_Button] = card_hi; c[ImGuiCol_ButtonHovered] = ImVec4(0.20f, 0.22f, 0.27f, 1);\n"
+     "\tc[ImGuiCol_ButtonActive] = ImVec4(0.24f, 0.26f, 0.32f, 1);",
+     "c[ImGuiCol_Button] = card_hi; c[ImGuiCol_ButtonHovered] = ImVec4(0.639f, 0.149f, 0.220f, 1);\n"
+     "\tc[ImGuiCol_ButtonActive] = ImVec4(0.784f, 0.196f, 0.275f, 1);"),
 ]
 
 
