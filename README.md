@@ -34,7 +34,12 @@
 
 > **No game files, updates, firmware, keys, saves, or compiled game code are distributed.** You need your own European PS Vita copy (`PCSB00098 1.01`) + `PSVUPDAT.PUP`. Independent project, not affiliated with the rights holders.
 >
-> **Current release:** **Windows `1.1.6` + Android `1.6.2` (Stable)**. Texture packs are hosted permanently in [v1.1.1](https://github.com/LUUKASR1/disgaea3-absence-of-detention-recomp/releases/tag/v1.1.1) (`vita3k_pack.zip` and `pixel_perfeito_pack.zip`).
+> **Current release:** **Windows `1.1.6` + [Android `1.6.3`](https://github.com/LUUKASR1/disgaea3-absence-of-detention-recomp/releases/tag/android-v1.6.3)**. Texture packs are hosted permanently in [v1.1.1](https://github.com/LUUKASR1/disgaea3-absence-of-detention-recomp/releases/tag/v1.1.1) (`vita3k_pack.zip` and `pixel_perfeito_pack.zip`).
+
+### 🆕 New in Android 1.6.3
+
+- ⚔️ **Attack FPS drop fixed:** during attacks the game wrongly decided it was running late and skipped every other frame, dropping from 60 to about 30 fps. Real delays can still skip frames.
+- 🎞️ **Anisotropic filtering off** when there is no saved value, also for updated installs (it used to run at 16x).
 
 ### 🆕 New in 1.1.6 + Android 1.6.2
 
@@ -91,7 +96,7 @@
 ### 📥 Quick Start
 
 - **Windows:** extract `Disgaea3-Port-Windows-v1.1.6.zip` next to [Project Nativ v0.1.6](https://github.com/TheLostPantheon/nativ), add `PSVUPDAT.PUP` inside Nativ once, place your Vita dump (folder, ISO, ZIP, or VPK) beside `port`, run `Preparar Disgaea 3.bat`, then open `Disgaea3Launcher.exe`.
-- **Android:** install `Disgaea3-Android-arm64.apk`, choose your decrypted Vita EU 1.01 dump (ISO/ZIP/VPK/folder) and `PSVUPDAT.PUP`, tap **BUILD THE GAME**, and play. Guide: [android/LEIA-ME.md](android/LEIA-ME.md).
+- **Android:** install `Disgaea3-Android-arm64.apk` from [Android 1.6.3](https://github.com/LUUKASR1/disgaea3-absence-of-detention-recomp/releases/tag/android-v1.6.3), choose your decrypted Vita EU 1.01 dump (ISO/ZIP/VPK/folder) and `PSVUPDAT.PUP`, tap **BUILD THE GAME**, and play. Guide: [android/LEIA-ME.md](android/LEIA-ME.md).
 
 ### 🤝 Support &amp; Credits
 
@@ -106,7 +111,12 @@ Built on [Project Nativ](https://github.com/TheLostPantheon/nativ) v0.1.6 (GPL-2
 
 > **Nenhum arquivo do jogo, atualização, firmware, chave, save ou código compilado é distribuído.** Você precisa da sua própria cópia europeia de PS Vita (`PCSB00098 1.01`) + `PSVUPDAT.PUP`.
 >
-> **Versão atual:** **Windows `1.1.6` + Android `1.6.2` (Estável)**. Pacotes de textura permanentes na [release v1.1.1](https://github.com/LUUKASR1/disgaea3-absence-of-detention-recomp/releases/tag/v1.1.1).
+> **Versão atual:** **Windows `1.1.6` + [Android `1.6.3`](https://github.com/LUUKASR1/disgaea3-absence-of-detention-recomp/releases/tag/android-v1.6.3)**. Pacotes de textura permanentes na [release v1.1.1](https://github.com/LUUKASR1/disgaea3-absence-of-detention-recomp/releases/tag/v1.1.1).
+
+### 🆕 Novidades da Android 1.6.3
+
+- ⚔️ **Queda de fps nos golpes corrigida:** durante os golpes, o jogo se julgava atrasado sem estar e pulava um quadro sim, outro não, caindo de 60 para cerca de 30 fps. Atrasos reais ainda podem pular quadros.
+- 🎞️ **Filtro anisotrópico desligado** sem valor salvo, também para quem atualizou (antes rodava em 16x).
 
 ### 🆕 Novidades da 1.1.6 + Android 1.6.2
 
