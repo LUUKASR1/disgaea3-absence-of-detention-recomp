@@ -1,6 +1,23 @@
 {
   "versoes": [
     {
+      "versao": "1.6.4", "codigo": 17, "data": "2026-12-28",
+      "notas": {
+        "pt-BR": [
+          "Corrigido o fps baixo nas batalhas em aparelhos que deixavam o processador lento demais, como o Moto G86: agora o jogo avisa ao Android a meta de 60 fps. No Moto G86, as batalhas subiram de cerca de 42 para 59 fps. Precisa do Android 13 ou mais novo e de um aparelho compatível."
+        ],
+        "en": [
+          "Fixed low fps in battles on devices that kept the processor too slow, such as the Moto G86: the game now tells Android its 60 fps target. On the Moto G86, battles went from about 42 to 59 fps. Requires Android 13 or later and a supported device."
+        ],
+        "es": [
+          "Corregidos los fps bajos en las batallas en dispositivos que dejaban el procesador demasiado lento, como el Moto G86: ahora el juego informa a Android de su objetivo de 60 fps. En el Moto G86, las batallas pasaron de unos 42 a 59 fps. Requiere Android 13 o posterior y un dispositivo compatible."
+        ],
+        "ja": [
+          "Moto G86 など、プロセッサの速度が低く抑えられる端末でバトル中の fps が低下する問題を修正しました。目標が 60 fps であることをゲームから Android に伝えるようになりました。Moto G86 ではバトル中の fps が約 42 から 59 に向上しました。Android 13 以降の対応端末が必要です。"
+        ]
+      }
+    },
+    {
       "versao": "1.6.3", "codigo": 16, "data": "2026-12-28",
       "notas": {
         "pt-BR": [
