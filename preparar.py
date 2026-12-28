@@ -408,6 +408,11 @@ static double window_fps_stats(uint64_t now) {
 }
 static void h_create_context(Cpu *c) {   /* (SceNpTrophyContext *,"""),
     ("runtime/core/trophy.c", "\tload_unlocks(x);\n\tx->used = 1;\n", "\tload_unlocks(x);\n\tplatina_atrasada(x);\n\tx->used = 1;\n"),
+    # o pulo de quadro do jogo nos golpes (packs/PCSB00098/d3_ritmo.c)
+    ("runtime/core/sysmem.c",
+     "static void h_time(Cpu *c) { uint64_t t = guest_time_us(); if (A0) WR64(A0, t); RET(0); }\n",
+     "void (*pack_hora)(Cpu *c, uint32_t saida);   /* (D3) o pack ve a hora que o jogo acabou de ler */\n"
+     "static void h_time(Cpu *c) { const uint32_t saida = A0; uint64_t t = guest_time_us(); if (saida) WR64(saida, t); RET(0); if (pack_hora) pack_hora(c, saida); }\n"),
     # visual gotico Disgaea D2 (obsidiana / prata / ouro / carmesim) no overlay F10 e toasts de trofeu
     ("runtime/ui/ui_theme.h",
      "inline const ImVec4 bg(0.071f, 0.078f, 0.098f, 1), surface(0.102f, 0.114f, 0.141f, 1), card(0.125f, 0.141f, 0.173f, 1),\n"
