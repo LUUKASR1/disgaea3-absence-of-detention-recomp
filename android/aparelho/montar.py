@@ -119,17 +119,18 @@ def do_firmware(pup, elf):
 def entrada(obra, sha_jogo, and_):
     """<obra>/elf com o executavel e os seis modulos conferidos. Ficam guardados (5 MB): uma versao nova do app nao pede a ISO de novo."""
     elf = os.path.join(obra, "elf"); ent = os.path.join(obra, "entrada"); os.makedirs(elf, exist_ok=True)
-    quer = {"eboot.bin": sha_jogo, **{m + ".suprx": s for m, s in DO_JOGO.items()}}; cifrado = []
+    quer = {"eboot.bin": sha_jogo, **{m + ".suprx": s for m, s in DO_JOGO.items()}}; cifrado, claro = [], []
     def ok(n, s): p = os.path.join(elf, n + ".elf"); return os.path.isfile(p) and hashlib.sha256(le(p)).hexdigest() == s
     falta = {n: s for n, s in quer.items() if not ok(n, s)}
     for p in sorted(glob.glob(os.path.join(ent, "*", "*"))):   # o Montagem.java numera as pastas de origem
         if not falta: break
         e = para_elf(le(p))
         if e is None: cifrado.append(os.path.basename(p)); continue
-        h = hashlib.sha256(e).hexdigest()
+        h = hashlib.sha256(e).hexdigest(); claro.append(os.path.basename(p)); diz(f"{claro[-1]}: em claro, sha256 {h}")
         for n, s in list(falta.items()):
             if h == s: grava(os.path.join(elf, n + ".elf"), e); del falta[n]
-    if falta: raise Erro("e_exe_cripto" if "eboot.bin" in falta and cifrado else "e_exe", ", ".join(sorted(falta)))
+    eboot = lambda l: any(n.startswith("eboot") for n in l)
+    if falta: raise Erro("e_exe_cripto" if "eboot.bin" in falta and eboot(cifrado) and not eboot(claro) else "e_exe", ", ".join(sorted(falta)))
     and_.soma(5, "firmware")
     if not all(os.path.isfile(os.path.join(elf, m + ".suprx.elf")) for m in DO_FIRMWARE):
         pup = os.path.join(ent, "PSVUPDAT.PUP")
