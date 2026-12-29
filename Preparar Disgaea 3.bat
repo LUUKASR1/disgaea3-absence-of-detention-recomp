@@ -5,7 +5,7 @@ set "NATIV="
 set "FONTE="
 echo Disgaea 3 - preparar para o Project Nativ
 echo.
-echo Dica: arraste o dump (pastas PCSB00098/PCSB00098_patch), ISO/ZIP/VPK ou a atualizacao .pkg sobre este .bat.
+echo Dica: arraste o dump (europeu PCSB00098 ou americano PCSE00022), ISO/ZIP/VPK ou a atualizacao .pkg sobre este .bat.
 echo.
 if not "%~1"=="" call :testar "%~1"
 if not "%~1"=="" if not defined NATIV set "FONTE=%~1"
@@ -27,6 +27,8 @@ echo Project Nativ: "%NATIV%"
 if defined FONTE goto com_fonte
 if exist "%~dp0..\PCSB00098\Data\START.dat" goto preparar
 if exist "%~dp0PCSB00098\Data\START.dat" goto preparar
+if exist "%~dp0..\PCSE00022\Data\START.dat" goto preparar
+if exist "%~dp0PCSE00022\Data\START.dat" goto preparar
 if exist "%~dp0..\PCSB00098.iso" goto preparar
 if exist "%~dp0..\PCSB00098.zip" goto preparar
 if exist "%~dp0..\PCSB00098.vpk" goto preparar
@@ -43,7 +45,7 @@ if not errorlevel 1 goto preparar
 call :tem_arquivo "%~dp0*.vpk"
 if not errorlevel 1 goto preparar
 echo.
-echo Nao achei o dump PCSB00098 nem ISO/ZIP/VPK ao lado (ou dentro) do port.
+echo Nao achei o dump (PCSB00098 ou PCSE00022) nem ISO/ZIP/VPK ao lado (ou dentro) do port.
 set "PASTA="
 set /p "PASTA=Arraste a pasta do dump ou o arquivo ISO/ZIP/VPK/PKG para esta janela (ou tecle Enter para cancelar): "
 if not defined PASTA goto preparar

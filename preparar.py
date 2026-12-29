@@ -14,10 +14,10 @@ Sem --dump, procura PCSB00098/PCSB00098_patch ao lado da pasta port (ou dentro d
 """
 import argparse, hashlib, os, re, shutil, struct, subprocess, sys, traceback, zlib
 
-TITLE = "PCSB00098"
+TITLE = "PCSB00098"   # a versao do dump: main() troca para PCSE00022 quando ele e o americano (regioes.py)
 AQUI = os.path.dirname(os.path.abspath(__file__))
 if AQUI not in sys.path: sys.path.insert(0, AQUI)
-import vita_fonte
+import regioes, vita_fonte
 HDR = struct.Struct("<IIHHIQQQQQQQQQQQQQQ")
 MODULOS = ("libc.suprx", "libfios2.suprx", "libult.suprx")
 
@@ -431,6 +431,40 @@ static void h_create_context(Cpu *c) {   /* (SceNpTrophyContext *,"""),
      "static void h_time(Cpu *c) { uint64_t t = guest_time_us(); if (A0) WR64(A0, t); RET(0); }\n",
      "void (*pack_hora)(Cpu *c, uint32_t saida);   /* (D3) o pack ve a hora que o jogo acabou de ler */\n"
      "static void h_time(Cpu *c) { const uint32_t saida = A0; uint64_t t = guest_time_us(); if (saida) WR64(saida, t); RET(0); if (pack_hora) pack_hora(c, saida); }\n"),
+    # a janela de salvar/carregar com o controle: o ImGui so olhava o primeiro controle da lista de quando o jogo abriu, e a janela ignorava um
+    # controle ligado ou religado depois. Agora ela (e o F10) usa sempre o controle do jogo. No Android o modo e outro (construir_apk.py)
+    ("runtime/ui/overlay.cpp",
+     "static void render_frame(SDL_GPUCommandBuffer *cmd, SDL_GPUTexture *target, uint32_t w, uint32_t h, double dt_s, bool have_window, void (*build)(void) = build_ui) {\n",
+     """static SDL_Gamepad *g_d3_pad;   /* (D3) o controle que o jogo usa agora (window.c), ou nulo */
+extern "C" void overlay_controle(SDL_Gamepad *p) {
+	static bool pronto;
+	if (!g_ctx || !g_has_window || (pronto && p == g_d3_pad)) return;
+	ImGui::SetCurrentContext(g_ctx); g_d3_pad = p; pronto = true;
+	ImGui_ImplSDL3_SetGamepadMode(ImGui_ImplSDL3_GamepadMode_Manual, p ? &g_d3_pad : nullptr, p ? 1 : 0);
+}
+static void render_frame(SDL_GPUCommandBuffer *cmd, SDL_GPUTexture *target, uint32_t w, uint32_t h, double dt_s, bool have_window, void (*build)(void) = build_ui) {
+"""),
+    ("runtime/ui/window.c",
+     "\t\t\tif (overlay_is_open()) { overlay_process_event(&e); continue; }\n",
+     """#ifndef __ANDROID__
+			/* (D3) ligar e desligar o controle vale tambem com o menu ou a janela de saves aberta; e a tecla solta sempre chega a eles:
+			 * o Enter que fechou a janela ficava preso, e a proxima ignorava todos os botoes */
+			const int d3_liga = e.type == SDL_EVENT_GAMEPAD_ADDED || e.type == SDL_EVENT_GAMEPAD_REMOVED;
+			if (e.type == SDL_EVENT_KEY_UP && !overlay_is_open() && !overlay_dialog_active()) overlay_process_event(&e);
+#else
+			const int d3_liga = 0;
+#endif
+			if (overlay_is_open()) { overlay_process_event(&e); if (!d3_liga) continue; }
+"""),
+    ("runtime/ui/window.c",
+     "\t\t\tif (overlay_dialog_active()) { overlay_process_event(&e); continue; }\n",
+     "\t\t\tif (!d3_liga && overlay_dialog_active()) { overlay_process_event(&e); continue; }\n"),
+    ("runtime/ui/window.c",
+     "\t\t\tif (e.type == SDL_EVENT_GAMEPAD_REMOVED && pad && SDL_GetGamepadID(pad) == e.gdevice.which) { SDL_CloseGamepad(pad); pad = 0;",
+     """#ifndef __ANDROID__
+			{ extern void overlay_controle(SDL_Gamepad *); overlay_controle(e.type == SDL_EVENT_GAMEPAD_REMOVED && pad && SDL_GetGamepadID(pad) == e.gdevice.which ? 0 : pad); }   /* (D3) antes de fechar */
+#endif
+			if (e.type == SDL_EVENT_GAMEPAD_REMOVED && pad && SDL_GetGamepadID(pad) == e.gdevice.which) { SDL_CloseGamepad(pad); pad = 0;"""),
     # visual gotico Disgaea D2 (obsidiana / prata / ouro / carmesim) no overlay F10 e toasts de trofeu
     ("runtime/ui/ui_theme.h",
      "inline const ImVec4 bg(0.071f, 0.078f, 0.098f, 1), surface(0.102f, 0.114f, 0.141f, 1), card(0.125f, 0.141f, 0.173f, 1),\n"
@@ -496,16 +530,14 @@ def ler_elf(path):
 
 
 def sha_do_pack():
-    import tomllib
-    with open(os.path.join(AQUI, "packs", TITLE, "pack.toml"), "rb") as f: p = tomllib.load(f)
-    return p["versions"]["1.01"]["sha256"]
+    return regioes.SHA[TITLE]
 
 
 def corrige_overlay_d3(nativ):
     """F10 > Game: secao Disgaea 3 (PT-BR/EN/ES/JA), so no build deste pack (RECOMP_D3_PAGE=1)"""
     p = os.path.join(nativ, "runtime", "ui", "overlay.cpp")
     with open(p, encoding="utf-8", newline="") as f: t = f.read()
-    with open(os.path.join(AQUI, "packs", TITLE, "f10_d3.inc"), encoding="utf-8") as f: fn = f.read().rstrip("\r\n")
+    with open(os.path.join(AQUI, "packs", regioes.EU, "f10_d3.inc"), encoding="utf-8") as f: fn = f.read().rstrip("\r\n")
     mark = "static void page_game(void) {\n\tprefs_load();\n\tif (!ui::rows_begin(\"game\")) return;\n"
     call = mark + "\td3_game_rows();\n"
     inicio = t.find("/* Disgaea 3 port options:")
@@ -705,11 +737,16 @@ def main():
                     help="pasta ou arquivo (ZIP/VPK/PKG) com a atualizacao 1.01, se nao estiver junto do dump")
     ap.add_argument("--licenca", default=None,
                     help="arquivo ou pasta com work.bin/.rif para atualizacao .pkg protegida por PFS")
+    ap.add_argument("--firmware", default=None, help="PSVUPDAT.PUP, se nao estiver ao lado do dump ou do port")
     ap.add_argument("--so-preparar", action="store_true", help="nao analisa nem compila")
     a = ap.parse_args()
     nativ = os.path.abspath(a.nativ); pipe = os.path.join(nativ, "pipeline")
     if not os.path.isfile(os.path.join(pipe, "vitarecomp.py")): fim(f"{nativ} nao e a pasta do Project Nativ")
     dump_arg = a.dump if a.dump is not None else os.path.dirname(AQUI)
+    global TITLE
+    TITLE = vita_fonte.titulo_de(dump_arg) or (vita_fonte.titulo_de(AQUI) if a.dump is None else None) or (a.atualizacao and vita_fonte.titulo_de(a.atualizacao)) or regioes.EU
+    vita_fonte.usa_titulo(TITLE)
+    diz(f"Versao do jogo: {TITLE} ({regioes.NOME[TITLE]})")
     pastas_patch = [os.path.join(os.path.dirname(AQUI), TITLE + "_patch"), os.path.join(AQUI, TITLE + "_patch")]
     try:
         try:
@@ -738,8 +775,8 @@ def main():
             e = ler_elf(p)
             if hashlib.sha256(e).hexdigest() == quer: elf, origem = e, p; break
     if elf is None:
-        fim("nenhum executavel da atualizacao 1.01 europeia original foi encontrado "
-            "(se o dump for 1.00, falta a atualizacao 1.01 em PCSB00098_patch ou arquivo .pkg/.zip/.vpk)")
+        fim("nenhum executavel da atualizacao 1.01 original foi encontrado "
+            "(se o dump for 1.00, falta a atualizacao 1.01 na pasta _patch ou em arquivo .pkg/.zip/.vpk)")
     diz("Executavel 1.01 conferido:", os.path.relpath(origem, atual))
     mods = {m: os.path.join(atual, "sce_module", m) for m in MODULOS}
     for m, p in mods.items():
@@ -753,7 +790,7 @@ def main():
     vr = [sys.executable, os.path.join(pipe, "vitarecomp.py")]
     if ja_importado(w, jogo, quer) and not a.so_preparar:
         diz("O jogo ja esta importado: so vou atualizar")
-        shutil.copytree(os.path.join(AQUI, "packs", TITLE), os.path.join(nativ, "packs", TITLE), dirs_exist_ok=True)
+        regioes.instala_pack(TITLE, AQUI, nativ)
         prepara_traducao(jogo, w)
         prepara_texturas_vita3k(jogo, w)
         prepara_texturas_pixel_perfeito(w)
@@ -775,7 +812,7 @@ def main():
     # so a copia do jogo e trocada; o resto da pasta (compilacao, saves) fica
     os.makedirs(w, exist_ok=True); alvo = os.path.join(w, "app0")
     shutil.rmtree(alvo, ignore_errors=True); os.rename(os.path.join(novo, "app0"), alvo); shutil.rmtree(novo, ignore_errors=True)
-    shutil.copytree(os.path.join(AQUI, "packs", TITLE), os.path.join(nativ, "packs", TITLE), dirs_exist_ok=True)
+    regioes.instala_pack(TITLE, AQUI, nativ)
     diz("Pack instalado em", os.path.join(nativ, "packs", TITLE))
 
     if roda(vr + ["import", TITLE]): fim("a importacao falhou (veja acima)")
@@ -787,7 +824,7 @@ def main():
     fw = os.path.join(lib, "firmware")
     tem_fw = os.path.isdir(fw) and any(os.path.isfile(os.path.join(fw, v, "os0", "us", "libgxm_es4.suprx.elf")) for v in os.listdir(fw))
     if not tem_fw:
-        pup = _acha_pup(dump_arg)
+        pup = a.firmware or _acha_pup(dump_arg)
         if pup:
             diz("Instalando firmware do PS Vita automaticamente:", pup)
             if roda(vr + ["firmware", pup]):

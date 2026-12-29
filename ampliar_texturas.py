@@ -42,7 +42,7 @@ def pasta_texturas(nativ):
     sys.dont_write_bytecode = True
     sys.path.insert(0, str(Path(nativ) / "pipeline"))
     import datadir
-    return Path(datadir.library_dir(str(Path(nativ).resolve()))) / "decrypted" / "PCSB00098" / "texturas"
+    return Path(datadir.library_dir(str(Path(nativ).resolve()))) / "decrypted" / os.environ.get("DISGAEA3_TITULO", "PCSB00098") / "texturas"
 
 
 def acha_realesrgan(dado):

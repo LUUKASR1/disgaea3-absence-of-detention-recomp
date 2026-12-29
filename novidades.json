@@ -1,6 +1,40 @@
 {
  "versoes": [
   {
+   "versao": "1.2.0",
+   "data": "2026-12-29",
+   "notas": {
+    "pt-BR": [
+     "Versão americana (PCSE00022): agora funciona ao lado da europeia, com as mesmas opções, o texto em PT-BR e os packs de textura. Com as duas instaladas, clique no selo EU/US da tela inicial para trocar.",
+     "Controle na janela de salvar e carregar: ela agora responde ao controle do jogo mesmo que ele seja ligado ou religado com o jogo aberto, e não trava mais os botões depois de usar o Enter.",
+     "Instalação rápida (Extras): escolha de uma vez o jogo (ISO, ZIP ou VPK), a atualização 1.01 (PKG, ZIP ou VPK), a licença (work.bin ou .rif) e o PSVUPDAT.PUP, e o launcher prepara tudo, baixando o Project Nativ se faltar.",
+     "Redefinir troféus (Troféus e Extras): volta todos para bloqueado e guarda uma cópia antes.",
+     "Depois de atualizar, rode Preparar / Recompilar uma vez: a correção do controle só vale depois desse passo."
+    ],
+    "en": [
+     "American version (PCSE00022): it now works alongside the European one, with the same options, PT-BR text and texture packs. With both installed, click the EU/US badge on the home screen to switch.",
+     "Controller in the save and load window: it now responds to the game's controller even if it is connected or reconnected while the game is open, and buttons no longer stop working after using Enter.",
+     "Quick install (Extras): pick the game (ISO, ZIP or VPK), the 1.01 update (PKG, ZIP or VPK), the license (work.bin or .rif) and PSVUPDAT.PUP at once, and the launcher prepares everything, downloading Project Nativ if it is missing.",
+     "Reset trophies (Trophies and Extras): locks them all again and keeps a copy first.",
+     "After updating, run Prepare / Rebuild once: the controller fix only works after that step."
+    ],
+    "es": [
+     "Versión americana (PCSE00022): ahora funciona junto a la europea, con las mismas opciones, el texto en PT-BR y los packs de texturas. Con las dos instaladas, pulsa la etiqueta EU/US de la pantalla de inicio para cambiar.",
+     "Mando en la ventana de guardar y cargar: ahora responde al mando del juego aunque se conecte o reconecte con el juego abierto, y los botones ya no se bloquean después de usar Enter.",
+     "Instalación rápida (Extras): elige a la vez el juego (ISO, ZIP o VPK), la actualización 1.01 (PKG, ZIP o VPK), la licencia (work.bin o .rif) y PSVUPDAT.PUP, y el launcher lo prepara todo y descarga Project Nativ si falta.",
+     "Restablecer trofeos (Trofeos y Extras): los bloquea todos de nuevo y antes guarda una copia.",
+     "Después de actualizar, ejecuta Preparar / Recompilar una vez: la corrección del mando solo funciona tras ese paso."
+    ],
+    "ja": [
+     "北米版 (PCSE00022) に対応: 欧州版と同じ設定、PT-BR テキスト、テクスチャパックが使えます。両方をインストールした場合は、ホーム画面の EU/US バッジをクリックして切り替えます。",
+     "セーブ・ロード画面のコントローラー操作を修正: ゲーム起動後に接続・再接続したコントローラーにも反応し、Enter キーを使った後にボタンが効かなくなる問題も解消しました。",
+     "クイックインストール (その他): ゲーム本体 (ISO・ZIP・VPK)、アップデート 1.01 (PKG・ZIP・VPK)、ライセンス (work.bin・.rif)、PSVUPDAT.PUP をまとめて選ぶだけで準備できます。Project Nativ がなければ自動でダウンロードします。",
+     "トロフィーのリセット (トロフィー・その他): 先にコピーを保存してから、すべて未獲得に戻します。",
+     "更新後に「準備 / 再構築」を一度実行してください。コントローラーの修正はその後に有効になります。"
+    ]
+   }
+  },
+  {
    "versao": "1.1.9",
    "data": "2026-12-29",
    "notas": {

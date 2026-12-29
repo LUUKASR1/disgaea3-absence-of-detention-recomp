@@ -215,6 +215,107 @@ UI = {
                     "Warning: session.log was not found. Start the game from the launcher, reproduce the problem and create the report again.",
                     "Aviso: no se encontró session.log. Abre el juego desde el launcher, repite el problema y crea el informe de nuevo.",
                     "警告: session.log が見つかりません。ランチャーからゲームを起動して問題を再現し、もう一度レポートを作成してください。"),
+    "ex_quick":    ("Instalação rápida", "Quick install", "Instalación rápida", "クイックインストール"),
+    "ex_quick_d":  ("Escolha ISO, ZIP, VPK, PKG, work.bin e PUP de uma vez", "Pick ISO, ZIP, VPK, PKG, work.bin and PUP at once",
+                    "Elige ISO, ZIP, VPK, PKG, work.bin y PUP a la vez", "ISO・ZIP・VPK・PKG・work.bin・PUPをまとめて選択"),
+    "qi_types":    ("Arquivos do jogo", "Game files", "Archivos del juego", "ゲームファイル"),
+    "qi_jogo":     ("Jogo", "Game", "Juego", "ゲーム本体"),
+    "qi_atualizacao": ("Atualização 1.01", "1.01 update", "Actualización 1.01", "アップデート 1.01"),
+    "qi_licenca":  ("Licença", "License", "Licencia", "ライセンス"),
+    "qi_firmware": ("Firmware", "Firmware", "Firmware", "ファームウェア"),
+    "qi_nogame":   ("Nenhum arquivo do jogo foi escolhido. Vou procurar o dump ao lado da pasta port.",
+                    "No game file was picked. The launcher will look for the dump next to the port folder.",
+                    "No elegiste ningún archivo del juego. Se buscará el dump junto a la carpeta port.",
+                    "ゲーム本体が選択されていません。port フォルダーの隣からダンプを探します。"),
+    "qi_go":       ("Instalar agora? Pode levar vários minutos. Os arquivos originais não são alterados.",
+                    "Install now? This can take several minutes. The original files are not changed.",
+                    "¿Instalar ahora? Puede tardar varios minutos. Los archivos originales no se modifican.",
+                    "今すぐインストールしますか？数分かかることがあります。元のファイルは変更されません。"),
+    "qi_nativ":    ("Também vou baixar o Project Nativ {v} ({mb} MB, do GitHub oficial) para:\n{p}\nEle ocupa cerca de 1 GB.",
+                    "Project Nativ {v} ({mb} MB, from the official GitHub) will also be downloaded to:\n{p}\nIt takes about 1 GB.",
+                    "También se descargará Project Nativ {v} ({mb} MB, del GitHub oficial) en:\n{p}\nOcupa cerca de 1 GB.",
+                    "Project Nativ {v} ({mb} MB、公式 GitHub) もダウンロードします。保存先:\n{p}\n約 1 GB 使用します。"),
+    "qi_nativ_q":  ("Baixar agora?", "Download now?", "¿Descargar ahora?", "今すぐダウンロードしますか？"),
+    "qi_up":       ("O jogo escolhido não traz a atualização 1.01, e o port precisa dela.\n\nSim: escolher a pasta da atualização (PCSB00098_patch / PCSE00022_patch)\n"
+                    "Não: escolher um arquivo (.pkg, .zip ou .vpk)",
+                    "The game you picked doesn't include the 1.01 update, and the port needs it.\n\nYes: choose the update folder (PCSB00098_patch / PCSE00022_patch)\n"
+                    "No: choose a file (.pkg, .zip or .vpk)",
+                    "El juego elegido no incluye la actualización 1.01, y el port la necesita.\n\nSí: elegir la carpeta de la actualización (PCSB00098_patch / PCSE00022_patch)\n"
+                    "No: elegir un archivo (.pkg, .zip o .vpk)",
+                    "選択したゲームにはアップデート 1.01 が含まれていません。移植版にはこれが必要です。\n\nはい: アップデートのフォルダー (PCSB00098_patch / PCSE00022_patch) を選ぶ\n"
+                    "いいえ: ファイル (.pkg・.zip・.vpk) を選ぶ"),
+    "qi_up_bad":   ("Isto não é a atualização 1.01 completa do Disgaea 3 (PCSB00098 / PCSE00022):\n{p}", "This is not the complete Disgaea 3 (PCSB00098 / PCSE00022) 1.01 update:\n{p}",
+                    "Esto no es la actualización 1.01 completa de Disgaea 3 (PCSB00098 / PCSE00022):\n{p}", "Disgaea 3 (PCSB00098 / PCSE00022) の完全なアップデート 1.01 ではありません:\n{p}"),
+    "qi_lic":      ("Esta atualização .pkg é criptografada e só abre com a licença do seu próprio jogo (work.bin ou .rif, feita no seu PS Vita).\n\n"
+                    "Sim: escolher a licença\nNão: usar a atualização já descriptografada (pasta PCSB00098_patch / PCSE00022_patch)",
+                    "This .pkg update is encrypted and only opens with your own game's license (work.bin or .rif, made on your PS Vita).\n\n"
+                    "Yes: choose the license\nNo: use an already decrypted update (PCSB00098_patch / PCSE00022_patch folder)",
+                    "Esta actualización .pkg está cifrada y solo se abre con la licencia de tu propio juego (work.bin o .rif, creada en tu PS Vita).\n\n"
+                    "Sí: elegir la licencia\nNo: usar la actualización ya descifrada (carpeta PCSB00098_patch / PCSE00022_patch)",
+                    "この .pkg アップデートは暗号化されており、お持ちのゲームのライセンス (PS Vita で作成した work.bin または .rif) が必要です。\n\n"
+                    "はい: ライセンスを選ぶ\nいいえ: 復号済みのアップデート (PCSB00098_patch / PCSE00022_patch フォルダー) を使う"),
+    "qi_lic_bad":  ("Este arquivo não é uma licença do Disgaea 3 (PCSB00098 / PCSE00022):\n{p}", "This file is not a Disgaea 3 (PCSB00098 / PCSE00022) license:\n{p}",
+                    "Este archivo no es una licencia de Disgaea 3 (PCSB00098 / PCSE00022):\n{p}", "Disgaea 3 (PCSB00098 / PCSE00022) のライセンスではありません:\n{p}"),
+    "qi_fw":       ("Falta o firmware do PS Vita (PSVUPDAT.PUP). Ele é da Sony e só precisa ser baixado uma vez.\n\nAbrir a página oficial da PlayStation agora? "
+                    "Depois de baixar, clique de novo em Instalação rápida e escolha os mesmos arquivos: o launcher acha o firmware na pasta Downloads.",
+                    "The PS Vita firmware (PSVUPDAT.PUP) is missing. It comes from Sony and only needs to be downloaded once.\n\nOpen the official PlayStation page now? "
+                    "After downloading it, click Quick install again and pick the same files: the launcher finds the firmware in your Downloads folder.",
+                    "Falta el firmware de PS Vita (PSVUPDAT.PUP). Es de Sony y solo hay que descargarlo una vez.\n\n¿Abrir ahora la página oficial de PlayStation? "
+                    "Después de descargarlo, pulsa otra vez Instalación rápida y elige los mismos archivos: el launcher encuentra el firmware en Descargas.",
+                    "PS Vita のファームウェア (PSVUPDAT.PUP) がありません。ソニーが配布しており、ダウンロードは一度だけで済みます。\n\nPlayStation 公式ページを開きますか？"
+                    "ダウンロード後、もう一度クイックインストールで同じファイルを選んでください。ダウンロードフォルダーから自動で見つけます。"),
+    "qi_port":     ("Só o launcher foi baixado; faltam os outros arquivos do port. Baixar o port {v} completo (cerca de 75 MB) para esta pasta e abrir por ele?\n{p}",
+                    "Only the launcher was downloaded; the other port files are missing. Download the full {v} port (about 75 MB) to this folder and open it from there?\n{p}",
+                    "Solo se descargó el launcher; faltan los demás archivos del port. ¿Descargar el port {v} completo (unos 75 MB) en esta carpeta y abrirlo desde allí?\n{p}",
+                    "ランチャーのみで、移植版の他のファイルがありません。{v} の完全版 (約 75 MB) をこのフォルダーにダウンロードして開きますか？\n{p}"),
+    "dl_baixar":   ("Baixando: {pct}% ({a} de {b} MB)", "Downloading: {pct}% ({a} of {b} MB)", "Descargando: {pct}% ({a} de {b} MB)", "ダウンロード中: {pct}% ({a} / {b} MB)"),
+    "dl_extrair":  ("Extraindo: {pct}%", "Extracting: {pct}%", "Extrayendo: {pct}%", "展開中: {pct}%"),
+    "dl_btn":      ("BAIXANDO", "DOWNLOADING", "DESCARGANDO", "ダウンロード中"),
+    "dl_parar":    ("Há um download em andamento. Cancelar?", "A download is in progress. Cancel it?", "Hay una descarga en curso. ¿Cancelarla?", "ダウンロード中です。中止しますか？"),
+    "dl_e_espaco": ("Falta espaço no disco. Libere pelo menos 1,5 GB e tente de novo.", "Not enough disk space. Free at least 1.5 GB and try again.",
+                    "Falta espacio en el disco. Libera al menos 1,5 GB e inténtalo de nuevo.", "ディスクの空き容量が不足しています。1.5 GB 以上空けてから再試行してください。"),
+    "dl_e_hash":   ("O arquivo baixado não confere com o original e foi apagado. Tente de novo.", "The downloaded file doesn't match the original and was deleted. Try again.",
+                    "El archivo descargado no coincide con el original y se eliminó. Inténtalo de nuevo.", "ダウンロードしたファイルが元のファイルと一致しないため削除しました。再試行してください。"),
+    "dl_e_caminho": ("O caminho da pasta é longo demais para o Windows. Mova a pasta port para um lugar mais curto, como C:\\Disgaea3, e tente de novo.",
+                    "The folder path is too long for Windows. Move the port folder somewhere shorter, such as C:\\Disgaea3, and try again.",
+                    "La ruta de la carpeta es demasiado larga para Windows. Mueve la carpeta port a un lugar más corto, como C:\\Disgaea3, e inténtalo de nuevo.",
+                    "フォルダーのパスが長すぎます。port フォルダーを C:\\Disgaea3 などの短い場所に移して再試行してください。"),
+    "dl_e_rede":   ("Não consegui baixar. Confira a internet e tente de novo.", "The download failed. Check your connection and try again.",
+                    "No se pudo descargar. Revisa la conexión e inténtalo de nuevo.", "ダウンロードできませんでした。接続を確認して再試行してください。"),
+    "dl_e_versao": ("O port completo desta versão ainda não está disponível para baixar. Extraia o ZIP inteiro (Disgaea3-Port-Windows) e abra o launcher de dentro da pasta port.",
+                    "The full port for this version isn't available for download yet. Extract the whole ZIP (Disgaea3-Port-Windows) and open the launcher from inside the port folder.",
+                    "El port completo de esta versión aún no está disponible para descargar. Extrae el ZIP entero (Disgaea3-Port-Windows) y abre el launcher desde la carpeta port.",
+                    "このバージョンの完全版はまだダウンロードできません。ZIP (Disgaea3-Port-Windows) をすべて展開し、port フォルダー内のランチャーを開いてください。"),
+    "dl_e_cancelado": ("Download cancelado.", "Download canceled.", "Descarga cancelada.", "ダウンロードを中止しました。"),
+    "qi_b_firmware_ps3": ("é o firmware do PS3; o port precisa do PSVUPDAT.PUP do PS Vita", "is the PS3 firmware; the port needs the PS Vita's PSVUPDAT.PUP",
+                    "es el firmware de PS3; el port necesita el PSVUPDAT.PUP de PS Vita", "PS3 のファームウェアです。PS Vita の PSVUPDAT.PUP が必要です"),
+    "qi_bad":      ("Estes arquivos não servem:", "These files can't be used:", "Estos archivos no sirven:", "使用できないファイル:"),
+    "qi_b_desconhecido": ("não reconhecido ou danificado", "not recognized or damaged", "no reconocido o dañado", "認識できないか破損しています"),
+    "qi_b_repetido": ("já há outro arquivo do mesmo tipo; escolha só um", "there is already a file of this type; pick only one",
+                    "ya hay otro archivo del mismo tipo; elige solo uno", "同じ種類のファイルが重複しています。1つだけ選んでください"),
+    "qi_b_compactado": ("extraia primeiro e escolha os arquivos de dentro", "extract it first and pick the files inside",
+                    "extráelo primero y elige los archivos de dentro", "先に展開して中のファイルを選んでください"),
+    "qi_b_texturas": ("é um pack de texturas: use Importar pack", "is a texture pack: use Import pack",
+                    "es un pack de texturas: usa Importar pack", "テクスチャパックです。パックのインポートを使ってください"),
+    "qi_b_licenca_outra": ("a licença é de outro jogo, não do PCSB00098 / PCSE00022", "the license is for another game, not PCSB00098 / PCSE00022",
+                    "la licencia es de otro juego, no de PCSB00098 / PCSE00022", "PCSB00098 / PCSE00022 ではなく別のゲームのライセンスです"),
+    "tr_reset":    ("Redefinir troféus", "Reset trophies", "Restablecer trofeos", "トロフィーをリセット"),
+    "tr_reset_d":  ("Volta todos para bloqueado, com backup", "Locks them all again, with a backup",
+                    "Los bloquea todos de nuevo, con copia", "すべて未獲得に戻す（バックアップあり）"),
+    "tr_reset_q":  ("Redefinir os {n} troféus conquistados neste PC?\n\nUma cópia é guardada antes. Os saves não mudam, então o jogo pode devolver alguns troféus "
+                    "ao carregar um save avançado. As conquistas já registradas no RecompLauncher não são apagadas.",
+                    "Reset the {n} trophies unlocked on this PC?\n\nA copy is kept first. Your saves don't change, so the game may give some trophies back "
+                    "when you load an advanced save. Achievements already recorded in RecompLauncher are not removed.",
+                    "¿Restablecer los {n} trofeos conseguidos en este PC?\n\nAntes se guarda una copia. Las partidas no cambian, así que el juego puede devolver algunos trofeos "
+                    "al cargar una partida avanzada. Los logros ya registrados en RecompLauncher no se borran.",
+                    "このPCで獲得した {n} 個のトロフィーをリセットしますか？\n\n先にコピーを保存します。セーブデータは変わらないため、進んだセーブを読み込むと一部のトロフィーが再び"
+                    "獲得されることがあります。RecompLauncher に記録済みの実績は削除されません。"),
+    "tr_reset_no": ("Nenhum troféu conquistado para redefinir.", "There are no unlocked trophies to reset.",
+                    "No hay trofeos conseguidos para restablecer.", "リセットできる獲得済みトロフィーはありません。"),
+    "tr_reset_ok": ("{n} troféus redefinidos. Cópia guardada em:\n{p}", "{n} trophies reset. Copy kept at:\n{p}",
+                    "{n} trofeos restablecidos. Copia guardada en:\n{p}", "{n} 個のトロフィーをリセットしました。コピーの保存先:\n{p}"),
+    "tr_reset_run": ("Feche o jogo antes de redefinir os troféus.", "Close the game before resetting the trophies.",
+                    "Cierra el juego antes de restablecer los trofeos.", "トロフィーをリセットする前にゲームを終了してください。"),
     "ex_readme":   ("Leia-me", "Read me", "Léeme", "説明書"),
     "ex_readme_d": ("Novidades e instruções desta versão", "Guide and details for this release",
                     "Guía e instrucciones de esta versión", "このバージョンの説明"),
@@ -761,11 +862,11 @@ class LauncherD2(tk.Tk):
         try:
             bdir = self.core.BACKUP_DIR
             bdir.mkdir(parents=True, exist_ok=True)
-            dest = bdir / f"PCSB00098_auto_{datetime.now():%Y%m%d-%H%M%S}.zip"
+            dest = bdir / f"{self.core.TITLE_ID}_auto_{datetime.now():%Y%m%d-%H%M%S}.zip"
             self.core.zip_saves(Path(sd), dest)
             self.cfg["last_save_fp"] = fp
             self.core.save_config(self.cfg)
-            autos = sorted(bdir.glob("PCSB00098_auto_*.zip"), key=lambda x: x.stat().st_mtime, reverse=True)
+            autos = sorted(bdir.glob(f"{self.core.TITLE_ID}_auto_*.zip"), key=lambda x: x.stat().st_mtime, reverse=True)
             for old in autos[20:]:
                 try:
                     old.unlink()
@@ -819,7 +920,7 @@ class LauncherD2(tk.Tk):
         # Rodape de dica (em subpaginas, fora da home que ja tem dentro do card)
         if self.page != "home":
             hint = self.msg_text or self._u("hint_foot")
-            self._txt(d, (self.CT_X + 6, self.H - 26), hint, 13, pal["soft"], anchor="lm", max_w=self.CT_W - 20)
+            self._rodape(img, d, self.CT_X + 6, self.H - 26, self.CT_W - 20, hint, pal)
 
         # Moldura fina externa da janela
         d.rectangle((0, 0, self.W - 1, self.H - 1), outline=(*pal["border_top"][:3], 130), width=1)
@@ -829,6 +930,18 @@ class LauncherD2(tk.Tk):
         self.cv.delete("all")
         self.cv.create_image(0, 0, anchor="nw", image=tk_im)
         return img
+
+    def _rodape(self, img, d, x: int, y: int, w: int, texto: str, pal: dict):
+        """a linha de baixo; durante um download, com a barra de progresso ao lado do texto"""
+        passo = self.dl and self.dl["passo"]
+        if not passo:
+            self._txt(d, (x, y), texto, 13, pal["soft"], anchor="lm", max_w=w)
+            return
+        self._txt(d, (x, y), texto, 13, pal["fg"], anchor="lm", max_w=300)
+        frac = min(1.0, passo[1] / max(1, passo[2]))
+        x0, x1 = x + 316, x + w
+        _draw_panel(img, (x0, y - 6, x1, y + 6), 6, pal["trough"], pal["trough"], pal["row_border"], pal["row_border"], 1)
+        _draw_panel(img, (x0, y - 6, x0 + max(12, int((x1 - x0) * frac)), y + 6), 6, pal["gold_hi"], pal["gold"])
 
     def _draw_win_controls(self, img: Image.Image, d: ImageDraw.ImageDraw, pal: dict):
         # Pilula flutuante minimizar / fechar (canto superior direito)
@@ -945,7 +1058,9 @@ class LauncherD2(tk.Tk):
         bx0, by0, bx1, by1 = self.CT_X, 18, self.CT_X + 168, 46
         _draw_panel(img, (bx0, by0, bx1, by1), 14, pal["badge_bg"], pal["badge_bg"],
                     pal["gold"], pal["crimson_top"], 1)
-        self._txt(d, ((bx0 + bx1) // 2, (by0 + by1) // 2), "EU • PCSB00098 1.01", 12, pal["gold_hi"], bold=True, anchor="mm")
+        self._txt(d, ((bx0 + bx1) // 2, (by0 + by1) // 2), f"{self.core.TITULOS[self.core.TITLE_ID]} • {self.core.TITLE_ID} 1.01" + ("  ⇄" if len(self.core.titulos_instalados()) > 1 else ""), 12, pal["gold_hi"], bold=True, anchor="mm")
+        if len(self.core.titulos_instalados()) > 1:   # as duas versoes montadas: clicar no selo troca
+            self._hit(bx0, by0, bx1, by1, "home_titulo", self._troca_titulo)
 
         # Faixa de trofeus
         trs = self._ensure_trophies()
@@ -1003,7 +1118,9 @@ class LauncherD2(tk.Tk):
         # Botao JOGAR (ou PREPARAR se nao instalado)
         installed = self.core.is_installed(self.paths)
         running = self._game_running()
-        if self.task_proc:
+        if self.dl:
+            p_lbl = self._u("dl_btn")
+        elif self.task_proc:
             p_lbl = self._u("preparing")
         elif running:
             p_lbl = self._u("running")
@@ -1017,11 +1134,11 @@ class LauncherD2(tk.Tk):
                     pal["crimson_h_top"] if hov_p else pal["crimson_top"],
                     pal["crimson_h_bot"] if hov_p else pal["crimson_bot"],
                     pal["crimson_edge_top"], pal["crimson_edge_bot"], 2)
-        self._txt(d, ((px0 + px1) // 2, (py0 + py1) // 2), p_lbl, 22, pal["on_crimson"], bold=True, anchor="mm", shadow=True)
+        self._txt(d, ((px0 + px1) // 2, (py0 + py1) // 2), p_lbl, 18 if self.dl else 22, pal["on_crimson"], bold=True, anchor="mm", shadow=True)
         self._hit(px0, py0, px1, py1, "home_play", self._play if installed else self._prepare)
 
         foot = self.msg_text or self._u("hint_foot")
-        self._txt(d, (cx0 + 22, cy1 - 22), foot, 13, pal["soft"], anchor="lm", max_w=self.CT_W - 44)
+        self._rodape(img, d, cx0 + 22, cy1 - 22, self.CT_W - 44, foot, pal)
 
     def _draw_trophies(self, img: Image.Image, d: ImageDraw.ImageDraw, pal: dict):
         self._txt(d, (self.CT_X + 2, 34), self._u("trophies"), 26, pal["fg"], bold=True, anchor="lm", shadow=True)
@@ -1074,6 +1191,7 @@ class LauncherD2(tk.Tk):
             self._txt(d, (fx + fw // 2, fy + 17), self._u(fkey), 13, tc, bold=is_act, anchor="mm")
             self._hit(*box, hid, lambda i=idx: self._set_tr_filter(i))
             fx += fw + 10
+        self._btn(img, d, (px1 - 198, fy, px1 - 18, fy + 34), self._u("tr_reset"), "tr_reset", self._reset_trophies, pal, font_px=12)
 
         # Grade 2 colunas com scroll
         filtered = [t for t in trs if (self.tr_filter == 0) or (self.tr_filter == 1 and t["quando"]) or (self.tr_filter == 2 and not t["quando"])]
@@ -1487,6 +1605,7 @@ class LauncherD2(tk.Tk):
                     pal["border_top"], pal["border_bot"], 2, diamonds=pal["diamond"])
 
         cards = [
+            (self._u("ex_quick"),  self._u("ex_quick_d"),  "ex_quick",  self._quick_install),
             (self._u("ex_prep"),   self._u("ex_prep_d"),   "ex_prep",   self._prepare),
             (self._u("ex_short"),  self._u("ex_short_d"),  "ex_short",  self._create_shortcut),
             (self._u("saves_dir"), self._u("ex_saves_d"),  "ex_saves",  self._open_saves),
@@ -1494,6 +1613,7 @@ class LauncherD2(tk.Tk):
             (self._u("pack_zip"),  self._u("ex_pack_d"),   "ex_pack",   self._import_tex_zip),
             (self._u("ex_cache"),  self._u("ex_cache_d"),  "ex_cache",  self._clear_cache),
             (self._u("ex_logs"),   self._u("ex_logs_d"),   "ex_logs",   self._open_logs),
+            (self._u("tr_reset"),  self._u("tr_reset_d"),  "ex_trres",  self._reset_trophies),
             (self._u("ex_readme"), self._u("ex_readme_d"), "ex_readme", self._open_readme),
         ]
         col_w = (self.CT_W - 48) // 2
@@ -1511,7 +1631,7 @@ class LauncherD2(tk.Tk):
             self._hit(bx, by, bx + col_w, by + 56, hid, fn)
 
         # Watchdog compacto
-        wy = py0 + 18 + 4 * 66 + 8
+        wy = py0 + 18 + (len(cards) + 1) // 2 * 66 + 8
         _draw_panel(img, (px0 + 18, wy, px1 - 18, wy + 58), 11, pal["row"], pal["row"], pal["row_border"], pal["row_border"], 1)
         self._txt(d, (px0 + 36, wy + 20), self._u("wd_short"), 13, pal["gold_hi"], bold=True, anchor="lm")
         self._txt(d, (px0 + 36, wy + 39), f"{self.state.get('watchdog_minutes', 20)} {self._u('min')}", 12, pal["soft"], anchor="lm")
@@ -1606,6 +1726,20 @@ class LauncherD2(tk.Tk):
             self._render()
 
     # --- Acoes ---
+    def _troca_titulo(self):
+        if self._game_running() or self.task_proc or self.dl:
+            return
+        self._usa_titulo(next(t for t in self.core.TITULOS if t != self.core.TITLE_ID))
+
+    def _usa_titulo(self, titulo: str):
+        self.core.usa_titulo(titulo, self.cfg)
+        self.paths = self.core.resolve_paths()
+        self.state = self.core.load_state(self.paths, self.cfg)
+        self.tr_list = None
+        self.tr_icon_cache.clear()
+        self._load_assets()
+        self._render()
+
     def _goto(self, pid: str):
         self.page = pid
         if pid == "trophy":
@@ -1698,6 +1832,7 @@ class LauncherD2(tk.Tk):
             return
         if self.task_proc:
             return
+        os.environ["DISGAEA3_TITULO"] = self.core.TITLE_ID   # (ampliar_texturas.py)
         cmd = self.core.python_command(self.paths.get("nativ"))
         if not cmd:
             messagebox.showerror(self._t("error"), self._t("status_no_python"))
@@ -1712,14 +1847,183 @@ class LauncherD2(tk.Tk):
             return
         self.task_logf = logf
         self.task_kind = kind
+        self.task_t0 = time.time()
         self.msg_text = self._t("preparing") if kind == "prepare" else self._t("importing_tex") if kind == "vita3k" else self._t("upscaling")
         self._render()
 
-    def _prepare(self):
+    # --- Downloads do que falta (Project Nativ, resto do port) ---
+    dl = None   # o download em andamento: {"passo", "fim", "erro", "res", "parar"}
+
+    def _start_dl(self, fn, ao_fim):
+        dl = self.dl = {"passo": None, "fim": False, "erro": None, "res": None, "parar": False}
+
+        def trabalho():
+            try:
+                dl["res"] = fn(lambda *p: dl.__setitem__("passo", p), lambda: dl["parar"])
+            except Exception as e:
+                dl["erro"] = e
+            dl["fim"] = True
+
+        import threading
+        threading.Thread(target=trabalho, daemon=True).start()
+        self._poll_dl(ao_fim)
+
+    def _poll_dl(self, ao_fim):
+        dl = self.dl
+        if dl["passo"]:
+            etapa, a, b = dl["passo"]
+            self.msg_text = self._u("dl_" + etapa).format(pct=a * 100 // max(1, b), a=a >> 20, b=b >> 20)
+        if not dl["fim"]:
+            self._render()
+            self.after(400, lambda: self._poll_dl(ao_fim))
+            return
+        self.dl = None
+        e = dl["erro"]
+        if e is None:
+            ao_fim(dl["res"])
+            return
+        self.msg_text = self._u("dl_e_" + str(e)) if isinstance(e, self.core.ErroBaixar) else str(e)
+        self.core.log(f"download: {type(e).__name__}: {e}")
+        self._render()
+        if str(e) != "cancelado":
+            messagebox.showerror(self._t("error"), self.msg_text)
+
+    def _pode_instalar(self) -> bool:
+        """nada em andamento e o port completo; senao cuida disso e devolve False"""
         if self._game_running():
             messagebox.showinfo(self._t("info"), self._t("saves_running"))
+            return False
+        if self.task_proc:
+            return False
+        if self.dl:
+            if messagebox.askyesno(self._t("info"), self._u("dl_parar")) and self.dl:
+                self.dl["parar"] = True
+            return False
+        if self.core.port_incompleto():
+            if exe := self.core.port_ao_lado():
+                self._abre_port(exe)
+            elif self.core.zip_ao_lado() or messagebox.askyesno(self._u("ex_quick"), self._u("qi_port").format(v=self.core.versao_instalada(), p=self.core.PORT_DIR)):
+                self._start_dl(self.core.instala_port, self._abre_port)
+            return False
+        self.paths = self.core.resolve_paths()   # a pessoa pode ter posto o Nativ ao lado com o launcher aberto
+        return True
+
+    def _abre_port(self, exe):
+        self.core.abre_port(exe)
+        self.destroy()
+
+    def _txt_nativ(self) -> str:
+        return self._u("qi_nativ").format(v=self.core.NATIV_VER, mb=self.core.NATIV_TAM >> 20, p=self.core.PORT_DIR.parent)
+
+    def _pede_atualizacao(self):
+        """a pessoa aponta a atualizacao 1.01 (pasta ou arquivo); None se desistir"""
+        while True:
+            r = messagebox.askyesnocancel(self._u("qi_atualizacao"), self._u("qi_up"))
+            if r is None:
+                return None
+            if r:
+                escolha = filedialog.askdirectory(title=self._u("qi_atualizacao"))
+                achada = self.core.pasta_atualizacao(escolha) if escolha else None
+            else:
+                escolha = filedialog.askopenfilename(title=self._u("qi_atualizacao"), filetypes=[
+                    (self._u("qi_atualizacao"), "*.pkg *.zip *.vpk"), (self._t("all_files"), "*.*")])
+                achada = Path(escolha) if escolha and self.core.tipo_instalacao(escolha) == "atualizacao" else None
+            if achada:
+                return achada
+            if escolha:
+                messagebox.showerror(self._u("qi_atualizacao"), self._u("qi_up_bad").format(p=escolha))
+
+    def _pede_licenca(self) -> list[str]:
+        """o .pkg cifrado sem licenca: a licenca da pessoa, ou a atualizacao ja descriptografada; [] se desistir"""
+        while True:
+            r = messagebox.askyesnocancel(self._u("qi_licenca"), self._u("qi_lic"))
+            if r is None:
+                return []
+            if r:
+                f = filedialog.askopenfilename(title=self._u("qi_licenca"), filetypes=[(self._u("qi_licenca"), "*.bin *.rif"), (self._t("all_files"), "*.*")])
+                if f and self.core.tipo_instalacao(f) == "licenca":
+                    return ["--licenca", f]
+                ruim, escolha = "qi_lic_bad", f
+            else:
+                escolha = filedialog.askdirectory(title=self._u("qi_atualizacao"))
+                achada = self.core.pasta_atualizacao(escolha) if escolha else None
+                if achada:
+                    return ["--atualizacao", str(achada)]   # (o preparar.py fica com o ultimo --atualizacao)
+                ruim = "qi_up_bad"
+            if escolha:
+                messagebox.showerror(self._u("ex_quick"), self._u(ruim).format(p=escolha))
+
+    def _roda_preparo(self, args: list[str]):
+        self._args_preparo = args
+        def segue(_res=None):
+            self.paths = self.core.resolve_paths()
+            self._run_task("prepare", self.core.PORT_DIR / "preparar.py", ["--nativ", str(self.paths["nativ"])] + args, "preparar_launcher.log")
+        if self.paths.get("nativ"):
+            segue()
+        else:
+            self._start_dl(self.core.instala_nativ, segue)
+
+    def _prepare(self):
+        if not self._pode_instalar():
             return
-        self._run_task("prepare", self.core.PORT_DIR / "preparar.py", ["--nativ", str(self.paths["nativ"])], "preparar_launcher.log")
+        if not self.core.is_installed(self.paths) and not self.core.dump_ao_lado():
+            self._quick_install()   # nada para preparar sozinho: a pessoa escolhe os arquivos
+            return
+        if not self.paths.get("nativ") and not messagebox.askyesno(self._u("ex_prep"), self._txt_nativ() + "\n\n" + self._u("qi_nativ_q")):
+            return
+        fw = None if self.core.tem_firmware(self.paths) else self.core.acha_firmware()
+        self._roda_preparo(["--firmware", str(fw)] if fw else [])
+
+    def _quick_install(self):
+        """Escolhe os arquivos do jogo de uma vez; o tipo de cada um sai do conteudo, o que falta e baixado e o preparar.py faz o resto."""
+        if not self._pode_instalar():
+            return
+        fs = filedialog.askopenfilenames(title=self._u("ex_quick"), filetypes=[
+            (self._u("qi_types"), "*.iso *.zip *.vpk *.pkg *.bin *.rif *.pup"), (self._t("all_files"), "*.*")])
+        if not fs:
+            return
+        plano, ruins = self.core.planeja_instalacao(fs)
+        if ruins:
+            messagebox.showerror(self._u("ex_quick"), self._u("qi_bad") + "\n\n" + "\n".join(f"• {n}: {self._u('qi_b_' + m)}" for m, n in ruins))
+            return
+        if "jogo" in plano and "atualizacao" not in plano and self.core.falta_atualizacao(plano["jogo"]):
+            up = self.core.acha_atualizacao({p.parent for p in plano.values()}, self.core.titulo_do_jogo(plano["jogo"])) or self._pede_atualizacao()
+            if up is None:
+                return
+            plano["atualizacao"] = up
+        if "firmware" not in plano and not self.core.tem_firmware(self.paths):
+            fw = self.core.acha_firmware({p.parent for p in plano.values()})
+            if fw is None:
+                if messagebox.askyesno(self._u("ex_quick"), self._u("qi_fw")):
+                    webbrowser.open(self.core.PAGINA_FIRMWARE)
+                return
+            plano["firmware"] = fw
+        txt = "\n".join(f"• {self._u('qi_' + t)}: {plano[t].name}" for t in ("jogo", "atualizacao", "licenca", "firmware") if t in plano)
+        if "jogo" not in plano:
+            txt += "\n\n" + self._u("qi_nogame")
+        if not self.paths.get("nativ"):
+            txt += "\n\n" + self._txt_nativ()
+        if not messagebox.askyesno(self._u("ex_quick"), txt + "\n\n" + self._u("qi_go")):
+            return
+        self._roda_preparo(self.core.args_instalacao(plano))
+
+    def _reset_trophies(self):
+        if self._game_running():
+            messagebox.showwarning(self._t("info"), self._u("tr_reset_run"))
+            return
+        n = len(self.core.le_conquistas(self.paths))
+        if not n:
+            messagebox.showinfo(self._t("info"), self._u("tr_reset_no"))
+            return
+        if not messagebox.askyesno(self._u("tr_reset"), self._u("tr_reset_q").format(n=n), icon="warning", default="no"):
+            return
+        try:
+            n, copia = self.core.redefinir_trofeus(self.paths)
+        except OSError as e:
+            messagebox.showerror(self._t("error"), str(e))
+            return
+        self._render()
+        messagebox.showinfo(self._t("ok"), self._u("tr_reset_ok").format(n=n, p=copia))
 
     def _upscale(self):
         self._run_task("textures", self.core.PORT_DIR / "ampliar_texturas.py", ["--nativ", str(self.paths["nativ"])], "ampliar_launcher.log")
@@ -1756,7 +2060,7 @@ class LauncherD2(tk.Tk):
             if not self.paths["saves"].is_dir() or not any(self.paths["saves"].iterdir()):
                 raise RuntimeError(self._t("saves_empty"))
             self.core.BACKUP_DIR.mkdir(parents=True, exist_ok=True)
-            dest = self.core.BACKUP_DIR / f"PCSB00098_saves_{datetime.now():%Y%m%d-%H%M%S}.zip"
+            dest = self.core.BACKUP_DIR / f"{self.core.TITLE_ID}_saves_{datetime.now():%Y%m%d-%H%M%S}.zip"
             self.core.zip_saves(self.paths["saves"], dest)
             self.msg_text = str(dest.name)
             self._render()
@@ -1910,8 +2214,23 @@ class LauncherD2(tk.Tk):
         self.msg_text = self._t("wd_off")
         self._render()
 
+    def _mostra_progresso(self):
+        """a ultima linha do preparo no rodape: a compilacao leva varios minutos"""
+        try:
+            with open(self.core.PORT_DIR / "preparar_launcher.log", "rb") as f:
+                f.seek(max(0, f.seek(0, os.SEEK_END) - 2048))
+                linhas = [ln.strip() for ln in f.read().decode("utf-8", "replace").splitlines() if ln.strip()]
+        except OSError:
+            return
+        txt = f"{self._t('preparing')}  {linhas[-1]}" if linhas else self._t("preparing")
+        if txt != self.msg_text:
+            self.msg_text = txt
+            self._render()
+
     def _poll(self):
         try:
+            if self.task_proc and self.task_kind == "prepare" and self.task_proc.poll() is None:
+                self._mostra_progresso()
             if self.task_proc and self.task_proc.poll() is not None:
                 rc, kind = self.task_proc.returncode, self.task_kind
                 self.task_proc = None
@@ -1921,6 +2240,10 @@ class LauncherD2(tk.Tk):
                     pass
                 self.task_kind = None
                 if kind == "prepare":
+                    if rc == 0 and (titulo := self.core.titulo_preparado()):
+                        self.core.usa_titulo(titulo, self.cfg)
+                        self.tr_list = None
+                        self.tr_icon_cache.clear()
                     self.paths = self.core.resolve_paths()
                     self._load_assets()
                 self.msg_text = self._t("task_prepare_done") if rc == 0 and kind == "prepare" else \
@@ -1928,6 +2251,15 @@ class LauncherD2(tk.Tk):
                                 self._t("task_textures_done") if rc == 0 else \
                                 self._t("task_failed").format(code=rc, log=str(self.core.PORT_DIR))
                 self._render()
+                erro = self.core.erro_do_preparo(self.task_t0) if rc and kind == "prepare" else ""
+                if erro and self.core.erro_sem_atualizacao(erro) and "--atualizacao" not in self._args_preparo:
+                    if up := self._pede_atualizacao():
+                        self._roda_preparo(self._args_preparo + ["--atualizacao", str(up)])
+                elif erro and self.core.erro_sem_licenca(erro):
+                    if mais := self._pede_licenca():
+                        self._roda_preparo(self._args_preparo + mais)
+                elif erro:
+                    messagebox.showerror(self._t("error"), erro)
             if self.proc and self.proc.poll() is not None:
                 rc = self.proc.returncode
                 try:
@@ -1966,6 +2298,14 @@ class LauncherD2(tk.Tk):
                 self.after(1200, self._poll)
 
     def _on_close(self):
+        if self.dl:
+            if not messagebox.askyesno(self._t("info"), self._u("dl_parar")):
+                return
+            if self.dl:
+                self.dl["parar"] = True
+                fim = time.time() + 3
+                while not self.dl["fim"] and time.time() < fim:   # a thread apaga o arquivo pela metade
+                    time.sleep(0.05)
         if self.shutdown_until:
             if messagebox.askyesno(self._t("wd_cancel"), self._t("confirm_cancel")):
                 self._cancel_shutdown()

@@ -2,6 +2,7 @@
 # -*- coding: utf-8 -*-
 """Launcher do Disgaea 3 (PCSB00098) para o port nativo Project Nativ."""
 import ctypes
+import hashlib
 import html
 import json
 import math
@@ -26,7 +27,8 @@ try:
 except Exception:
     tk = None
 
-TITLE_ID = "PCSB00098"
+TITULOS = {"PCSB00098": "EU", "PCSE00022": "US"}   # as versoes que o port monta (regioes.py)
+TITLE_ID = "PCSB00098"                            # a que esta em uso: escolhe_titulo()
 GAME_NAME = "Disgaea 3: Absence of Detention"
 FROZEN = bool(getattr(sys, "frozen", False))
 RESOURCE_DIR = Path(getattr(sys, "_MEIPASS", "")) if FROZEN else Path(__file__).resolve().parent
@@ -34,7 +36,7 @@ PORT_DIR = Path(sys.executable).resolve().parent if FROZEN else Path(__file__).r
 CONFIG_PATH = PORT_DIR / "launcher_config.json"
 BACKUP_DIR = PORT_DIR / "saves_backup"
 LOG_PATH = PORT_DIR / "launcher.log"
-ENTRY_FALLBACK = "0x812321bc"
+ENTRY_FALLBACK = {"PCSB00098": "0x812321bc", "PCSE00022": "0x81232278"}
 DEFAULT_MODULES = ("libc", "libgxm_es4", "libgpu_es4", "libfios2", "libscemp4", "libsceavplayer")
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 DRY_RUN = os.environ.get("DISGAEA3_WATCHDOG_DRYRUN", "") == "1"
@@ -152,7 +154,7 @@ def find_library(nativ):
 
 
 def pack_modules(nativ):
-    for p in ((nativ / "packs" / TITLE_ID / "pack.toml") if nativ else None, PORT_DIR / "packs" / TITLE_ID / "pack.toml"):
+    for p in ((nativ / "packs" / TITLE_ID / "pack.toml") if nativ else None, PORT_DIR / "packs" / "PCSB00098" / "pack.toml"):
         try:
             text = p.read_text(encoding="utf-8") if p else ""
         except OSError:
@@ -161,6 +163,34 @@ def pack_modules(nativ):
         if m:
             return tuple(m.group(1).split())
     return DEFAULT_MODULES
+
+
+def usa_titulo(titulo, cfg=None):
+    global TITLE_ID
+    TITLE_ID = titulo if titulo in TITULOS else "PCSB00098"
+    if cfg is not None:
+        cfg["titulo"] = TITLE_ID
+        save_config(cfg)
+
+
+def titulos_instalados():
+    lib = find_library(find_nativ()) / "decrypted"
+    return [t for t in TITULOS if (lib / t / "recomp" / "game_host.exe").is_file() and (lib / t / "app0" / "eboot.bin").is_file()]
+
+
+def escolhe_titulo(cfg):
+    """a versao usada da ultima vez, se ainda esta instalada; senao, a que estiver"""
+    prontos = titulos_instalados()
+    usa_titulo(cfg.get("titulo") if cfg.get("titulo") in prontos or not prontos else prontos[0])
+
+
+def titulo_preparado():
+    """a versao que o preparar.py acabou de montar, pelo log dele"""
+    try:
+        m = re.search(r"^Versao do jogo: (\w+)", (PORT_DIR / "preparar.log").read_text(encoding="utf-8", errors="replace"), re.M)
+    except OSError:
+        return None
+    return m[1] if m and m[1] in TITULOS else None
 
 
 def resolve_paths(nativ=None):
@@ -348,10 +378,11 @@ def resolve_entry(paths, cfg):
         version = (paths["base"] / "version").read_text(encoding="utf-8").strip()
     except OSError:
         pass
+    version = f"{TITLE_ID} {version}"   # a entrada muda de uma versao do jogo para a outra
     if cfg.get("entry") and cfg.get("entry_version") == version:
         return cfg["entry"]
     data = paths["base"] / "analysis" / "eboot.data.json"
-    entry = ENTRY_FALLBACK
+    entry = ENTRY_FALLBACK[TITLE_ID]
     try:
         d = json.loads(data.read_text(encoding="utf-8"))
         v = int(d["functions"]["module_start"]) & ~1
@@ -621,7 +652,7 @@ def _grava_saves(save_dir, files, mesclar=False):
     save_dir.mkdir(parents=True, exist_ok=True)
     BACKUP_DIR.mkdir(parents=True, exist_ok=True)
     if any(save_dir.iterdir()):
-        zip_saves(save_dir, BACKUP_DIR / f"PCSB00098_antes_de_restaurar_{datetime.now():%Y%m%d-%H%M%S}.zip")
+        zip_saves(save_dir, BACKUP_DIR / f"{TITLE_ID}_antes_de_restaurar_{datetime.now():%Y%m%d-%H%M%S}.zip")
     with tempfile.TemporaryDirectory() as td:
         for name, data in files.items():
             (Path(td) / name).write_bytes(data)
@@ -657,7 +688,7 @@ def import_save_folder(save_dir, folder, mesclar=False):
 
 
 def export_saves(save_dir, dest_parent):
-    dest = Path(dest_parent) / f"PCSB00098_savedata0_{datetime.now():%Y%m%d-%H%M%S}"
+    dest = Path(dest_parent) / f"{TITLE_ID}_savedata0_{datetime.now():%Y%m%d-%H%M%S}"
     shutil.copytree(save_dir, dest)
     return dest
 
@@ -1102,7 +1133,7 @@ def le_trofeus(paths):
         return []
     pt = []                                          # "como conquistar" em portugues: a mesma tabela da tela de dentro do jogo
     try:
-        c = (PORT_DIR / "packs" / TITLE_ID / "d3_opcoes.c").read_text(encoding="utf-8")
+        c = (PORT_DIR / "packs" / "PCSB00098" / "d3_opcoes.c").read_text(encoding="utf-8")
         m = re.search(r"tr_pt\[\d+\] = \{(.*?)\};", c, re.S)
         pt = [s if q else "" for q, s in re.findall(r'("((?:[^"\\]|\\.)*)"|\b0\b)', m.group(1)) for q in [q.startswith('"')]] if m else []
     except OSError:
@@ -1131,6 +1162,314 @@ def le_conquistas(paths):
     except (OSError, StopIteration, ValueError, OverflowError):
         pass
     return out
+
+
+def redefinir_trofeus(paths, dest_dir=None):
+    """Apaga os trofeus conquistados deste PC, com uma copia antes; devolve (quantos, copia ou None)."""
+    base = Path(paths["recomp"]) / "fs" / "ux0" / "user" / "00" / "trophy" / "data"
+    dest_dir = Path(dest_dir or BACKUP_DIR / "trofeus")   # em subpasta: a lista de backups de saves so olha os ZIPs de saves_backup
+    total, copia = 0, None
+    for f in sorted(base.glob("*/nativ_trophies.txt")):
+        data = f.read_bytes()
+        n = sum(1 for ln in data.splitlines() if ln.strip())
+        if n:
+            dest_dir.mkdir(parents=True, exist_ok=True)
+            copia = dest_dir / f"{f.parent.name}_{datetime.now():%Y%m%d-%H%M%S}.txt"
+            copia.write_bytes(data)
+            if copia.read_bytes() != data:
+                raise OSError(f"backup: {copia}")
+        f.unlink()
+        total += n
+    return total, copia
+
+
+# ---- instalacao rapida: reconhece cada arquivo pelo conteudo e monta os argumentos do preparar.py
+def tipo_instalacao(path):
+    """jogo, atualizacao, licenca, firmware, texturas, licenca_outra, compactado ou desconhecido"""
+    path = Path(path)
+    tam = path.stat().st_size
+    with open(path, "rb") as f:
+        cab = f.read(64)
+        f.seek(16 * 2048 + 1)
+        iso = f.read(5) == b"CD001"
+    if iso:
+        return "jogo"
+    if cab[:4] == b"\x7fPKG":
+        return "atualizacao"                     # o preparar.py confere se e mesmo a 1.01 e explica quando nao e
+    if cab[:5] == b"SCEUF":                      # o PS3 usa a mesma marca; no do Vita a versao (0x03740011) vem logo depois
+        return "firmware" if 0x01000000 <= int.from_bytes(cab[16:20], "little") < 0x04000000 else "firmware_ps3"
+    if cab[:4] == b"Rar!" or cab[:6] == b"7z\xbc\xaf\x27\x1c":
+        return "compactado"
+    if tam in (512, 1024) and re.match(rb"[A-Z]{2}\d{4}-[A-Z]{4}\d{5}_", cab[16:]):
+        return "licenca" if any(t.encode() in cab[16:] for t in TITULOS) else "licenca_outra"
+    if cab[:2] == b"PK":
+        try:
+            with zipfile.ZipFile(path) as z:
+                nomes = [n.replace("\\", "/").lower() for n in z.namelist()]
+        except (zipfile.BadZipFile, OSError):
+            return "desconhecido"
+        if any(n.endswith("data/start.dat") for n in nomes) or any("ps3_game/" in n for n in nomes):
+            return "jogo"                        # o de PS3 tambem: o preparar.py diz por que ele nao serve
+        if any(n.endswith("sce_module/libc.suprx") for n in nomes):
+            return "atualizacao"
+        if any(n.endswith((".pkg", ".iso", ".vpk", ".rif", "work.bin", ".pup")) for n in nomes):
+            return "compactado"
+        if any(n.endswith((".png", "index.bin")) for n in nomes):
+            return "texturas"
+    return "desconhecido"
+
+
+def planeja_instalacao(arquivos):
+    """(plano {tipo: caminho}, problemas [(motivo, nome)])"""
+    plano, problemas = {}, []
+    for a in dict.fromkeys(Path(x).resolve() for x in arquivos):
+        try:
+            tipo = tipo_instalacao(a)
+        except OSError:
+            tipo = "desconhecido"
+        if tipo not in ("jogo", "atualizacao", "licenca", "firmware"):
+            problemas.append((tipo, a.name))
+        elif tipo in plano:
+            problemas.append(("repetido", a.name))
+        else:
+            plano[tipo] = a
+    return plano, problemas
+
+
+def args_instalacao(plano):
+    ops = {"jogo": "--dump", "atualizacao": "--atualizacao", "licenca": "--licenca", "firmware": "--firmware"}
+    return [x for tipo, op in ops.items() if tipo in plano for x in (op, str(plano[tipo]))]
+
+
+# ---- o que falta para instalar: o Project Nativ e, se so o .exe foi baixado, o resto do port. O jogo e o firmware sao sempre da pessoa
+NATIV_VER, NATIV_TAM = "0.1.6", 257364652
+NATIV_URL = f"https://github.com/TheLostPantheon/nativ/releases/download/v{NATIV_VER}/ProjectNativ-v{NATIV_VER}-windows.zip"
+NATIV_SHA = "d011c22923e062fe492c2f00e9e3bf6ff75c449e3b599c3e80632086ff3d4cfd"   # SHA256SUMS da release oficial
+PAGINA_FIRMWARE = "https://www.playstation.com/en-us/support/hardware/psvita/system-software/"
+
+
+class ErroBaixar(Exception):
+    """motivo: espaco, hash, caminho, rede, versao ou cancelado (os textos estao no launcher_d2.py)"""
+
+
+def _abre_url(url, timeout=30):
+    return urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"}), timeout=timeout)
+
+
+def baixa_zip(url, sha, pasta, nome, avisa, parar, precisa=0, maior=0):
+    """Baixa um ZIP, confere o SHA-256 e extrai em pasta/nome. Nada aparece com o nome final antes de estar completo."""
+    pasta = Path(pasta); dest = pasta / nome
+    tmp_zip, tmp_dir = pasta / "_d3_baixando.zip", pasta / "_d3_extraindo"
+    if maior and len(str(dest)) + 1 + maior > 250:
+        raise ErroBaixar("caminho")
+    if shutil.disk_usage(pasta).free < precisa:
+        raise ErroBaixar("espaco")
+    shutil.rmtree(tmp_dir, ignore_errors=True)   # sobras de um download interrompido
+    try:
+        try:
+            h, feito = hashlib.sha256(), 0
+            with _abre_url(url) as r, open(tmp_zip, "wb") as f:
+                total = int(r.headers.get("Content-Length") or 0)
+                while bloco := r.read(1 << 18):
+                    if parar():
+                        raise ErroBaixar("cancelado")
+                    f.write(bloco); h.update(bloco); feito += len(bloco)
+                    avisa("baixar", feito, total)
+        except OSError as e:
+            log(f"download {url}: {e}")
+            raise ErroBaixar("espaco" if getattr(e, "errno", 0) == 28 else "rede") from e
+        if h.hexdigest() != sha:
+            raise ErroBaixar("rede" if total and feito < total else "hash")
+        with zipfile.ZipFile(tmp_zip) as z:
+            itens = z.infolist()
+            for i, item in enumerate(itens, 1):
+                if parar():
+                    raise ErroBaixar("cancelado")
+                z.extract(item, tmp_dir)
+                if i % 50 == 0 or i == len(itens):
+                    avisa("extrair", i, len(itens))
+        for tentativa in range(10):              # o antivirus pode segurar a pasta recem-criada por um instante
+            try:
+                os.rename(tmp_dir, dest)
+                break
+            except PermissionError:
+                if tentativa == 9:
+                    raise
+                time.sleep(1)
+    finally:
+        tmp_zip.unlink(missing_ok=True)
+        shutil.rmtree(tmp_dir, ignore_errors=True)
+    return dest
+
+
+def instala_nativ(avisa, parar, pasta=None):
+    pasta = Path(pasta or PORT_DIR.parent)
+    base = f"ProjectNativ-v{NATIV_VER}-windows"
+    nome = next(n for n in [base] + [f"{base}-{i}" for i in range(2, 100)] if not (pasta / n).exists())
+    return baixa_zip(NATIV_URL, NATIV_SHA, pasta, nome, avisa, parar, precisa=1500 << 20, maior=120)
+
+
+def port_incompleto():
+    """so o Disgaea3Launcher.exe foi baixado, sem o resto da pasta port"""
+    return FROZEN and not (PORT_DIR / "preparar.py").is_file()
+
+
+def port_ao_lado():
+    """o launcher da pasta port desta mesma versao, ja extraida ao lado do .exe solto, ou None"""
+    for d in (PORT_DIR / "port", PORT_DIR / f"Disgaea3-Port-{versao_instalada()}" / "port"):
+        try:
+            if (d / "preparar.py").is_file() and (d / "Disgaea3Launcher.exe").is_file() \
+                    and json.loads((d / "novidades.json").read_text(encoding="utf-8"))["versoes"][0]["versao"] == versao_instalada():
+                return d / "Disgaea3Launcher.exe"
+        except (OSError, ValueError, KeyError, IndexError, TypeError):
+            pass
+    return None
+
+
+def zip_ao_lado():
+    """o ZIP completo desta versao, ja baixado: ao lado do .exe solto ou em Downloads"""
+    nome = f"Disgaea3-Port-Windows-v{versao_instalada()}.zip"
+    for f in (PORT_DIR / nome, Path.home() / "Downloads" / nome):
+        try:
+            with zipfile.ZipFile(f) as z:
+                if "port/preparar.py" in z.namelist():
+                    return f
+        except (OSError, zipfile.BadZipFile):
+            pass
+    return None
+
+
+def abre_port(exe):
+    subprocess.Popen([str(exe)], cwd=str(Path(exe).parent), env=dict(os.environ, PYINSTALLER_RESET_ENVIRONMENT="1"))
+
+
+def instala_port(avisa, parar):
+    """Extrai o ZIP desta versao que ja esta no PC, ou baixa; devolve o launcher de dentro dele."""
+    ver = versao_instalada()
+    pronto = PORT_DIR / f"Disgaea3-Port-{ver}" / "port" / "Disgaea3Launcher.exe"
+    if pronto.is_file():
+        return pronto
+    if local := zip_ao_lado():
+        with open(local, "rb") as f:
+            sha = hashlib.file_digest(f, "sha256").hexdigest()
+        baixa_zip(local.as_uri(), sha, PORT_DIR, pronto.parent.parent.name, avisa, parar, precisa=400 << 20, maior=100)
+        return pronto
+    base, nome = f"https://github.com/{REPO}/releases/download/v{ver}/", f"Disgaea3-Port-Windows-v{ver}.zip"
+    try:
+        with _abre_url(base + "SHA256SUMS.txt") as r:
+            somas = dict(reversed(ln.split()) for ln in r.read(65536).decode("utf-8").splitlines() if ln.strip())
+        sha = somas[nome]
+    except (OSError, ValueError, KeyError) as e:
+        log(f"SHA256SUMS da {ver}: {e}")
+        raise ErroBaixar("versao" if getattr(e, "code", 0) == 404 else "rede") from e
+    baixa_zip(base + nome, sha, PORT_DIR, pronto.parent.parent.name, avisa, parar, precisa=400 << 20, maior=100)
+    return pronto
+
+
+def titulo_do_jogo(arquivo):
+    """PCSB00098 ou PCSE00022, pelo param.sfo do ZIP/VPK; None numa ISO (quem diz e o preparar.py)"""
+    try:
+        with zipfile.ZipFile(arquivo) as z:
+            for n in sorted((n for n in z.namelist() if n.replace("\\", "/").lower().endswith("sce_sys/param.sfo")), key=len):
+                dados = z.read(n)
+                if t := next((t for t in TITULOS if t.encode() in dados), None):
+                    return t
+    except (zipfile.BadZipFile, OSError, RuntimeError):
+        pass
+    return None
+
+
+def pasta_atualizacao(p, titulo=None):
+    """a pasta da atualizacao 1.01 em p (ela mesma, ou PCSB00098_patch/PCSE00022_patch dentro dela), ou None; com titulo, so a dessa versao"""
+    p = Path(p)
+    def serve(d):
+        dados = (d / "sce_sys" / "param.sfo").read_bytes() if titulo else b""
+        return not titulo or not any(t.encode() in dados for t in TITULOS if t != titulo)
+    for d in (p, *(p / f"{t}_patch" for t in TITULOS), p / "patch"):
+        if all((d / f).is_file() for f in ("sce_module/libc.suprx", "sce_module/libfios2.suprx", "sce_module/libult.suprx", "sce_sys/param.sfo")) \
+                and ((d / "eboot.bin").is_file() or (d / "mai_moe" / "eboot_origin.bin").is_file()) and serve(d):
+            return d
+    return None
+
+
+def falta_atualizacao(jogo):
+    """o ZIP/VPK so tem o jogo base, sem os modulos da atualizacao (numa ISO nao da para saber aqui: quem diz e o preparar.py)"""
+    try:
+        with zipfile.ZipFile(jogo) as z:
+            return not any(n.replace("\\", "/").lower().endswith("sce_module/libc.suprx") for n in z.namelist())
+    except (zipfile.BadZipFile, OSError):
+        return False
+
+
+def acha_atualizacao(pastas=(), titulo=None):
+    """a 1.01 ao lado dos arquivos escolhidos, do port ou em Downloads: a pasta, ou um ZIP/VPK so com ela"""
+    dirs = list(dict.fromkeys([*map(Path, pastas), PORT_DIR.parent, PORT_DIR, Path.home() / "Downloads"]))
+    for d in dirs:
+        for t in ([titulo] if titulo else TITULOS):
+            if achada := pasta_atualizacao(d / f"{t}_patch", titulo):
+                return achada
+    for d in dirs:
+        try:
+            for f in sorted([*d.glob("*.zip"), *d.glob("*.vpk")]):
+                if tipo_instalacao(f) == "atualizacao" and titulo in (None, titulo_do_jogo(f)):
+                    return f
+        except OSError:
+            pass
+    return None
+
+
+def erro_sem_atualizacao(erro):
+    return "falta a atualizacao 1.01" in erro or "nenhum executavel da atualizacao 1.01" in erro
+
+
+def erro_sem_licenca(erro):
+    return "PFS sem licenca" in erro
+
+
+def dump_ao_lado():
+    """ha um dump onde o preparar.py procura sozinho (ao lado do port ou dentro dele)?"""
+    for d in (PORT_DIR.parent, PORT_DIR):
+        if any((d / t / "Data" / "START.dat").is_file() for t in TITULOS) or (d / "Data" / "START.dat").is_file():
+            return True
+        try:
+            if any(tipo_instalacao(f) == "jogo" for g in ("*.iso", "*.zip", "*.vpk") for f in d.glob(g)):
+                return True
+        except OSError:
+            pass
+    return False
+
+
+def tem_firmware(paths):
+    return any((Path(paths["lib"]) / "firmware").glob("*/os0/us/libgxm_es4.suprx.elf"))
+
+
+def acha_firmware(pastas=()):
+    """o PSVUPDAT.PUP ao lado do port, ao lado dos arquivos escolhidos ou na pasta Downloads"""
+    for d in dict.fromkeys([*map(Path, pastas), PORT_DIR, PORT_DIR.parent, Path.home() / "Downloads"]):
+        try:
+            for f in sorted(d.glob("*.pup")):
+                if tipo_instalacao(f) == "firmware":
+                    return f
+        except OSError:
+            pass
+    return None
+
+
+def erro_do_preparo(desde=0.0, pasta=None):
+    """O motivo da falha, para mostrar ao usuario: a ultima linha ERRO do preparar.log ou, se o preparar.py nem comecou
+    (o log e de antes de `desde`), a ultima linha do que o Python escreveu."""
+    pasta = Path(pasta or PORT_DIR)
+    log_prep = pasta / "preparar.log"
+    try:
+        if _mtime(log_prep) >= desde - 2:
+            linhas = log_prep.read_text(encoding="utf-8", errors="replace").splitlines()
+            erro = next((ln.strip()[5:].strip() for ln in reversed(linhas) if ln.strip().startswith("ERRO:")), "")
+            if erro:
+                return erro
+        linhas = (pasta / "preparar_launcher.log").read_text(encoding="utf-8", errors="replace").splitlines()
+        return next((ln.strip() for ln in reversed(linhas) if ln.strip()), "")
+    except OSError:
+        return ""
 
 
 class Launcher(tk.Tk):
@@ -1994,7 +2333,7 @@ class Launcher(tk.Tk):
         try:
             if not self.paths["saves"].is_dir() or not any(self.paths["saves"].iterdir()):
                 raise RuntimeError(self.t("saves_empty"))
-            dest = BACKUP_DIR / f"PCSB00098_saves_{datetime.now():%Y%m%d-%H%M%S}.zip"
+            dest = BACKUP_DIR / f"{TITLE_ID}_saves_{datetime.now():%Y%m%d-%H%M%S}.zip"
             zip_saves(self.paths["saves"], dest)
             messagebox.showinfo(self.t("ok"), f"{dest}")
         except Exception as e:
@@ -2247,6 +2586,53 @@ def selftest():
             assert "Fulano" not in s and "<usuario>\\x.dat" in s and "bytes cortados" in s and s.endswith("fim do log\n")
             assert "skip_movies = False" in zr.read("info.txt").decode("utf-8")
         assert _oculta_usuario('"C:\\\\Users\\\\Ana\\\\y"') == '"C:\\\\Users\\\\<usuario>\\\\y"'
+        tdir = rc / "fs" / "ux0" / "user" / "00" / "trophy" / "data" / "NPWR02979_00"; tdir.mkdir(parents=True)
+        (tdir / "nativ_trophies.txt").write_bytes(b"0 63902000000000000\n5 63902000000000000\n")
+        assert len(le_conquistas(fake)) == 2
+        n, cop = redefinir_trofeus(fake, td / "tr")
+        assert n == 2 and cop.read_bytes().startswith(b"0 6390") and not le_conquistas(fake) and redefinir_trofeus(fake, td / "tr") == (0, None)
+        rif = lambda t: bytes(16) + f"EP0001-{t}_00-0000000000000000".encode().ljust(48, b"\0") + bytes(448)
+        def zip_de(nome, *itens):
+            with zipfile.ZipFile(td / nome, "w") as zz:
+                for i in itens: zz.writestr(i, b"x")
+            return td / nome
+        (td / "work.bin").write_bytes(rif(TITLE_ID)); (td / "outra.bin").write_bytes(rif("PCSE00999")); (td / "us.bin").write_bytes(rif("PCSE00022")); (td / "lixo.bin").write_bytes(bytes(512))
+        (td / "p.pkg").write_bytes(b"\x7fPKG" + bytes(200)); (td / "f.PUP").write_bytes(b"SCEUF" + bytes(11) + (0x03740011).to_bytes(4, "little") + bytes(99)); (td / "ps3.PUP").write_bytes(b"SCEUF" + bytes(99)); (td / "j.iso").write_bytes(bytes(32769) + b"CD001" + bytes(99))
+        jz = zip_de("jogo.zip", "PCSB00098/Data/START.dat", "PCSB00098_patch/sce_module/libc.suprx")
+        casos = {td / "work.bin": "licenca", td / "us.bin": "licenca", td / "outra.bin": "licenca_outra", td / "lixo.bin": "desconhecido", td / "p.pkg": "atualizacao", td / "f.PUP": "firmware", td / "ps3.PUP": "firmware_ps3",
+                 td / "j.iso": "jogo", jz: "jogo", zip_de("u.zip", "PCSB00098_patch/sce_module/libc.suprx"): "atualizacao", zip_de("t.zip", "a/1.png"): "texturas",
+                 zip_de("c.zip", "x.pkg", "work.bin"): "compactado"}
+        for arq, quer in casos.items():
+            assert tipo_instalacao(arq) == quer, (arq.name, tipo_instalacao(arq), quer)
+        pl, pr = planeja_instalacao([jz, jz, td / "p.pkg", td / "work.bin", td / "f.PUP", td / "j.iso"])
+        assert pr == [("repetido", "j.iso")] and args_instalacao(pl)[::2] == ["--dump", "--atualizacao", "--licenca", "--firmware"]
+        (td / "preparar.log").write_text("ERRO: antigo\n", encoding="utf-8"); (td / "preparar_launcher.log").write_text("falhou agora\n\n", encoding="utf-8")
+        assert erro_do_preparo(0, td) == "antigo" and erro_do_preparo(time.time() + 60, td) == "falhou agora"
+        assert acha_firmware([td]) == td / "f.PUP"
+        base = zip_de("base.zip", "Data/START.dat", "eboot.bin")
+        assert falta_atualizacao(base) and not falta_atualizacao(jz) and not falta_atualizacao(td / "j.iso")
+        pat = td / "vizinha" / "PCSB00098_patch"
+        for f in ("sce_module/libc.suprx", "sce_module/libfios2.suprx", "sce_module/libult.suprx", "sce_sys/param.sfo"):
+            (pat / f).parent.mkdir(parents=True, exist_ok=True); (pat / f).write_bytes(b"x")
+        assert pasta_atualizacao(pat) is None
+        (pat / "eboot.bin").write_bytes(b"x")
+        assert pasta_atualizacao(pat) == pat == pasta_atualizacao(pat.parent) == acha_atualizacao([pat.parent])
+        (pat / "sce_sys" / "param.sfo").write_bytes(b"\0PSF PCSB00098")
+        assert pasta_atualizacao(pat, "PCSB00098") == pat and pasta_atualizacao(pat, "PCSE00022") is None
+        with zipfile.ZipFile(td / "us.zip", "w") as zz:
+            zz.writestr("app/PCSE00022/sce_sys/param.sfo", b"\0PSF PCSE00022")
+        assert titulo_do_jogo(td / "us.zip") == "PCSE00022" and titulo_do_jogo(base) is None
+        falso = zip_de("n.zip", "ProjectNativ/pipeline/vitarecomp.py"); soma = hashlib.sha256(falso.read_bytes()).hexdigest(); passos = []
+        dn = baixa_zip(falso.as_uri(), soma, td, "Nativ-x", lambda *a: passos.append(a), lambda: False)
+        assert (dn / "ProjectNativ" / "pipeline" / "vitarecomp.py").is_file() and {p[0] for p in passos} == {"baixar", "extrair"}
+        for ruim, motivo, para in (("0" * 64, "hash", False), (soma, "cancelado", True)):
+            try:
+                baixa_zip(falso.as_uri(), ruim, td, "Nativ-y", lambda *a: None, lambda: para)
+                assert False
+            except ErroBaixar as e:
+                assert str(e) == motivo
+        assert not (td / "Nativ-y").exists() and not list(td.glob("_d3_*"))
+        print("[selftest] trofeus e instalacao rapida ok")
         print(f"[selftest] relatorio ok, {len(placas_de_video())} placa(s) de video")
         if os.name == "nt":
             py_cmd = python_command()
@@ -2294,8 +2680,9 @@ def main():
     if "--selftest" in args:
         selftest()
         return
-    paths = resolve_paths()
     cfg = load_config()
+    escolhe_titulo(cfg)
+    paths = resolve_paths()
     if "--print-paths" in args:
         print(json.dumps({k: (str(v) if v is not None else None) for k, v in paths.items()}, ensure_ascii=False, indent=2))
         return
@@ -2308,6 +2695,10 @@ def main():
         logf.close()
         print(json.dumps({"pid": proc.pid, "cmd": cmd, "skip_movies": state.get("skip_movies"),
                           "render_scale": state.get("render_scale")}, ensure_ascii=False))
+        return
+    if port_incompleto() and not args and (exe := port_ao_lado()):   # o .exe solto, com a pasta port ao lado: o certo e o de la
+        log(f"launcher solto: abrindo {exe}")
+        abre_port(exe)
         return
     enable_dpi()
     use_classic = "--classic" in args
