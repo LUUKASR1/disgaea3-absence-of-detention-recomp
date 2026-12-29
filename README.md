@@ -34,7 +34,12 @@
 
 > **No game files, updates, firmware, keys, saves, or compiled game code are distributed.** You need your own European PS Vita copy (`PCSB00098 1.01`) + `PSVUPDAT.PUP`. Independent project, not affiliated with the rights holders.
 >
-> **Current release:** **Windows `1.1.8` + [Android `1.6.4`](https://github.com/LUUKASR1/disgaea3-absence-of-detention-recomp/releases/tag/v1.1.8)**. Texture packs are hosted permanently in [v1.1.1](https://github.com/LUUKASR1/disgaea3-absence-of-detention-recomp/releases/tag/v1.1.1) (`vita3k_pack.zip` and `pixel_perfeito_pack.zip`).
+> **Current release:** **Windows `1.1.8` + [Android `1.6.5`](https://github.com/LUUKASR1/disgaea3-absence-of-detention-recomp/releases/tag/android-v1.6.5)**. Texture packs are hosted permanently in [v1.1.1](https://github.com/LUUKASR1/disgaea3-absence-of-detention-recomp/releases/tag/v1.1.1) (`vita3k_pack.zip` and `pixel_perfeito_pack.zip`).
+
+### 🆕 New in Android 1.6.5
+
+- 🔓 **More dumps accepted:** the app now takes an `eboot.bin` modified by the mai_moe dumper (1.01 dump), even without `eboot_origin.bin`, and executables already converted to `.elf`. The encrypted file warning only blames `eboot.bin` when that is really the cause.
+- 🔁 **Updating asks you to build the game once more.** Data and saves are kept.
 
 ### 🆕 New in 1.1.8 (Windows)
 
@@ -101,7 +106,7 @@
 ### 📥 Quick Start
 
 - **Windows:** extract `Disgaea3-Port-Windows-v1.1.8.zip` next to [Project Nativ v0.1.6](https://github.com/TheLostPantheon/nativ), add `PSVUPDAT.PUP` inside Nativ once, place your Vita dump (folder, ISO, ZIP, or VPK) beside `port`, run `Preparar Disgaea 3.bat`, then open `Disgaea3Launcher.exe`.
-- **Android:** install `Disgaea3-Android-arm64.apk` from [Android 1.6.4](https://github.com/LUUKASR1/disgaea3-absence-of-detention-recomp/releases/tag/v1.1.8), choose your decrypted Vita EU 1.01 dump (ISO/ZIP/VPK/folder) and `PSVUPDAT.PUP`, tap **BUILD THE GAME**, and play. Guide: [android/LEIA-ME.md](android/LEIA-ME.md).
+- **Android:** install `Disgaea3-Android-arm64.apk` from [Android 1.6.5](https://github.com/LUUKASR1/disgaea3-absence-of-detention-recomp/releases/tag/android-v1.6.5), choose your decrypted Vita EU 1.01 dump (ISO/ZIP/VPK/folder) and `PSVUPDAT.PUP`, tap **BUILD THE GAME**, and play. Guide: [android/LEIA-ME.md](android/LEIA-ME.md).
 
 ### 🤝 Support &amp; Credits
 
@@ -116,7 +121,12 @@ Built on [Project Nativ](https://github.com/TheLostPantheon/nativ) v0.1.6 (GPL-2
 
 > **Nenhum arquivo do jogo, atualização, firmware, chave, save ou código compilado é distribuído.** Você precisa da sua própria cópia europeia de PS Vita (`PCSB00098 1.01`) + `PSVUPDAT.PUP`.
 >
-> **Versão atual:** **Windows `1.1.8` + [Android `1.6.4`](https://github.com/LUUKASR1/disgaea3-absence-of-detention-recomp/releases/tag/v1.1.8)**. Pacotes de textura permanentes na [release v1.1.1](https://github.com/LUUKASR1/disgaea3-absence-of-detention-recomp/releases/tag/v1.1.1).
+> **Versão atual:** **Windows `1.1.8` + [Android `1.6.5`](https://github.com/LUUKASR1/disgaea3-absence-of-detention-recomp/releases/tag/android-v1.6.5)**. Pacotes de textura permanentes na [release v1.1.1](https://github.com/LUUKASR1/disgaea3-absence-of-detention-recomp/releases/tag/v1.1.1).
+
+### 🆕 Novidades do Android 1.6.5
+
+- 🔓 **Mais dumps aceitos:** o app agora aceita o `eboot.bin` alterado pelo dumper mai_moe (dump da 1.01), mesmo sem o `eboot_origin.bin`, e os executáveis já convertidos em `.elf`. O aviso de arquivo criptografado só culpa o `eboot.bin` quando é ele mesmo.
+- 🔁 **Ao atualizar, o app pede para montar o jogo mais uma vez.** Os dados e os saves ficam.
 
 ### 🆕 Novidades da 1.1.8 (Windows)
 
