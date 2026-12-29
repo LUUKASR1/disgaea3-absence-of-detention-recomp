@@ -1,6 +1,35 @@
 {
   "versoes": [
     {
+      "versao": "1.6.5", "codigo": 18, "data": "2026-12-29",
+      "notas": {
+        "pt-BR": [
+          "O app agora aceita o eboot.bin alterado pelo dumper mai_moe (dump da 1.01), mesmo sem o eboot_origin.bin: ele volta ao original e só vale se ficar idêntico.",
+          "Também aceita os executáveis já convertidos em .elf (eboot.bin.elf, libc.suprx.elf e libfios2.suprx.elf).",
+          "O aviso de arquivo criptografado só culpa o eboot.bin quando é ele mesmo. O montagem.log mostra o SHA-256 de cada executável lido.",
+          "Esta versão pede para montar o jogo mais uma vez. Os dados e os saves ficam."
+        ],
+        "en": [
+          "The app now accepts an eboot.bin modified by the mai_moe dumper (1.01 dump), even without eboot_origin.bin: it is restored to the original and only used if it matches exactly.",
+          "It also accepts executables already converted to .elf (eboot.bin.elf, libc.suprx.elf and libfios2.suprx.elf).",
+          "The encrypted file warning only blames eboot.bin when that is really the cause. montagem.log shows the SHA-256 of each executable it read.",
+          "This version asks you to build the game once more. Your data and saves are kept."
+        ],
+        "es": [
+          "La app ahora acepta el eboot.bin modificado por el dumper mai_moe (dump de la 1.01), incluso sin eboot_origin.bin: lo devuelve al original y solo lo usa si queda idéntico.",
+          "También acepta los ejecutables ya convertidos a .elf (eboot.bin.elf, libc.suprx.elf y libfios2.suprx.elf).",
+          "El aviso de archivo cifrado solo culpa al eboot.bin cuando de verdad es él. El montagem.log muestra el SHA-256 de cada ejecutable leído.",
+          "Esta versión pide montar el juego una vez más. Los datos y las partidas guardadas se conservan."
+        ],
+        "ja": [
+          "mai_moe ダンパーで変更された eboot.bin（1.01 のダンプ）に対応しました。eboot_origin.bin がなくても元の状態に復元し、完全に一致した場合のみ使用します。",
+          "変換済みの .elf 実行ファイル（eboot.bin.elf、libc.suprx.elf、libfios2.suprx.elf）にも対応しました。",
+          "暗号化の警告は、本当に eboot.bin が原因の場合だけ eboot.bin を示すようになりました。montagem.log に、読み込んだ各実行ファイルの SHA-256 を記録します。",
+          "このバージョンでは、ゲームをもう一度ビルドする必要があります。データとセーブはそのまま残ります。"
+        ]
+      }
+    },
+    {
       "versao": "1.6.4", "codigo": 17, "data": "2026-12-28",
       "notas": {
         "pt-BR": [
