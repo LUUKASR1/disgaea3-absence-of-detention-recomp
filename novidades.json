@@ -1,6 +1,32 @@
 {
  "versoes": [
   {
+   "versao": "1.1.8",
+   "data": "2026-12-29",
+   "notas": {
+    "pt-BR": [
+     "Os troféus do jogo agora aparecem no RecompLauncher: abra o port por ele e cada troféu novo vira uma conquista, com pontos. As conquistas só aparecem depois que o RecompLauncher aprovar a lista do jogo.",
+     "Troféus que você já tinha, os que saem logo depois de carregar um save e os ganhos após usar cheats contam como Casual, fora do ranking. Sem o RecompLauncher, nada muda.",
+     "Depois de atualizar, rode Preparar Disgaea 3.bat para recompilar o jogo: a novidade só vale depois desse passo."
+    ],
+    "en": [
+     "The game's trophies now show up in RecompLauncher: open the port from it and each new trophy becomes an achievement, with points. Achievements only appear once RecompLauncher approves the game's list.",
+     "Trophies you already had, those unlocked right after loading a save and those earned after using cheats count as Casual, outside the leaderboards. Without RecompLauncher, nothing changes.",
+     "After updating, run Preparar Disgaea 3.bat to rebuild the game: this only works after that step."
+    ],
+    "es": [
+     "Los trofeos del juego ahora aparecen en RecompLauncher: abre el port desde allí y cada trofeo nuevo se convierte en un logro, con puntos. Los logros solo aparecerán cuando RecompLauncher apruebe la lista del juego.",
+     "Los trofeos que ya tenías, los que salen justo después de cargar una partida y los obtenidos tras usar trucos cuentan como Casual, fuera de la clasificación. Sin RecompLauncher, nada cambia.",
+     "Después de actualizar, ejecuta Preparar Disgaea 3.bat para recompilar el juego: la novedad solo funciona tras ese paso."
+    ],
+    "ja": [
+     "ゲームのトロフィーが RecompLauncher に対応しました。RecompLauncher から起動すると、新しく獲得したトロフィーがポイント付きの実績として表示されます。実績が表示されるのは、RecompLauncher がこのゲームのリストを承認した後です。",
+     "すでに獲得済みのトロフィー、セーブのロード直後に解除されたもの、チート使用後に獲得したものは Casual 扱いとなり、ランキングの対象外です。RecompLauncher を使わない場合は何も変わりません。",
+     "更新後に Preparar Disgaea 3.bat を実行してゲームを再ビルドしてください。この機能はその後に有効になります。"
+    ]
+   }
+  },
+  {
    "versao": "1.1.7",
    "data": "2026-12-28",
    "notas": {
