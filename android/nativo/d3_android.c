@@ -5,6 +5,7 @@
  * Pasta do app (Android/data/br.disgaea3.port/files), a mesma arrumacao da biblioteca do Nativ no PC:
  *   app0/  recomp/ (pasta de trabalho: *.img, settings.ini, fs/, session.log)  texturas/  traducao/
  *   env.txt (opcional): uma VARIAVEL=valor por linha, para diagnostico
+ * A versao americana (libmain_us.so, D3_TITULO PCSE00022) tem a mesma arrumacao dentro de PCSE00022/; so texturas/ e a das duas.
  */
 #include <SDL3/SDL.h>
 #include <android/log.h>
@@ -21,6 +22,12 @@
 int nativ_main(int argc, char **argv);   /* runtime/core/main.c, compilado com -Dmain=nativ_main */
 const char *d3_jogo_abre(const char *caminho, char *erro, size_t n);   /* d3_jogo.c */
 void texpack_start(void);                /* packs/PCSB00098/texpack.c: no PC, um construtor (ver AJUSTES em construir_apk.py) */
+
+#ifdef D3_US
+#define D3_PASTA "/" D3_TITULO
+#else
+#define D3_PASTA ""
+#endif
 
 static int log_file = -1, log_rd = -1;
 static void *log_pump(void *arg) {   /* stderr: para session.log e, linha a linha, para o logcat */
@@ -93,7 +100,7 @@ static void anisotropia_padrao(void) {
 }
 static void registra_config(void) {
 	char p[32], a[32]; const char *ep = getenv("RECOMP_ASPECT"), *ea = getenv("RECOMP_ANISO");   /* env.txt vence os arquivos */
-	fprintf(stderr, "android: versao %s, proporcao %s, anisotropia %s\n", D3_VERSAO,
+	fprintf(stderr, "android: versao %s, jogo %s, proporcao %s, anisotropia %s\n", D3_VERSAO, D3_TITULO,
 		ep ? ep : config("aspect_ratio", "native", p, sizeof p), ea ? ea : config("anisotropy", "16", a, sizeof a));
 }
 
@@ -138,7 +145,7 @@ __attribute__((visibility("default"))) int SDL_main(int argc, char **argv) {
 	atexit(back_to_launcher);
 	const char *root = SDL_GetAndroidExternalStoragePath();
 	if (!root) root = SDL_GetAndroidInternalStoragePath();
-	char dir[1024], p[1200]; snprintf(dir, sizeof dir, "%s", root ? root : ".");
+	char dir[1024], p[1200]; snprintf(dir, sizeof dir, "%s" D3_PASTA, root ? root : "."); mkdir(dir, 0775);
 	snprintf(p, sizeof p, "%s/recomp", dir); mkdir(p, 0775);
 	SDL_SetHint(SDL_HINT_ANDROID_TRAP_BACK_BUTTON, "1");   /* Voltar nao fecha o jogo no meio de uma batalha */
 	if (chdir(p)) return fail("Nao consegui abrir a pasta do jogo.", dir);
@@ -161,17 +168,20 @@ __attribute__((visibility("default"))) int SDL_main(int argc, char **argv) {
 
 	/* as mesmas do launcher (iniciar.py, game_env); a RUN_ENV do pack ja vai embutida em main.c. HITCH_LOG 0: com ele cada quadro
 	 * do video de abertura vai para o registro */
-	static const char *const env[][2] = { { "RECOMP_TITLE", "PCSB00098" }, { "RECOMP_GAME_NAME", "Disgaea 3" }, { "RECOMP_LOG", "0" }, { "RECOMP_HITCH_LOG", "0" },
+	static const char *const env[][2] = { { "RECOMP_TITLE", D3_TITULO }, { "RECOMP_GAME_NAME", "Disgaea 3" }, { "RECOMP_LOG", "0" }, { "RECOMP_HITCH_LOG", "0" },
 		{ "RECOMP_GAME_LANGUAGES", "english_us" }, { "RECOMP_GAME_LANGUAGE", "english_us" }, { "RECOMP_SETTINGS_SHARED", "../settings_shared.ini" } };
 	for (size_t i = 0; i < sizeof env / sizeof *env; i++) setenv(env[i][0], env[i][1], 1);
 	setenv("RECOMP_MODULES", list, 1);
+#ifdef D3_US
+	setenv("RECOMP_TEXPACK_DIR", "../../texturas", 1);   /* os packs sao os mesmos (1 GB): uma copia para as duas versoes */
+#endif
 	env_file("../env.txt");
 	registra_config();
 	texpack_start();   /* depois da pasta de trabalho e das variaveis */
 
 	/* o codigo do jogo, montado neste aparelho: por ultimo, quando o runtime ja tem o que os construtores dele usam */
 	char why[600]; const char *in = SDL_GetAndroidInternalStoragePath();
-	snprintf(p, sizeof p, "%s/jogo/libjogo.so", in ? in : ".");
+	snprintf(p, sizeof p, "%s" D3_PASTA "/jogo/libjogo.so", in ? in : ".");
 	const char *entry = d3_jogo_abre(p, why, sizeof why);
 	if (!entry) { fprintf(stderr, "libjogo.so: %s\n", why); return fail("O programa do jogo ainda nao foi montado, ou nao abriu.", why); }
 

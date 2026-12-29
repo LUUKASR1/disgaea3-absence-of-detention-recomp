@@ -5,13 +5,17 @@ aparelho converte e compila a copia de cada pessoa, na primeira vez (aparelho/mo
 O runtime e uma copia do Nativ ja corrigido pelo preparar.py, com poucos ajustes de Android por cima (AJUSTES). O Nativ instalado e o
 port de Windows nao mudam. O codigo do jogo vira a libjogo.so, no aparelho, com o mesmo conversor do PC.
 
+Vao dois runtimes: libmain.so, da versao europeia, e libmain_us.so, da americana. O pack chama e le o jogo por endereco, e os da
+americana sao outros (regioes.py); o resto do codigo e o mesmo.
+
 uso: python android/construir_apk.py [--kit C:\\Android\\disgaea3-kit] [--so-nativo] [--so-apk]
 kit: ndk/ (r28c), build-tools/ (35), platform/ (android-35), jdk/ (17), sdl/aar (SDL3-devel-3.4.16-android, o .aar extraido) e
      aparelho/ (as ferramentas que rodam no Android: python android/baixar_ferramentas.py)
 """
 import argparse, concurrent.futures, glob, hashlib, json, os, re, shutil, subprocess, sys, time, tomllib, zipfile, zlib
 
-AQUI = os.path.dirname(os.path.abspath(__file__)); PORT = os.path.dirname(AQUI)
+AQUI = os.path.dirname(os.path.abspath(__file__)); PORT = os.path.dirname(AQUI); sys.path.insert(0, PORT)
+import regioes
 TITLE, PACOTE, API = "PCSB00098", "br.disgaea3.port", 29
 _NOVA = json.load(open(os.path.join(AQUI, "novidades.json"), encoding="utf-8"))["versoes"][0]   # a versao do app e a primeira de novidades.json
 VERSAO, VERSAO_COD = _NOVA["versao"], _NOVA["codigo"]
@@ -26,6 +30,12 @@ AJUSTES = [
     ("runtime/audio/audiodec.c",
      "\treturn avcodec_open2(d->av, codec, 0) < 0 ? -1 : 0;",
      "\td->av->sample_rate = (int)rate; d->av->channels = (int)ch; d->av->is_adts = (int)adts;\n\treturn avcodec_open2(d->av, codec, 0) < 0 ? -1 : 0;"),
+    # a janela de salvar/carregar e o controle ligado ou religado com o jogo aberto (o equivalente do preparar.py, 1.2.0). Aqui o ImGui le
+    # todos os controles, mas so refaz a lista quando ve a ligacao, e ela chegava a ele apenas com a janela aberta; e, com ela aberta, nao
+    # chegava ao jogo. Agora os dois sempre a recebem
+    ("runtime/ui/window.c", "\t\t\tconst int d3_liga = 0;\n",
+     "\t\t\tconst int d3_liga = e.type == SDL_EVENT_GAMEPAD_ADDED || e.type == SDL_EVENT_GAMEPAD_REMOVED;\n"
+     "\t\t\tif (!overlay_is_open() && (d3_liga || (e.type == SDL_EVENT_KEY_UP && !overlay_dialog_active()))) overlay_process_event(&e);\n"),
     # GPUs Mali: a SDL exige shaderClipDistance por padrao e recusa o Vulkan sem ele ("No supported SDL_GPU backend found!": tela preta com
     # o jogo rodando). O port nao usa ClipDistance em nenhum shader
     ("runtime/gfx/gfx_gpu.c", "\t\td = SDL_CreateGPUDeviceWithProperties(p);\n",
@@ -257,6 +267,9 @@ AJUSTES = [
 ]
 
 
+NATIV_ORIGINAL = {}   # o que se le direto do Nativ do PC, sem copia (main)
+
+
 def die(s): print("ERRO: " + s, flush=True); sys.exit(1)
 def say(s): print(s, flush=True)
 
@@ -280,7 +293,24 @@ def acha_nativ():
     die("Project Nativ nao encontrado ao lado do port (ou defina DISGAEA3_NATIV)")
 
 
-def copia(nativ, dst):
+def nativ_corrigido(nativ, work):
+    """uma copia das partes do Nativ que entram no APK, com as correcoes do preparar.py desta versao: o Nativ do PC pode ter so as antigas"""
+    import preparar
+    d = os.path.join(work, "nativ"); shutil.rmtree(d, ignore_errors=True); preparar.LOG = os.path.join(work, "correcoes.log")
+    for r in ("runtime", "third_party", "recompiler", "decrypt"): shutil.copytree(os.path.join(nativ, r), os.path.join(d, r), ignore=shutil.ignore_patterns("__pycache__"))
+    preparar.corrige(d); return d
+
+
+def texto_do_titulo(rel, dados, titulo):
+    """um fonte do pack (ou a lista de funcoes) com os enderecos da versao americana, como o regioes.instala_pack no PC"""
+    if titulo == regioes.EU: return dados
+    if rel == "nativo/d3_funcoes.c":
+        return re.sub(r"\bF\((8[0-9a-f]{7})\)", lambda m: f"F({regioes.endereco_us(int(m[1], 16)):08x})", dados.decode("utf-8")).encode("utf-8")
+    if rel.startswith("packs/") and rel.endswith((".c", ".h", ".inc")) and os.path.basename(rel) not in regioes._SEM_ENDERECO: return regioes.texto_us(dados.decode("utf-8")).encode("utf-8")
+    return dados
+
+
+def copia(nativ, dst, titulo):
     """o runtime para a pasta de trabalho, com os ajustes; um arquivo igual nao e regravado (mantem o objeto compilado)"""
     querem = set()
     def poe(rel, dados):
@@ -290,7 +320,6 @@ def copia(nativ, dst):
         except OSError: pass
         os.makedirs(os.path.dirname(p), exist_ok=True)
         with open(p, "wb") as f: f.write(dados)
-    sys.path.insert(0, PORT); import preparar
     ajustes = {}
     for arq, a, b in AJUSTES: ajustes.setdefault(arq, []).append((a, b))
     fontes = [(nativ, r) for r in ("runtime", "third_party", "recompiler/rt.h")] + [(PORT, "packs/" + TITLE), (AQUI, "nativo")]
@@ -301,13 +330,11 @@ def copia(nativ, dst):
             rel = os.path.relpath(f, base).replace(os.sep, "/")
             if not rel.endswith((".c", ".h", ".cpp", ".inc", ".frag", ".vert", ".png")): continue
             dados = open(f, "rb").read()
-            if rel == "runtime/gfx/gfx_gpu.c":
-                dados = preparar.atualiza_texpack_gpu_texto(dados.decode("utf-8")).encode("utf-8")
             for a, b in ajustes.pop(rel, []):
                 t = dados.decode("utf-8").replace("\r\n", "\n")
                 if t.count(a) != 1: die(f"ajuste de Android nao se aplica em {rel}: {a.strip()[:70]!r}. O Nativ mudou de versao?")
                 dados = t.replace(a, b).encode("utf-8")
-            poe(rel, dados)
+            poe(rel, texto_do_titulo(rel, dados, titulo))
     if ajustes: die("arquivos dos ajustes nao encontrados: " + ", ".join(ajustes))
     for d, _, fs in os.walk(dst):   # o que saiu do original sai da copia (so dentro da pasta de trabalho)
         for f in fs:
@@ -336,10 +363,13 @@ def memoria_gb():
     m = MS(); m.len = ctypes.sizeof(MS); ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(m)); return m.b >> 30
 
 
-def nativo(kit, nativ, work, cpu):
-    src = os.path.join(work, "src"); obj = os.path.join(work, "obj"); os.makedirs(obj, exist_ok=True)
+SO = {regioes.EU: "libmain", regioes.US: "libmain_us"}
+
+
+def nativo(kit, nativ, work, cpu, titulo):
+    us = titulo == regioes.US; pasta = "-us" if us else ""; src = os.path.join(work, "src" + pasta); obj = os.path.join(work, "obj" + pasta); os.makedirs(obj, exist_ok=True)
     pack = tomllib.load(open(os.path.join(PORT, "packs", TITLE, "pack.toml"), "rb")); mods = pack["MODULES"].split()
-    copia(nativ, src)
+    copia(nativ, src, titulo)
     bin_ = os.path.join(um(os.path.join(kit, "ndk", "*", "toolchains", "llvm", "prebuilt", "windows-x86_64"), "NDK"), "bin")
     cc, cxx = os.path.join(bin_, "clang.exe"), os.path.join(bin_, "clang++.exe")
     sdl = os.path.join(kit, "sdl", "aar", "prefab", "modules")
@@ -370,13 +400,13 @@ def nativo(kit, nativ, work, cpu):
         add(fonte(n), {"main": ["-Dmain=nativ_main", run_env], "hooks": [run_env], "window": [run_env]}.get(n, []))
     for s in sorted(glob.glob(os.path.join(src, "packs", TITLE, "*.c"))) + sorted(glob.glob(os.path.join(src, "third_party", "libatrac9", "*.c"))) + [os.path.join(src, "nativo", f) for f in ("d3_mediacodec.c", "d3_toque.c", "d3_jogo.c", "d3_funcoes.c", "d3_desempenho.c")]:
         add(s, ["-include", "stdint.h"] if s.endswith("d3_fx.c") else [])
-    add(os.path.join(src, "nativo", "d3_android.c"), [f'-DD3_MODULES="{" ".join(mods)}"', f'-DD3_VERSAO="{VERSAO}"'])
+    add(os.path.join(src, "nativo", "d3_android.c"), [f'-DD3_MODULES="{" ".join(mods)}"', f'-DD3_VERSAO="{VERSAO}"', f'-DD3_TITULO="{titulo}"'] + (["-DD3_US"] if us else []))
     for s in ("imgui.cpp", "imgui_draw.cpp", "imgui_tables.cpp", "imgui_widgets.cpp", "backends/imgui_impl_sdl3.cpp", "backends/imgui_impl_sdlgpu3.cpp"): add(os.path.join(im, *s.split("/")), cpp=True)
     add(os.path.join(R, "ui", "overlay.cpp"), cpp=True)
 
     falta = sorted((t for t in trab if not atual(t[2], "\0".join(t[1]))), key=lambda t: -t[0])   # os maiores primeiro
     jobs = int(os.environ.get("JOBS") or 0) or max(1, min(memoria_gb() // 2, (os.cpu_count() or 2) - 1))
-    say(f"{len(trab)} arquivos, {len(falta)} a compilar, {jobs} por vez ({len(mods)} modulos, {cpu})")
+    say(f"{titulo}: {len(trab)} arquivos, {len(falta)} a compilar, {jobs} por vez ({len(mods)} modulos, {cpu})")
     def um_arquivo(t):
         _, cmd, o, s = t
         t0 = time.time(); r = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace")
@@ -389,12 +419,12 @@ def nativo(kit, nativ, work, cpu):
     if erros:
         for s, e in erros: say(f"---- {os.path.basename(s)}\n" + "\n".join(l for l in e.splitlines() if "error" in l or "note:" in l)[:2500])
         die(f"{len(erros)} arquivos nao compilaram")
-    out = os.path.join(work, "libmain.so"); rsp = os.path.join(work, "link.rsp")
+    so = SO[titulo]; out = os.path.join(work, so + ".so"); rsp = os.path.join(work, f"link{pasta}.rsp")
     with open(rsp, "w", encoding="utf-8") as f: f.write("\n".join('"' + t[2].replace("\\", "/") + '"' for t in trab))
-    roda([cxx, f"--target=aarch64-linux-android{API}", "-shared", "-Wl,-soname,libmain.so", "-Wl,--no-undefined", "-Wl,-z,max-page-size=16384", "-Wl,--gc-sections", "-static-libstdc++", "@" + rsp,
+    roda([cxx, f"--target=aarch64-linux-android{API}", "-shared", f"-Wl,-soname,{so}.so", "-Wl,--no-undefined", "-Wl,-z,max-page-size=16384", "-Wl,--gc-sections", "-static-libstdc++", "@" + rsp,
           "-L" + os.path.join(sdl, "SDL3-shared", "libs", "android.arm64-v8a"), "-lSDL3", "-landroid", "-llog", "-lmediandk", "-lz", "-lm", "-ldl", "-o", out])
-    roda([os.path.join(bin_, "llvm-strip.exe"), "--strip-unneeded", "-o", os.path.join(work, "libmain.stripped.so"), out])
-    say(f"libmain.so: {os.path.getsize(os.path.join(work, 'libmain.stripped.so')) / 1e6:.1f} MB em {time.time() - t0:.0f} s")
+    roda([os.path.join(bin_, "llvm-strip.exe"), "--strip-unneeded", "-o", os.path.join(work, so + ".stripped.so"), out])
+    say(f"{so}.so: {os.path.getsize(os.path.join(work, so + '.stripped.so')) / 1e6:.1f} MB em {time.time() - t0:.0f} s")
 
 
 def crc(caminho):
@@ -443,6 +473,8 @@ def ferramentas(kit, nativ, work):
                 if serve(r): poe(os.path.join(d, n), para + "/" + r)
     for n in ("montar.py", "enxuga.py", "remendo.py", "traducao.json"): poe(os.path.join(AQUI, "aparelho", n), "conversor/" + n)
     poe(os.path.join(PORT, "traduzir.py"), "conversor/traduzir.py"); poe(os.path.join(PORT, "packs", TITLE, "pack.toml"), "conversor/pack.toml")
+    us = os.path.join(c, regioes.US); os.makedirs(us)   # a americana: os mesmos ganchos, nos enderecos dela
+    with open(os.path.join(PORT, "packs", TITLE, "pack.toml"), encoding="utf-8") as i, open(os.path.join(us, "pack.toml"), "w", encoding="utf-8", newline="\n") as o: o.write(regioes.texto_us(i.read()))
     arvore(os.path.join(nativ, "recompiler"), "conversor/recompiler", lambda r: r.endswith((".py", ".txt", "rt.h"))); arvore(os.path.join(nativ, "decrypt", "vitadecrypt"), "conversor/vitadecrypt"); poe(os.path.join(nativ, "decrypt", "nidmap.tsv"), "conversor/decrypt/nidmap.tsv")
     # os cabecalhos e as pecas de ligacao que o C gerado usa: os do NDK, e os do proprio clang do aparelho
     ndk = os.path.realpath(um(os.path.join(kit, "ndk", "*", "toolchains", "llvm", "prebuilt", "windows-x86_64"), "NDK")); inc = os.path.join(ndk, "sysroot", "usr", "include"); prova = os.path.join(work, "prova.c")
@@ -456,17 +488,21 @@ def ferramentas(kit, nativ, work):
         if re.match(r"(__std|std|float|limits|__float)", os.path.basename(h)): poe(h, "conversor/sysroot/clang/" + os.path.basename(h))
     for n in ("crtbegin_so.o", "crtend_so.o", "libc.so", "libm.so", "libdl.so"): poe(os.path.join(ndk, "sysroot", "usr", "lib", "aarch64-linux-android", str(API), n), "conversor/sysroot/lib/" + n)
     poe(um(os.path.join(ndk, "lib", "clang", "*", "lib", "linux", "libclang_rt.builtins-aarch64-android.a"), "builtins"), "conversor/sysroot/lib/libclang_rt.builtins.a")
-    # a chave diz se a libjogo.so de um aparelho ainda serve: so muda quando muda algo que entra nela
-    h = hashlib.sha256()
+    # a chave diz se a libjogo.so de um aparelho ainda serve: so muda quando muda algo que entra nela. Uma por versao do jogo
+    h = {t: hashlib.sha256() for t in regioes.TITULOS}
     for d, ds, fs in os.walk(c):
         ds.sort()
-        for n in sorted(fs): p = os.path.join(d, n); h.update(os.path.relpath(p, c).replace(os.sep, "/").encode() + b"\0" + hashlib.sha256(open(p, "rb").read().replace(b"\r\n", b"\n")).digest())
-    chave = h.hexdigest()[:16]
-    with open(os.path.join(c, "chave.txt"), "w") as o: o.write(chave)
+        for n in sorted(fs):
+            p = os.path.join(d, n); r = os.path.relpath(p, c).replace(os.sep, "/"); b = r.encode() + b"\0" + hashlib.sha256(open(p, "rb").read().replace(b"\r\n", b"\n")).digest()
+            if not r.startswith(regioes.US + "/"): h[regioes.EU].update(b)
+            if r != "pack.toml": h[regioes.US].update(b)
+    chave = {t: x.hexdigest()[:16] for t, x in h.items()}
+    for t, d in ((regioes.EU, c), (regioes.US, us)):
+        with open(os.path.join(d, "chave.txt"), "w") as o: o.write(chave[t])
     # Python: a biblioteca padrao sem testes, telas e o que depende da OpenSSL; capstone (a parte em Python e a do Nativ, mesma versao) e pycryptodome
     py = os.path.join(A, "python", "prefix", "lib"); fora = re.compile(r"(test|idlelib|tkinter|turtledemo|ensurepip|pydoc_data|lib2to3|config-|site-packages|sqlite3|lib-dynload/(_test|_xx|xx|_sqlite3|_ssl|_hashlib|_ctypes_test|_codecs_(cn|hk|jp|kr|tw|iso2022)))")
     arvore(os.path.join(py, "python3.14"), "python/lib/python3.14", lambda r: not fora.match(r) and "/test" not in r); sp = "python/lib/python3.14/site-packages/"
-    arvore(os.path.join(nativ, "python", "Lib", "site-packages", "capstone"), sp + "capstone", lambda r: r.endswith(".py"))
+    arvore(os.path.join(NATIV_ORIGINAL["python"], "Lib", "site-packages", "capstone"), sp + "capstone", lambda r: r.endswith(".py"))
     arvore(um(os.path.join(P, "python-pycryptodomex", "lib", "python3.*", "site-packages", "Cryptodome"), "pycryptodomex"), sp + "Cryptodome", lambda r: r.endswith((".py", ".so")) and not r.startswith("SelfTest"))
     for de, para in {"clang/lib/libclang-cpp.so": "", "libllvm/lib/libLLVM.so": "", "libc++/lib/libc++_shared.so": "", "libffi/lib/libffi.so": "", "libiconv/lib/libiconv.so": "", "capstone/lib/libcapstone.so": "",
                      "zlib/lib/libz.so.1.*": "libz.so.1", "zstd/lib/libzstd.so.1.*": "libzstd.so.1", "libxml2/lib/libxml2.so.16.*": "libxml2.so.16"}.items():
@@ -484,8 +520,8 @@ def ferramentas(kit, nativ, work):
     exe = os.path.join(work, "exe"); os.makedirs(exe, exist_ok=True); shutil.copyfile(um(os.path.join(P, "clang", "bin", "clang-[0-9]*"), "clang"), os.path.join(exe, "libd3clang.so")); shutil.copyfile(os.path.join(P, "lld", "bin", "lld"), os.path.join(exe, "libd3lld.so"))
     with open(prova, "w") as o: o.write("#include <Python.h>\nint main(int c, char **v) { return Py_BytesMain(c, v); }\n")
     roda([os.path.join(ndk, "bin", "clang.exe"), f"--target=aarch64-linux-android{API}", "-O2", "-I", os.path.join(A, "python", "prefix", "include", "python3.14"), prova, "-L" + py, "-lpython3.14", "-Wl,-z,max-page-size=16384", "-s", "-o", os.path.join(exe, "libd3python.so")])
-    with open(os.path.join(out, "dados.txt"), "w", encoding="utf-8", newline="\n") as o: o.write(f"versao {chave}\nferramentas {crc(zp):08x} {n}\n" + open(os.path.join(AQUI, "aparelho", "dados.txt"), encoding="utf-8").read())
-    say(f"ferramentas.zip: {os.path.getsize(zp) / 1e6:.1f} MB ({n / 1e6:.0f} MB abertas), chave {chave}"); return out, exe
+    with open(os.path.join(out, "dados.txt"), "w", encoding="utf-8", newline="\n") as o: o.write(f"versao {chave[regioes.EU]}\nversao_us {chave[regioes.US]}\nferramentas {crc(zp):08x} {n}\n" + open(os.path.join(AQUI, "aparelho", "dados.txt"), encoding="utf-8").read())
+    say(f"ferramentas.zip: {os.path.getsize(zp) / 1e6:.1f} MB ({n / 1e6:.0f} MB abertas), chaves {chave}"); return out, exe
 
 
 ZSTD = """BSD License. For Zstandard software. Copyright (c) Meta Platforms, Inc. and affiliates. All rights reserved.
@@ -503,8 +539,8 @@ def licencas(kit, nativ):
         v = os.path.join(P, pacote or "-", "versao.txt"); v = open(v).read().strip() if os.path.isfile(v) else "a do kit"
         r.append("=" * 100 + f"\n{nome}\n" + (T.format(pacote, v) + "\n" if pacote else "") + "=" * 100 + "\n" + (texto or open(um(arq, nome), encoding="utf-8", errors="replace").read()).strip() + "\n")
     d = lambda *a: os.path.join(P, *a)
-    poe("Disgaea 3 Port e Project Nativ (runtime e conversor) - fonte: o repositorio deste projeto", os.path.join(nativ, "LICENSE"))
-    poe("Programas incluidos no Project Nativ", os.path.join(nativ, "THIRD_PARTY.md"))
+    poe("Disgaea 3 Port e Project Nativ (runtime e conversor) - fonte: o repositorio deste projeto", NATIV_ORIGINAL["LICENSE"])
+    poe("Programas incluidos no Project Nativ", NATIV_ORIGINAL["THIRD_PARTY.md"])
     for lib, arq in (("Dear ImGui", "imgui/LICENSE.txt"), ("LibAtrac9", "libatrac9/LICENSE"), ("Monocypher", "monocypher/LICENCE.md"), ("AMD FidelityFX SDK", "fidelityfx/LICENSE.txt")): poe(lib, os.path.join(nativ, "third_party", *arq.split("/")))
     poe("SDL 3", os.path.join(kit, "sdl", "LICENSE.txt")); poe("Python", os.path.join(kit, "aparelho", "python", "prefix", "lib", "python3.14", "LICENSE.txt"))
     poe("LLVM, clang, lld, libc++ e compiler-rt", d("libllvm", "share", "doc", "libllvm", "LICENSE.TXT"), pacote="libllvm")
@@ -537,7 +573,7 @@ def apk(kit, nativ, work):
         z.writestr("assets/licencas.txt", licencas(kit, nativ), zipfile.ZIP_DEFLATED)
         z.write(os.path.join(a, "classes.dex"), "classes.dex", zipfile.ZIP_DEFLATED)
         z.write(os.path.join(aar, "prefab", "modules", "SDL3-shared", "libs", "android.arm64-v8a", "libSDL3.so"), "lib/arm64-v8a/libSDL3.so", zipfile.ZIP_DEFLATED)
-        z.write(os.path.join(work, "libmain.stripped.so"), "lib/arm64-v8a/libmain.so", zipfile.ZIP_DEFLATED)
+        for so in SO.values(): z.write(os.path.join(work, so + ".stripped.so"), f"lib/arm64-v8a/{so}.so", zipfile.ZIP_DEFLATED)
         for f in sorted(os.listdir(exe)): z.write(os.path.join(exe, f), "lib/arm64-v8a/" + f, zipfile.ZIP_DEFLATED)
     roda([os.path.join(bt, "zipalign.exe"), "-f", "-P", "16", "4", os.path.join(a, "base.apk"), os.path.join(a, "alinhado.apk")])
     # a chave deste PC: a mesma sempre, senao o Android recusa atualizar o app por cima (fica fora do git)
@@ -560,8 +596,11 @@ def main():
     p.add_argument("--refaz-listas", action="store_true", help="refaz aparelho/dados.txt e aparelho/traducao.json a partir do jogo preparado neste PC"); x = p.parse_args()
     work = os.path.join(x.kit, "work"); os.makedirs(work, exist_ok=True); nativ = acha_nativ()   # (fora do port: o aapt2 e o NDK tropecam em pastas com acento)
     if x.refaz_listas: lista_de_dados(x.biblioteca); traducao_limpa(x.biblioteca); return
+    limpo, nativ = nativ, nativ_corrigido(nativ, work)
+    for r in ("python", "LICENSE", "THIRD_PARTY.md"): NATIV_ORIGINAL[r] = os.path.join(limpo, r)
     if x.so_ferramentas: ferramentas(x.kit, nativ, work); return
-    if not x.so_apk: nativo(x.kit, nativ, work, x.cpu)
+    if not x.so_apk:
+        for t in regioes.TITULOS: nativo(x.kit, nativ, work, x.cpu, t)
     if not x.so_nativo: apk(x.kit, nativ, work)
 
 
