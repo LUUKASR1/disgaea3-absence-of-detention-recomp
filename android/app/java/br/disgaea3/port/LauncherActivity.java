@@ -112,10 +112,11 @@ public class LauncherActivity extends Activity {
     /** Troca de versao. As configuracoes da outra vao junto na primeira vez, para nao comecar do zero. */
     void usaTitulo(String t) throws IOException {
         if (t.equals(inst.titulo)) return; if (emJogo) throw new Instalador.Aviso("e_emjogo", "");
-        File de = inst.arq("recomp/settings.ini"); abreTitulo(t); prefs().edit().putString("titulo", t).apply(); File para = inst.arq("recomp/settings.ini");
-        if (de.isFile() && !para.exists()) { para.getParentFile().mkdirs(); try (InputStream s = new FileInputStream(de); OutputStream o = new FileOutputStream(para)) { byte[] b = new byte[8192]; for (int r; (r = s.read(b)) > 0; ) o.write(b, 0, r); } }
+        Instalador antes = inst; abreTitulo(t); prefs().edit().putString("titulo", t).apply();
+        for (String n : new String[] { "recomp/settings.ini", "settings_shared.ini" }) { File de = antes.arq(n), para = inst.arq(n); if (!de.isFile() || para.exists()) continue; para.getParentFile().mkdirs(); try (InputStream s = new FileInputStream(de); OutputStream o = new FileOutputStream(para)) { byte[] b = new byte[8192]; for (int r; (r = s.read(b)) > 0; ) o.write(b, 0, r); } }
     }
-    static String nomeTitulo(String t) { return t.equals(Instalador.US) ? "US" : "EU"; }
+    private TextView versaoTxt;
+    String subtitulo() { return "Absence of Detention  •  " + (inst == null ? Instalador.EU : inst.titulo) + " 1.01"; }
 
     // ---- telas
     int dp(float v) { return Math.round(v * getResources().getDisplayMetrics().density * escala()); }
@@ -140,7 +141,7 @@ public class LauncherActivity extends Activity {
         TextView t = txt("DISGAEA 3", 21, TXT); t.setTypeface(Typeface.create("sans-serif-black", Typeface.NORMAL)); t.setLetterSpacing(0.06f); nomes.addView(t);
         View barraOuro = new View(this); barraOuro.setBackground(new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, new int[] { OURO2, CARMIM, 0x00c83246 }));
         LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(dp(150), dp(2)); blp.topMargin = dp(2); blp.bottomMargin = dp(2); nomes.addView(barraOuro, blp);
-        TextView sub = txt("Absence of Detention  •  " + (inst == null ? Instalador.EU : inst.titulo) + " 1.01", 11.5f, OURO2); sub.setSingleLine(true); nomes.addView(sub); topo.addView(nomes, new LinearLayout.LayoutParams(0, -2, 1));
+        TextView sub = txt(subtitulo(), 11.5f, OURO2); versaoTxt = sub; sub.setSingleLine(true); nomes.addView(sub); topo.addView(nomes, new LinearLayout.LayoutParams(0, -2, 1));
         estado = txt("", 11.5f, TXT); estado.setSingleLine(true); estado.setPadding(dp(12), dp(5), dp(12), dp(5)); estado.setBackground(caixa(0xdd0a0c12, OURO, 1, 16)); topo.addView(estado); tudo.addView(topo);
 
         LinearLayout meio = lin(); LinearLayout.LayoutParams ml = new LinearLayout.LayoutParams(-1, 0, 1); ml.topMargin = dp(10); tudo.addView(meio, ml);
@@ -360,7 +361,7 @@ public class LauncherActivity extends Activity {
 
     void mostra() {   // repete enquanto houver trabalho
         if (trabalho == null) { if (recado != null) acabou(); return; }
-        if (progTxt == null) preenche(); menuLigado(false);
+        if (progTxt == null) preenche(); menuLigado(false); if (versaoTxt != null) versaoTxt.setText(subtitulo());   // a instalacao pode trocar de versao no meio
         long f = feito, t = total; String p = passo;
         if (p == null) { progTxt.setText(Textos.t("lendo")); barra.setIndeterminate(true); progArq.setText(""); }
         else if (p.startsWith("montar:")) { barra.setIndeterminate(f <= 0); barra.setProgress((int) f); progTxt.setText(Textos.t("montando") + (f > 0 ? String.format(Locale.ROOT, "   %.0f%%", f / 10.0) : "")); progArq.setText(Textos.t("fase_" + p.substring(7)) + "\n\n" + Textos.t("montando_nota")); }
@@ -371,7 +372,7 @@ public class LauncherActivity extends Activity {
     final Runnable rep = this::mostra;
 
     void atualiza() {
-        boolean tr = trabalho != null; estado.setText(tr ? "●  " + Textos.t("verificando") : "●  " + Textos.t(pronto ? "pronto" : "faltam")); if (tr) estado.setText("●  …"); estado.setTextColor(tr ? OURO : pronto ? VERDE : CARMIM2);
+        boolean tr = trabalho != null; estado.setText(tr ? "●  " + Textos.t("verificando") : "●  " + Textos.t(pronto ? "pronto" : inst != null && inst.jogoOk() ? "a_montar" : "faltam")); if (tr) estado.setText("●  …"); estado.setTextColor(tr ? OURO : pronto ? VERDE : CARMIM2);
         if (!tr && inst != null && tudoPronto() != pronto) monta(true);
     }
 
