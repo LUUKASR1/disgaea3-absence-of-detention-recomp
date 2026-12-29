@@ -34,7 +34,11 @@
 
 > **No game files, updates, firmware, keys, saves, or compiled game code are distributed.** You need your own European PS Vita copy (`PCSB00098 1.01`) + `PSVUPDAT.PUP`. Independent project, not affiliated with the rights holders.
 >
-> **Current release:** **Windows `1.1.7` + [Android `1.6.4`](https://github.com/LUUKASR1/disgaea3-absence-of-detention-recomp/releases/tag/v1.1.7)**. Texture packs are hosted permanently in [v1.1.1](https://github.com/LUUKASR1/disgaea3-absence-of-detention-recomp/releases/tag/v1.1.1) (`vita3k_pack.zip` and `pixel_perfeito_pack.zip`).
+> **Current release:** **Windows `1.1.8` + [Android `1.6.4`](https://github.com/LUUKASR1/disgaea3-absence-of-detention-recomp/releases/tag/v1.1.8)**. Texture packs are hosted permanently in [v1.1.1](https://github.com/LUUKASR1/disgaea3-absence-of-detention-recomp/releases/tag/v1.1.1) (`vita3k_pack.zip` and `pixel_perfeito_pack.zip`).
+
+### 🆕 New in 1.1.8 (Windows)
+
+- 🏆 **Trophies in RecompLauncher:** open the port from [RecompLauncher](https://recomplauncher.com) and each new trophy becomes an achievement, with points. They only appear once RecompLauncher approves the game's list. Windows only for now.
 
 ### 🆕 New in 1.1.7 + Android 1.6.4
 
@@ -96,8 +100,8 @@
 
 ### 📥 Quick Start
 
-- **Windows:** extract `Disgaea3-Port-Windows-v1.1.7.zip` next to [Project Nativ v0.1.6](https://github.com/TheLostPantheon/nativ), add `PSVUPDAT.PUP` inside Nativ once, place your Vita dump (folder, ISO, ZIP, or VPK) beside `port`, run `Preparar Disgaea 3.bat`, then open `Disgaea3Launcher.exe`.
-- **Android:** install `Disgaea3-Android-arm64.apk` from [Android 1.6.4](https://github.com/LUUKASR1/disgaea3-absence-of-detention-recomp/releases/tag/v1.1.7), choose your decrypted Vita EU 1.01 dump (ISO/ZIP/VPK/folder) and `PSVUPDAT.PUP`, tap **BUILD THE GAME**, and play. Guide: [android/LEIA-ME.md](android/LEIA-ME.md).
+- **Windows:** extract `Disgaea3-Port-Windows-v1.1.8.zip` next to [Project Nativ v0.1.6](https://github.com/TheLostPantheon/nativ), add `PSVUPDAT.PUP` inside Nativ once, place your Vita dump (folder, ISO, ZIP, or VPK) beside `port`, run `Preparar Disgaea 3.bat`, then open `Disgaea3Launcher.exe`.
+- **Android:** install `Disgaea3-Android-arm64.apk` from [Android 1.6.4](https://github.com/LUUKASR1/disgaea3-absence-of-detention-recomp/releases/tag/v1.1.8), choose your decrypted Vita EU 1.01 dump (ISO/ZIP/VPK/folder) and `PSVUPDAT.PUP`, tap **BUILD THE GAME**, and play. Guide: [android/LEIA-ME.md](android/LEIA-ME.md).
 
 ### 🤝 Support &amp; Credits
 
@@ -112,7 +116,11 @@ Built on [Project Nativ](https://github.com/TheLostPantheon/nativ) v0.1.6 (GPL-2
 
 > **Nenhum arquivo do jogo, atualização, firmware, chave, save ou código compilado é distribuído.** Você precisa da sua própria cópia europeia de PS Vita (`PCSB00098 1.01`) + `PSVUPDAT.PUP`.
 >
-> **Versão atual:** **Windows `1.1.7` + [Android `1.6.4`](https://github.com/LUUKASR1/disgaea3-absence-of-detention-recomp/releases/tag/v1.1.7)**. Pacotes de textura permanentes na [release v1.1.1](https://github.com/LUUKASR1/disgaea3-absence-of-detention-recomp/releases/tag/v1.1.1).
+> **Versão atual:** **Windows `1.1.8` + [Android `1.6.4`](https://github.com/LUUKASR1/disgaea3-absence-of-detention-recomp/releases/tag/v1.1.8)**. Pacotes de textura permanentes na [release v1.1.1](https://github.com/LUUKASR1/disgaea3-absence-of-detention-recomp/releases/tag/v1.1.1).
+
+### 🆕 Novidades da 1.1.8 (Windows)
+
+- 🏆 **Troféus no RecompLauncher:** abra o port pelo [RecompLauncher](https://recomplauncher.com) e cada troféu novo vira uma conquista, com pontos. Elas só aparecem depois que o RecompLauncher aprovar a lista do jogo. Só no Windows por enquanto.
 
 ### 🆕 Novidades da 1.1.7 + Android 1.6.4
 

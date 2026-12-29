@@ -2,6 +2,7 @@
  * 0x2c40 bytes a partir de 0x83c97cf8. TOTAL e BASE: HP SP ATK DEF INT RES HIT SPD, 64 bits cada. */
 #include "d3_ui.h"
 #include "d3_personagens.h"
+#include "d3_conquistas.h"
 
 #define PARTY 0x83c97cf8u
 #define UNID 0x2c40u
@@ -16,9 +17,9 @@ static int valido(uint32_t u) { const int n = RD16(u + NIVEL); return RD8(u + NO
 static int membro(int i) { return (RD8(un(i) + 0x2c32) || RD8(un(i) + 0x2c3e)) && valido(un(i)); }
 
 static atomic_int golpe, hl_fixo, mult = 1;
-int d3_ch_golpe(int v) { if (v >= 0) atomic_store(&golpe, v); return atomic_load(&golpe); }
-int d3_ch_hl(int v) { if (v >= 0) atomic_store(&hl_fixo, v); return atomic_load(&hl_fixo); }
-int d3_ch_exp(int v) { if (v > 0) atomic_store(&mult, v); return atomic_load(&mult); }
+int d3_ch_golpe(int v) { if (v > 0) d3_conq_cheat(); if (v >= 0) atomic_store(&golpe, v); return atomic_load(&golpe); }
+int d3_ch_hl(int v) { if (v > 0) d3_conq_cheat(); if (v >= 0) atomic_store(&hl_fixo, v); return atomic_load(&hl_fixo); }
+int d3_ch_exp(int v) { if (v > 1) d3_conq_cheat(); if (v > 0) atomic_store(&mult, v); return atomic_load(&mult); }
 
 int d3_p_lista(int *v, int max) { int n = 0; for (int i = 0; i < N && n < max; i++) if (membro(i)) v[n++] = i; return n; }
 void d3_p_nome(int i, char *b, size_t n) { size_t k = 0; for (; k + 1 < n && k < 48; k++) { const uint8_t c = RD8(un(i) + NOME + (uint32_t)k); if (!c) break; b[k] = (char)c; } while (k && ((uint8_t)b[k - 1] & 0xC0) == 0x80 && k + 1 >= n) k--; b[k] = 0; }
@@ -29,6 +30,7 @@ uint32_t d3_p_le(int i, int campo) { const uint32_t u = un(i); if (!campo) retur
 static struct { int tem, nivel; uint64_t exp, base; } visto[N]; static uint64_t hl_visto; static int visto_ok;   /* o quadro anterior; so a thread do jogo */
 int d3_p_poe(Cpu *c, int i, int campo, uint32_t v) {      /* 1: gravou */
 	const uint32_t u = un(i); if (!membro(i)) return 0;
+	d3_conq_cheat();
 	if (v > d3_p_max(campo)) v = d3_p_max(campo);
 	if (campo == 1) { WR32(u + MANA, v); return 1; }
 	if (campo > 1) {                                        /* o total acompanha a base, na mesma diferenca */
@@ -60,6 +62,7 @@ void d3_p_quadro(void) {
 		if (visto_ok && visto[i].tem && (!m || r8(u + EXP) < visto[i].exp)) outro = 1;
 		visto[i].tem = m; if (m) { visto[i].exp = r8(u + EXP); visto[i].base = r8(u + BASE); visto[i].nivel = RD16(u + NIVEL); }
 	}
+	if (outro) d3_conq_save();
 	const uint64_t hl = r8(HL);
 	if (atomic_load(&hl_fixo) && !outro && hl < hl_visto) w8(HL, hl_visto); else hl_visto = hl;
 	visto_ok = 1;

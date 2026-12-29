@@ -408,6 +408,24 @@ static double window_fps_stats(uint64_t now) {
 }
 static void h_create_context(Cpu *c) {   /* (SceNpTrophyContext *,"""),
     ("runtime/core/trophy.c", "\tload_unlocks(x);\n\tx->used = 1;\n", "\tload_unlocks(x);\n\tplatina_atrasada(x);\n\tx->used = 1;\n"),
+    # os trofeus no RecompLauncher (packs/PCSB00098/d3_conquistas.c). A platina fica de fora: completar a lista de la ja vale por ela
+    ("runtime/core/trophy.c",
+     "static void unlock(Ctx *x, int id) {\n",
+     "void (*pack_trofeu)(int id, int antigo); int (*pack_sem_aviso)(void);   /* (D3) o pack ve cada trofeu; e o aviso, se outro programa ja o mostra */\n"
+     "static void unlock(Ctx *x, int id) {\n\tif (pack_trofeu && x->t[id].grade != GRADE_PLATINUM) pack_trofeu(id, 0);\n"),
+    ("runtime/core/trophy.c",
+     "\toverlay_toast_titled(title, x->t[id].name, 4.0);\n",
+     "\tif (x->t[id].grade != GRADE_PLATINUM && pack_sem_aviso && pack_sem_aviso()) return;\n\toverlay_toast_titled(title, x->t[id].name, 4.0);\n"),
+    ("runtime/core/trophy.c",
+     "\tfprintf(stderr, \"    trophy: %s \\\"%s\\\": %d trophies\\n\", comm, x->title, x->count);\n",
+     "\tfor (int id = 0; pack_trofeu && id < MAXTROPHY; id++) if (unlocked(x, id) && x->t[id].grade != GRADE_PLATINUM) pack_trofeu(id, 1);   /* (D3) os que a pessoa ja tinha */\n"
+     "\tfprintf(stderr, \"    trophy: %s \\\"%s\\\": %d trophies\\n\", comm, x->title, x->count);\n"),
+    ("runtime/core/io.c",
+     "static void h_io_open(Cpu *c) {   /* (path, SCE_O_* flags, mode) -> fd */\n",
+     "void (*pack_save_lido)(void);   /* (D3) o jogo abriu um save para ler */\nstatic void h_io_open(Cpu *c) {   /* (path, SCE_O_* flags, mode) -> fd */\n"),
+    ("runtime/core/io.c",
+     "\tint fd = open(hp, mode, 0644), e = errno;\n",
+     "\tint fd = open(hp, mode, 0644), e = errno;\n\tif (pack_save_lido && fd >= 0 && mode == O_RDONLY && !strncmp(gp, \"savedata0:\", 10)) pack_save_lido();\n"),
     # o pulo de quadro do jogo nos golpes (packs/PCSB00098/d3_ritmo.c)
     ("runtime/core/sysmem.c",
      "static void h_time(Cpu *c) { uint64_t t = guest_time_us(); if (A0) WR64(A0, t); RET(0); }\n",
