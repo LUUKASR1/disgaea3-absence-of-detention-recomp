@@ -30,7 +30,7 @@ import java.util.zip.ZipInputStream;
 class Montagem {
     static final long ESPACO = 1100L << 20;
     /** Os executaveis que interessam numa copia do jogo. Quais valem, o montar.py decide pelo conteudo. */
-    static final String[] EXES = { "eboot.bin", "eboot_origin.bin", "libc.suprx", "libfios2.suprx" }, FIRMWARE = { "libgxm_es4", "libgpu_es4", "libscemp4", "libsceavplayer" };
+    static final String[] EXES = { "eboot.bin", "eboot_origin.bin", "libc.suprx", "libfios2.suprx", "eboot.bin.elf", "eboot_origin.bin.elf", "libc.suprx.elf", "libfios2.suprx.elf" }, FIRMWARE = { "libgxm_es4", "libgpu_es4", "libscemp4", "libsceavplayer" };
 
     final Context ctx; final File base, obra, entrada, jogo, ferr; final Instalador inst; private Process proc;
 
