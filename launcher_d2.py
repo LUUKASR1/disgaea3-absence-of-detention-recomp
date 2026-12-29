@@ -7,6 +7,7 @@ import ctypes
 import hashlib
 import io
 import os
+import re
 import struct
 import subprocess
 import time
@@ -142,8 +143,8 @@ UI = {
     "cur_save":    ("Save atual", "Current save", "Partida actual", "現在のセーブ"),
     "backup_now":  ("Fazer backup agora", "Back up now", "Hacer copia ahora", "今すぐバックアップ"),
     "saves_dir":   ("Pasta dos saves", "Saves folder", "Carpeta de partidas", "セーブフォルダー"),
-    "import_zip":  ("Importar (.zip)", "Import (.zip)", "Importar (.zip)", "インポート (.zip)"),
-    "export_zip":  ("Exportar (.zip)", "Export (.zip)", "Exportar (.zip)", "エクスポート (.zip)"),
+    "import_zip":  ("Importar (.zip)", "Import (.zip)", "Importar (.zip)", "インポート"),
+    "export_zip":  ("Exportar (.zip)", "Export (.zip)", "Exportar (.zip)", "エクスポート"),
     "backups":     ("Backups", "Backups", "Copias", "バックアップ"),
     "backup_info": ("Uma cópia é feita sozinha antes de cada partida, quando algo mudou. As 20 últimas automáticas ficam guardadas.",
                     "A copy is made before every session when something changed. The newest 20 auto-backups are kept.",
@@ -394,6 +395,17 @@ _CARRIERS_MAP = str.maketrans(
     "АБВГЕТФХЦЧЩЪЫЬЮЯавгдезиклмнопрсу",
     "ÀÁÂÃÇÉÊÍÓÔÕÚÜÑàáâãçéêíóôõúüñ¡¿ªº",
 )
+
+
+def _quebra_ja(d: ImageDraw.ImageDraw, s: str, f, max_w: int) -> list[str]:
+    """Quebra pela largura em pixels: o japones nao separa palavras com espaco, e cada letra ocupa o dobro."""
+    out, cur = [], ""
+    for tok in re.findall(r"[!-~]+|.", s):
+        if cur and d.textlength(cur + tok, font=f) > max_w and tok not in "、。，．）」』・ー":
+            out.append(cur.rstrip())
+            cur = ""
+        cur += tok if cur or tok != " " else ""
+    return out + [cur] if cur else out
 
 
 def _nfkc(s: str) -> str:
@@ -1136,6 +1148,7 @@ class LauncherD2(tk.Tk):
         lang_k = self.state.get("ui_lang", "en")
         gy_top, gy_bot = py0 + 118, py1 - 14
         view_h = gy_bot - gy_top
+        cd = ImageDraw.Draw(Image.new("RGBA", (1, 1)))
         lines: list[tuple[str, str]] = []
         for n in novs:
             lines.append(("h", f"v{n.get('versao', '')}   •   {n.get('data', '')}"))
@@ -1144,7 +1157,7 @@ class LauncherD2(tk.Tk):
             if isinstance(seq, str):
                 seq = [seq]
             for it in seq:
-                wrapped = textwrap.wrap(str(it), width=92) or [""]
+                wrapped = (_quebra_ja(cd, str(it), _font(12, ja=True), self.CT_W - 110) if lang_k == "ja" else textwrap.wrap(str(it), width=92)) or [""]
                 for wi, wln in enumerate(wrapped):
                     lines.append(("i", f"•  {wln}" if wi == 0 else f"    {wln}"))
             lines.append(("gap", ""))
