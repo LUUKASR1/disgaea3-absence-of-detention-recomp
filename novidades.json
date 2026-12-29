@@ -6,18 +6,22 @@
    "notas": {
     "pt-BR": [
      "Corrigida a queda de 60 para cerca de 30 fps durante os golpes: o jogo se julgava atrasado sem estar e pulava um quadro sim, outro não. Quando o atraso é real, ele ainda pode pular quadros.",
+     "A aba Controles do launcher agora mostra as teclas certas: antes, indicava Z e X, mas o jogo usa Espaço e C.",
      "Depois de atualizar, rode Preparar Disgaea 3.bat para recompilar o jogo: a correção só vale depois desse passo."
     ],
     "en": [
      "Fixed the drop from 60 to about 30 fps during attacks: the game thought it was running late when it wasn't and skipped every other frame. When it really is late, it can still skip frames.",
+     "The launcher's Controls tab now shows the right keys: it listed Z and X, but the game uses Space and C.",
      "After updating, run Preparar Disgaea 3.bat to rebuild the game: the fix only works after this step."
     ],
     "es": [
      "Corregida la caída de 60 a unos 30 fps durante los ataques: el juego creía ir atrasado sin estarlo y saltaba un cuadro sí y otro no. Si el atraso es real, aún puede saltar cuadros.",
+     "La pestaña Controles del launcher ahora muestra las teclas correctas: indicaba Z y X, pero el juego usa Espacio y C.",
      "Después de actualizar, ejecuta Preparar Disgaea 3.bat para recompilar el juego: la corrección solo funciona tras ese paso."
     ],
     "ja": [
      "攻撃中に 60 fps から約 30 fps に落ちる問題を修正しました。実際には遅れていないのに遅延と判定され、1フレームおきに描画が省かれていました。本当に遅れている場合は、これまで通りフレームを省くことがあります。",
+     "ランチャーの「操作」タブに正しいキーを表示するようにしました。以前は Z と X と表示されていましたが、実際は Space と C です。",
      "更新後に Preparar Disgaea 3.bat を実行してゲームを再ビルドしてください。修正はその後に有効になります。"
     ]
    }

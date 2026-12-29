@@ -181,10 +181,10 @@ UI = {
     "pack_zip":    ("Importar pack HD (.zip)", "Import HD pack (.zip)", "Importar pack HD (.zip)", "HDパック(.zip)"),
     "open_tex":    ("Pasta de texturas", "Textures folder", "Carpeta de texturas", "テクスチャフォルダー"),
     "skip_intro":  ("Pular abertura", "Skip intro movies", "Saltar intro", "OPスキップ"),
-    "ctrl_head":   ("No controle, tudo já funciona sem configurar. No teclado, estes são os comandos do jogo.",
-                    "Controllers work automatically. Below are the keyboard controls used by the game.",
-                    "El mando funciona sin configurar. Abajo están los controles de teclado.",
-                    "コントローラーは設定不要です。キーボード操作は以下の通りです。"),
+    "ctrl_head":   ("No controle, tudo já funciona. No teclado, o padrão é este; para trocar, use Opções > Teclas, no jogo.",
+                    "Controllers work automatically. These are the default keys; change them in Options > Keys, in the game.",
+                    "El mando funciona sin configurar. Estas son las teclas por defecto; se cambian en Options > Keys, en el juego.",
+                    "コントローラーは設定不要です。以下は初期設定のキーで、ゲーム内の Options > Keys で変更できます。"),
     "ex_prep":     ("Preparar / Recompilar", "Prepare / Rebuild", "Preparar / Recompilar", "準備 / 再構築"),
     "ex_prep_d":   ("Monta ou atualiza o jogo a partir do dump Vita", "Builds or updates the game from your Vita dump",
                     "Monta o actualiza el juego desde tu dump", "Vitaダンプからゲームを構築"),
@@ -231,19 +231,20 @@ UI = {
 
 LANG_IDX = {"pt-BR": 0, "en": 1, "es": 2, "ja": 3}
 
+# Padroes de teclado do Nativ (runtime/ui/window.c, kb_binds, e os atalhos F1, F2 e F10). Rotulo e tecla na ordem de LANG_IDX.
 KEY_ROWS = [
-    ("D-Pad / Move", "Setas / WASD", "↑ ↓ ← →"),
-    ("Cross (Confirm)", "Confirmar", "Z / Enter"),
-    ("Circle (Cancel)", "Voltar", "X / Esc"),
-    ("Square", "Quadrado", "A"),
-    ("Triangle (Menu/Skip)", "Menu / Pular", "S"),
-    ("L1 / R1", "Gatilhos", "Q / W"),
-    ("L2 / R2", "Camera / Extra", "1 / 2"),
-    ("Start", "Start", "Enter"),
-    ("Select", "Select", "Tab"),
-    ("In-game menu", "Menu do jogo", "F10 / Start+Select"),
-    ("Screenshot", "Captura de tela", "F12"),
-    ("Fast-forward", "Acelerar (segurar)", "Espaço"),
+    (("Andar / cursor", "Move / cursor", "Mover / cursor", "移動 / カーソル"), "W A S D"),
+    (("Direcional", "D-Pad", "Cruceta", "方向キー"), "↑ ↓ ← →"),
+    (("Confirmar", "Confirm", "Confirmar", "決定"), ("Espaço", "Space", "Espacio", "Space")),
+    (("Voltar", "Back", "Volver", "戻る"), "C"),
+    (("Quadrado", "Square", "Cuadrado", "□ボタン"), "F"),
+    (("Menu (Triângulo)", "Menu (Triangle)", "Menú (Triángulo)", "メニュー (△)"), "E"),
+    (("L / R", "L / R", "L / R", "L / R"), "Q / R"),
+    (("Start", "Start", "Start", "START"), "Enter"),
+    (("Select", "Select", "Select", "SELECT"), "Tab"),
+    (("Menu do port", "Port menu", "Menú del port", "移植版メニュー"), "F10"),
+    (("Contador de FPS", "FPS counter", "Contador de FPS", "FPS表示"), "F1"),
+    (("Resolução interna", "Internal resolution", "Resolución interna", "内部解像度"), "F2"),
 ]
 
 # ---------------------------------------------------------------------------
@@ -1351,13 +1352,15 @@ class LauncherD2(tk.Tk):
 
         col_w = (self.CT_W - 48) // 2
         y_base = py0 + 54
-        for i, (en_l, pt_l, key_txt) in enumerate(KEY_ROWS):
+        li = LANG_IDX.get(self.state.get("ui_lang", "en"), 1)
+        for i, (lbls, key_txt) in enumerate(KEY_ROWS):
             r, c = divmod(i, 2)
             bx = px0 + 18 + c * (col_w + 12)
             by = y_base + r * 54
             _draw_panel(img, (bx, by, bx + col_w, by + 44), 10, pal["row"], pal["row"], pal["row_border"], pal["row_border"], 1)
-            lbl = pt_l if self.state.get("ui_lang") == "pt-BR" else en_l
-            self._txt(d, (bx + 16, by + 22), lbl, 13, pal["fg"], bold=True, anchor="lm")
+            if isinstance(key_txt, tuple):
+                key_txt = key_txt[li]
+            self._txt(d, (bx + 16, by + 22), lbls[li], 13, pal["fg"], bold=True, anchor="lm")
             self._txt(d, (bx + col_w - 16, by + 22), key_txt, 13, pal["gold_hi"], bold=True, anchor="rm")
 
         # Opcoes de jogo: Pular abertura & Idioma do texto
