@@ -21,7 +21,7 @@ if str(PORT) not in sys.path:
     sys.path.insert(0, str(PORT))
 
 EXCLUIR_DIR = {
-    ".git", "android", "_build", "_diag", "dist", "saves_backup",
+    ".git", "android", "_build", "_diag", "dist", "saves_backup", "relatorios",
     "__pycache__", "texturas_vita3k", "_obra", "ferramentas/python",
 }
 EXCLUIR_ARQ = {

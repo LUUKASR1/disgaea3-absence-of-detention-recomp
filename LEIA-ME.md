@@ -180,6 +180,7 @@ Cada textura é achada pela **assinatura exata** que o próprio Vita3K usa no no
 
 - `session.log` e `gaps.json` em `%LOCALAPPDATA%\ProjectNativ\Nativ\library\decrypted\PCSB00098\recomp`.
 - Logs do port: `port\preparar.log`, `port\launcher.log`.
+- **Extras > Criar relatório (logs)** junta tudo isso, as opções e os dados da placa de vídeo em `port\relatorios\disgaea3-relatorio-*.zip`. O nome de usuário do Windows é ocultado nos caminhos e nada é enviado.
 - Não adicione as pastas do dump pelo launcher do Nativ: ele exige licença para a atualização e o `eboot.bin` dela foi alterado pelo dumper. O `preparar.py` usa o original e não mexe no dump.
 
 ## Estado validado (26/12/2026)

@@ -417,6 +417,111 @@ def launch_game(paths, state, cfg):
     return proc, logf, cmd
 
 
+# ---- relatorio de problema: logs, configuracoes e dados do PC em um ZIP local (nada e enviado)
+REPORT_DIR = PORT_DIR / "relatorios"
+_REPORT_HEAD, _REPORT_TAIL = 1 << 20, 4 << 20   # de um log enorme vao o comeco e o fim
+
+
+def _oculta_usuario(texto):
+    """Troca o nome do usuario do Windows nos caminhos (C:\\Users\\nome): o relatorio costuma ir para uma issue publica."""
+    return re.sub(r"(?i)([a-z]:[\\/]+(?:users|documents and settings)[\\/]+)[^\\/\r\n\"'<>|:*?]+", r"\1<usuario>", texto)
+
+
+def _le_log(path):
+    with open(path, "rb") as f:
+        tam = f.seek(0, os.SEEK_END)
+        f.seek(0)
+        if tam <= _REPORT_HEAD + _REPORT_TAIL:
+            data = f.read()
+        else:
+            data = f.read(_REPORT_HEAD)
+            f.seek(tam - _REPORT_TAIL)
+            data += b"\n\n[... %d bytes cortados ...]\n\n" % (tam - _REPORT_HEAD - _REPORT_TAIL) + f.read()
+    return data.decode("utf-8", errors="replace")
+
+
+def placas_de_video():
+    """[(nome, versao do driver, data do driver)], pelo registro do Windows."""
+    if os.name != "nt":
+        return []
+    import winreg
+    out = []
+    try:
+        raiz = winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, r"SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}")
+    except OSError:
+        return out
+    with raiz:
+        for i in range(winreg.QueryInfoKey(raiz)[0]):
+            nome = winreg.EnumKey(raiz, i)
+            if not nome.isdigit():
+                continue
+            try:
+                with winreg.OpenKey(raiz, nome) as k:
+                    def valor(v):
+                        try:
+                            return str(winreg.QueryValueEx(k, v)[0])
+                        except OSError:
+                            return "?"
+                    placa = (valor("DriverDesc"), valor("DriverVersion"), valor("DriverDate"))
+            except OSError:
+                continue
+            if placa[0] != "?" and placa not in out:
+                out.append(placa)
+    return out
+
+
+def info_relatorio(paths, cfg, rodando=False):
+    linhas = [f"Disgaea 3 port {versao_instalada()}  ({TITLE_ID})", f"Data: {datetime.now():%Y-%m-%d %H:%M:%S}"]
+    if os.name == "nt":
+        v = sys.getwindowsversion()
+        linhas.append(f"Windows: {v.major}.{v.minor}.{v.build}")
+    linhas.append(f"CPU: {os.environ.get('PROCESSOR_IDENTIFIER', '?')} ({os.cpu_count()} threads)")
+    placas = placas_de_video()
+    linhas += [f"Placa de video: {n} | driver {v} | {d}" for n, v, d in placas] or ["Placa de video: ?"]
+    linhas.append(f"Monitor: altura {screen_scale()[1]} px, {monitor_hz()} Hz")
+    linhas.append(f"Instalado: {is_installed(paths)}   Jogo aberto agora: {bool(rodando)}")
+    exe = _mtime(paths["exe"])
+    linhas.append("game_host.exe: " + (f"{datetime.fromtimestamp(exe):%Y-%m-%d %H:%M:%S}" if exe > 0 else "ausente"))
+    linhas.append(f"Nativ: {paths.get('nativ')}")
+    linhas += ["", "Opcoes:"] + [f"  {k} = {v}" for k, v in sorted(load_state(paths, cfg).items())]
+    return "\n".join(linhas) + "\n"
+
+
+def criar_relatorio(paths, cfg, dest_dir=None, rodando=False):
+    """Cria o ZIP do relatorio; devolve (caminho, nomes incluidos, nomes ausentes)."""
+    dest_dir = Path(dest_dir or REPORT_DIR)
+    dest_dir.mkdir(parents=True, exist_ok=True)
+    arquivos = (
+        ("session.log", paths["session"]), ("session.prev.log", paths["prev"]), ("gaps.json", paths["recomp"] / "gaps.json"),
+        ("launcher.log", LOG_PATH), ("preparar.log", PORT_DIR / "preparar.log"),
+        ("preparar_launcher.log", PORT_DIR / "preparar_launcher.log"),
+        ("settings_jogo.ini", paths["settings"]), ("settings_geral.ini", paths["shared"]), ("launcher_config.json", CONFIG_PATH),
+    )
+    dest = dest_dir / f"disgaea3-relatorio-{datetime.now():%Y%m%d-%H%M%S}.zip"
+    tmp = dest.with_suffix(".tmp")
+    incluidos, ausentes = [], []
+    try:
+        with zipfile.ZipFile(tmp, "w", zipfile.ZIP_DEFLATED) as z:
+            for nome, origem in arquivos:
+                try:
+                    texto = _le_log(origem)
+                except FileNotFoundError:
+                    ausentes.append(nome)
+                    continue
+                except OSError as e:
+                    ausentes.append(f"{nome} ({type(e).__name__})")
+                    continue
+                z.writestr(nome, _oculta_usuario(texto))
+                incluidos.append(nome)
+            info = info_relatorio(paths, cfg, rodando) + "\nArquivos ausentes: " + (", ".join(ausentes) or "nenhum") + "\n"
+            z.writestr("info.txt", _oculta_usuario(info))
+            incluidos.append("info.txt")
+        os.replace(tmp, dest)
+    finally:
+        tmp.unlink(missing_ok=True)
+    return dest, incluidos, ausentes
+
+
 _SAVE_FILE_RE = re.compile(r"^(?:data\d{4}_\d+\.bin|\.slot\d+)$")
 
 
@@ -2131,6 +2236,18 @@ def selftest():
         ex = export_saves(sd, td / "export")
         assert (ex / "data0000_0.bin").read_bytes() == b"imported"
         print("[selftest] saves ok")
+        rc = td / "recomp"; rc.mkdir()
+        (rc / "session.log").write_bytes(b"open C:\\Users\\Fulano de Tal\\x.dat\n" + b"a" * (_REPORT_HEAD + _REPORT_TAIL) + b"\nfim do log\n")
+        write_ini(rc / "settings.ini", {"skip_movies": "0"})
+        fake = dict(resolve_paths(), recomp=rc, session=rc / "session.log", prev=rc / "session.prev.log", settings=rc / "settings.ini", shared=rc / "nada.ini")
+        rel, inc, aus = criar_relatorio(fake, load_config(), td / "rel")
+        with zipfile.ZipFile(rel) as zr:
+            assert zr.testzip() is None and set(zr.namelist()) == set(inc) and "session.prev.log" in aus
+            s = zr.read("session.log").decode("utf-8")
+            assert "Fulano" not in s and "<usuario>\\x.dat" in s and "bytes cortados" in s and s.endswith("fim do log\n")
+            assert "skip_movies = False" in zr.read("info.txt").decode("utf-8")
+        assert _oculta_usuario('"C:\\\\Users\\\\Ana\\\\y"') == '"C:\\\\Users\\\\<usuario>\\\\y"'
+        print(f"[selftest] relatorio ok, {len(placas_de_video())} placa(s) de video")
         if os.name == "nt":
             py_cmd = python_command()
             if py_cmd:

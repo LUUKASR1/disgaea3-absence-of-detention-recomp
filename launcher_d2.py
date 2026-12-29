@@ -204,9 +204,17 @@ UI = {
     "ex_cache_d":  ("Resolve imagem estranha após trocar placa/driver", "Fixes odd visuals after GPU or driver updates",
                     "Arregla fallos tras cambiar GPU o driver", "GPU変更後の表示乱れを解消"),
     "ex_cache_ok": ("Cache de vídeo limpo.", "Video cache cleared.", "Caché de vídeo vaciada.", "キャッシュを消去しました。"),
-    "ex_logs":     ("Relatórios (logs)", "Logs", "Registros", "ログ"),
-    "ex_logs_d":   ("Abre os logs para investigar problemas", "Opens the logs used to troubleshoot issues",
-                    "Abre los registros para ver problemas", "ログフォルダーを開く"),
+    "ex_logs":     ("Criar relatório (logs)", "Create report (logs)", "Crear informe (registros)", "レポート作成 (ログ)"),
+    "ex_logs_d":   ("Junta logs, opções e placa de vídeo em um ZIP", "Packs logs, settings and GPU info into a ZIP",
+                    "Reúne registros, opciones y GPU en un ZIP", "ログ・設定・GPU情報をZIPに保存"),
+    "ex_logs_ok":  ("Relatório criado:\n{p}\n\nEnvie esse ZIP junto com a descrição do problema. Nada foi enviado automaticamente.",
+                    "Report created:\n{p}\n\nSend this ZIP along with a description of the problem. Nothing was sent automatically.",
+                    "Informe creado:\n{p}\n\nEnvía este ZIP junto con la descripción del problema. No se ha enviado nada automáticamente.",
+                    "レポートを作成しました:\n{p}\n\n問題の説明と一緒にこのZIPを送ってください。自動送信はされていません。"),
+    "ex_logs_no":  ("Aviso: o session.log não foi encontrado. Abra o jogo pelo launcher, repita o problema e crie o relatório de novo.",
+                    "Warning: session.log was not found. Start the game from the launcher, reproduce the problem and create the report again.",
+                    "Aviso: no se encontró session.log. Abre el juego desde el launcher, repite el problema y crea el informe de nuevo.",
+                    "警告: session.log が見つかりません。ランチャーからゲームを起動して問題を再現し、もう一度レポートを作成してください。"),
     "ex_readme":   ("Leia-me", "Read me", "Léeme", "説明書"),
     "ex_readme_d": ("Novidades e instruções desta versão", "Guide and details for this release",
                     "Guía e instrucciones de esta versión", "このバージョンの説明"),
@@ -1843,10 +1851,23 @@ class LauncherD2(tk.Tk):
         messagebox.showinfo(self._t("ok"), self.msg_text)
 
     def _open_logs(self):
+        """Junta os logs, as opcoes e os dados do PC em um ZIP e mostra o arquivo no Explorador."""
         try:
-            os.startfile(str(self.core.PORT_DIR))
+            dest, incluidos, _ = self.core.criar_relatorio(self.paths, self.cfg, rodando=self._game_running())
         except Exception as e:
             messagebox.showerror(self._t("error"), str(e))
+            return
+        self.msg_text = dest.name
+        self._render()
+        try:
+            subprocess.Popen(f'explorer /select,"{dest}"')
+        except OSError:
+            pass
+        msg = self._u("ex_logs_ok").format(p=dest)
+        if "session.log" in incluidos:
+            messagebox.showinfo(self._t("ok"), msg)
+        else:
+            messagebox.showwarning(self._t("info"), msg + "\n\n" + self._u("ex_logs_no"))
 
     def _open_readme(self):
         p = self.core.PORT_DIR / "LEIA-ME.md"

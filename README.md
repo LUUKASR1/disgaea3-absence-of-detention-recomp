@@ -34,7 +34,11 @@
 
 > **No game files, updates, firmware, keys, saves, or compiled game code are distributed.** You need your own European PS Vita copy (`PCSB00098 1.01`) + `PSVUPDAT.PUP`. Independent project, not affiliated with the rights holders.
 >
-> **Current release:** **Windows `1.1.8` + [Android `1.6.5`](https://github.com/LUUKASR1/disgaea3-absence-of-detention-recomp/releases/tag/android-v1.6.5)**. Texture packs are hosted permanently in [v1.1.1](https://github.com/LUUKASR1/disgaea3-absence-of-detention-recomp/releases/tag/v1.1.1) (`vita3k_pack.zip` and `pixel_perfeito_pack.zip`).
+> **Current release:** **Windows `1.1.9` + [Android `1.6.5`](https://github.com/LUUKASR1/disgaea3-absence-of-detention-recomp/releases/tag/android-v1.6.5)**. Texture packs are hosted permanently in [v1.1.1](https://github.com/LUUKASR1/disgaea3-absence-of-detention-recomp/releases/tag/v1.1.1) (`vita3k_pack.zip` and `pixel_perfeito_pack.zip`).
+
+### 🆕 New in 1.1.9 (Windows)
+
+- 🧾 **One-click problem report:** `Extras > Create report (logs)` packs the game and launcher logs, settings and graphics card details into a ZIP in `port\relatorios`. Nothing is sent, and your Windows user name is hidden in the file paths.
 
 ### 🆕 New in Android 1.6.5
 
@@ -105,12 +109,12 @@
 
 ### 📥 Quick Start
 
-- **Windows:** extract `Disgaea3-Port-Windows-v1.1.8.zip` next to [Project Nativ v0.1.6](https://github.com/TheLostPantheon/nativ), add `PSVUPDAT.PUP` inside Nativ once, place your Vita dump (folder, ISO, ZIP, or VPK) beside `port`, run `Preparar Disgaea 3.bat`, then open `Disgaea3Launcher.exe`.
+- **Windows:** extract `Disgaea3-Port-Windows-v1.1.9.zip` next to [Project Nativ v0.1.6](https://github.com/TheLostPantheon/nativ), add `PSVUPDAT.PUP` inside Nativ once, place your Vita dump (folder, ISO, ZIP, or VPK) beside `port`, run `Preparar Disgaea 3.bat`, then open `Disgaea3Launcher.exe`.
 - **Android:** install `Disgaea3-Android-arm64.apk` from [Android 1.6.5](https://github.com/LUUKASR1/disgaea3-absence-of-detention-recomp/releases/tag/android-v1.6.5), choose your decrypted Vita EU 1.01 dump (ISO/ZIP/VPK/folder) and `PSVUPDAT.PUP`, tap **BUILD THE GAME**, and play. Guide: [android/LEIA-ME.md](android/LEIA-ME.md).
 
 ### 🤝 Support &amp; Credits
 
-Open an [issue](https://github.com/LUUKASR1/disgaea3-absence-of-detention-recomp/issues) with logs (`port\preparar.log` / `session.log`).
+Open an [issue](https://github.com/LUUKASR1/disgaea3-absence-of-detention-recomp/issues) with the ZIP from `Extras > Create report (logs)`.
 🙏 **Thanks &amp; contributions:** huge thanks to everyone reporting bugs, testing, and sharing logs on [GitHub Issues](https://github.com/LUUKASR1/disgaea3-absence-of-detention-recomp/issues) (including [@Aielcit](https://github.com/Aielcit)), and special thanks to **`jhonatankiller1987`** (Discord &amp; Reddit) for constantly testing builds and sending logs.
 ☕ Optional support: [Buy Me a Coffee](https://buymeacoffee.com/LUUKASR).
 Built on [Project Nativ](https://github.com/TheLostPantheon/nativ) v0.1.6 (GPL-2.0+); PT-BR base and PS3 textures come from [disgaea3-absence-of-justice-recomp](https://github.com/LUUKASR1/disgaea3-absence-of-justice-recomp). [Manual](LEIA-ME.md) · [Code signing policy](CODE_SIGNING_POLICY.md) · [License](LICENSE)
@@ -121,7 +125,11 @@ Built on [Project Nativ](https://github.com/TheLostPantheon/nativ) v0.1.6 (GPL-2
 
 > **Nenhum arquivo do jogo, atualização, firmware, chave, save ou código compilado é distribuído.** Você precisa da sua própria cópia europeia de PS Vita (`PCSB00098 1.01`) + `PSVUPDAT.PUP`.
 >
-> **Versão atual:** **Windows `1.1.8` + [Android `1.6.5`](https://github.com/LUUKASR1/disgaea3-absence-of-detention-recomp/releases/tag/android-v1.6.5)**. Pacotes de textura permanentes na [release v1.1.1](https://github.com/LUUKASR1/disgaea3-absence-of-detention-recomp/releases/tag/v1.1.1).
+> **Versão atual:** **Windows `1.1.9` + [Android `1.6.5`](https://github.com/LUUKASR1/disgaea3-absence-of-detention-recomp/releases/tag/android-v1.6.5)**. Pacotes de textura permanentes na [release v1.1.1](https://github.com/LUUKASR1/disgaea3-absence-of-detention-recomp/releases/tag/v1.1.1).
+
+### 🆕 Novidades da 1.1.9 (Windows)
+
+- 🧾 **Relatório de problema em um clique:** `Extras > Criar relatório (logs)` junta os logs do jogo e do launcher, as opções e os dados da placa de vídeo em um ZIP em `port\relatorios`. Nada é enviado, e o nome de usuário do Windows é ocultado nos caminhos.
 
 ### 🆕 Novidades do Android 1.6.5
 

@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """Compila o launcher (iniciar.py) em um unico .exe com icone e metadados."""
+import os
 import shutil
 import subprocess
 import sys
@@ -24,10 +25,11 @@ def main():
         import PyInstaller  # noqa: F401
     except ImportError:
         raise SystemExit("PyInstaller nao instalado. Execute: python -m pip install pyinstaller")
-    if WORK.exists():
-        shutil.rmtree(WORK)
-    if DIST.exists():
-        shutil.rmtree(DIST)
+    # so o que e do launcher: _build tambem guarda as releases prontas, e dist, o APK do Android
+    if (WORK / NAME).exists():
+        shutil.rmtree(WORK / NAME)
+    for old in (WORK / f"{NAME}.spec", DIST / f"{NAME}.exe"):
+        old.unlink(missing_ok=True)
     cmd = [
         sys.executable, "-m", "PyInstaller",
         "--noconfirm", "--clean", "--onefile", "--windowed",
@@ -48,7 +50,10 @@ def main():
     subprocess.run(cmd, cwd=str(ROOT), check=True)
     built = DIST / f"{NAME}.exe"
     target = ROOT / f"{NAME}.exe"
-    shutil.copy2(built, target)
+    # troca o arquivo em vez de gravar por cima: o .exe da release pode ser um hard link deste (empacotar_release.py)
+    tmp = target.with_suffix(".exe.tmp")
+    shutil.copy2(built, tmp)
+    os.replace(tmp, target)
     print(f"OK: {target} ({target.stat().st_size / (1024 * 1024):.1f} MB)")
 
 

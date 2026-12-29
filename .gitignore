@@ -5,6 +5,7 @@ saves_backup/
 # Logs e configuracao local do launcher
 *.log
 launcher_config.json
+relatorios/
 __pycache__/
 *.pyc
 # Pillow instalado localmente pelo Ampliar Texturas HD.bat (baixado do PyPI quando falta)

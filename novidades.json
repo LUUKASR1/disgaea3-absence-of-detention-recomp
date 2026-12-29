@@ -1,6 +1,28 @@
 {
  "versoes": [
   {
+   "versao": "1.1.9",
+   "data": "2026-12-29",
+   "notas": {
+    "pt-BR": [
+     "Novo botão Extras > Criar relatório (logs): junta os logs do jogo e do launcher, as opções e os dados da placa de vídeo e do driver em um ZIP na pasta relatorios. Nada é enviado, e o nome de usuário do Windows é ocultado.",
+     "O jogo em si não mudou: quem vem da 1.1.8 não precisa preparar de novo. De uma versão anterior, rode Preparar Disgaea 3.bat uma vez."
+    ],
+    "en": [
+     "New Extras > Create report (logs) button: packs the game and launcher logs, settings, and graphics card and driver details into a ZIP in the relatorios folder. Nothing is sent, and your Windows user name is hidden.",
+     "The game itself is unchanged: coming from 1.1.8, there is no need to prepare it again. From an older version, run Preparar Disgaea 3.bat once."
+    ],
+    "es": [
+     "Nuevo botón Extras > Crear informe (registros): reúne los registros del juego y del launcher, las opciones y los datos de la tarjeta gráfica y del driver en un ZIP en la carpeta relatorios. No se envía nada y se oculta tu nombre de usuario de Windows.",
+     "El juego no cambia: si vienes de la 1.1.8, no hace falta prepararlo de nuevo. Desde una versión anterior, ejecuta Preparar Disgaea 3.bat una vez."
+    ],
+    "ja": [
+     "「レポート作成 (ログ)」ボタンを追加: ゲームとランチャーのログ、設定、GPUとドライバーの情報を relatorios フォルダーのZIPにまとめます。自動送信はされず、Windowsのユーザー名は隠されます。",
+     "ゲーム本体に変更はありません。1.1.8 からの更新では再準備は不要です。それより前の版からの場合は Preparar Disgaea 3.bat を一度実行してください。"
+    ]
+   }
+  },
+  {
    "versao": "1.1.8",
    "data": "2026-12-29",
    "notas": {
