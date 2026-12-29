@@ -92,6 +92,23 @@ def para_elf(b):
     except (struct.error, zlib.error): return None
 
 
+# o dumper mai_moe acrescenta ao codigo da 1.01 um trecho que carrega o mai.suprx, e troca duas palavras para passar por ele: o
+# tamanho original do codigo, onde os dados comecam no arquivo e as duas palavras originais (endereco no codigo, valor)
+CODIGO, DADOS, PALAVRAS = 0x27d094, 0x27d180, ((0x24c8a0, 0x812321bd), (0x24d070, 0xfb235848))
+
+
+def sem_dumper(e):
+    """O eboot.bin da 1.01 sem o trecho do dumper; None quando nao e esse caso. Quem diz se ficou igual ao original e o SHA-256."""
+    try:
+        ph, = struct.unpack_from("<I", e, 28); (_, o0, _, _, t0, _, _, _), (_, o1, _, _, t1, _, _, _) = struct.iter_unpack("<8I", e[ph:ph + 64])
+        if struct.unpack_from("<H", e, 44)[0] != 2 or t0 <= CODIGO or t0 > CODIGO + 0x1000 or o0 + CODIGO > DADOS or o1 + t1 > len(e): return None
+        cab = bytearray(e[:o0]); struct.pack_into("<II", cab, ph + 16, CODIGO, CODIGO); struct.pack_into("<I", cab, ph + 32 + 4, DADOS)
+        cod = bytearray(e[o0:o0 + CODIGO])
+        for a, v in PALAVRAS: struct.pack_into("<I", cod, a, v)
+        return bytes(cab + cod).ljust(DADOS, b"\0") + e[o1:]
+    except (struct.error, ValueError): return None
+
+
 def do_firmware(pup, elf):
     """Os quatro modulos do firmware que o jogo usa, tirados do PSVUPDAT.PUP do usuario (vitadecrypt, do Nativ)."""
     try: import Crypto   # noqa: F401
@@ -127,6 +144,9 @@ def entrada(obra, sha_jogo, and_):
         e = para_elf(le(p))
         if e is None: cifrado.append(os.path.basename(p)); continue
         h = hashlib.sha256(e).hexdigest(); claro.append(os.path.basename(p)); diz(f"{claro[-1]}: em claro, sha256 {h}")
+        if "eboot.bin" in falta and h != sha_jogo:
+            o = sem_dumper(e)
+            if o and hashlib.sha256(o).hexdigest() == sha_jogo: e, h = o, sha_jogo; diz(f"{claro[-1]}: alterado pelo dumper; voltou ao original da 1.01")
         for n, s in list(falta.items()):
             if h == s: grava(os.path.join(elf, n + ".elf"), e); del falta[n]
     eboot = lambda l: any(n.startswith("eboot") for n in l)
