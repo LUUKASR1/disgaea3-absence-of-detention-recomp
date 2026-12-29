@@ -56,7 +56,7 @@ public class LauncherActivity extends Activity {
     static final int FUNDO = 0xff0a0c12, PAINEL = 0xe611141e, PAINEL2 = 0xff161a26, BORDA = 0xff3e4554, TXT = 0xfff2eee4, SUAVE = 0xffb5bdcb,
         CARMIM = 0xffc83246, CARMIM2 = 0xff7c1828, CARMIM_SEL = 0xffa32638, CARMIM_SEL2 = 0xff5f1320, OURO = 0xffd9a648, OURO2 = 0xfff0c35e,
         CIANO = 0xff38bdf8, VERDE = 0xff4ade80;
-    static final int P_ARQUIVO = 1, P_PASTA = 2, P_BACKUP = 3, P_RESTAURA = 4, P_PUP = 5;
+    static final int P_ARQUIVO = 1, P_PASTA = 2, P_BACKUP = 3, P_RESTAURA = 4, P_PUP = 5, P_RELATORIO = 6;
     static volatile boolean emJogo;
 
     /** O trabalho em andamento fica fora da Activity: girar a tela ou abrir o seletor nao o interrompe. */
@@ -70,7 +70,7 @@ public class LauncherActivity extends Activity {
         super.onCreate(b); viva = this;
         emJogo = getIntent().getBooleanExtra("em_jogo", false);
         getWindow().setStatusBarColor(FUNDO); getWindow().setNavigationBarColor(FUNDO);
-        try { inst = new Instalador(this); mont = new Montagem(this, inst); } catch (IOException e) { erroInicial = e.toString(); Log.e("Disgaea3", "launcher", e); }
+        try { abreTitulo(prefs().getString("titulo", Instalador.EU)); } catch (IOException e) { erroInicial = e.toString(); Log.e("Disgaea3", "launcher", e); }
         String l = ini("ui_lang", null); if (l == null) { String s = Locale.getDefault().getLanguage(); l = s.equals("pt") ? "pt-BR" : s; }
         Textos.idioma = 1; for (int i = 0; i < 4; i++) if (Textos.IDS[i].equals(l)) Textos.idioma = i;
         if (b != null) pagina = b.getString("pagina", pagina); else if (inst == null || !tudoPronto()) pagina = "dados";
@@ -78,7 +78,7 @@ public class LauncherActivity extends Activity {
     }
     @Override protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent); setIntent(intent);
-        if (intent.getBooleanExtra("em_jogo", false)) emJogo = true;
+        emJogo = intent.getBooleanExtra("em_jogo", false);   // sem a marca, o jogo terminou (Disgaea3Activity.voltaAoLauncher)
         if (inst != null) monta(true);
     }
     @Override protected void onSaveInstanceState(Bundle b) { super.onSaveInstanceState(b); b.putString("pagina", pagina); }
@@ -103,6 +103,20 @@ public class LauncherActivity extends Activity {
         return super.onKeyDown(k, e);
     }
 
+    // ---- a versao do jogo: europeia ou americana, cada uma com os proprios dados, programa e saves
+    android.content.SharedPreferences prefs() { return getSharedPreferences("launcher", MODE_PRIVATE); }
+    void abreTitulo(String t) throws IOException {
+        if (Cofre.K.isEmpty()) try (BufferedReader r = new BufferedReader(new InputStreamReader(getAssets().open("formatos.txt"), StandardCharsets.US_ASCII))) { for (String l; (l = r.readLine()) != null; ) { String[] p = l.split(" "); byte[] b = new byte[p[1].length() / 2]; for (int k = 0; k < b.length; k++) b[k] = (byte) Integer.parseInt(p[1].substring(2 * k, 2 * k + 2), 16); Cofre.K.put(p[0], b); } }
+        Instalador i = new Instalador(this, t); if (inst != null) i.cancelar = inst.cancelar; mont = new Montagem(this, i); inst = i; if (emUso != null) emUso = i;
+    }
+    /** Troca de versao. As configuracoes da outra vao junto na primeira vez, para nao comecar do zero. */
+    void usaTitulo(String t) throws IOException {
+        if (t.equals(inst.titulo)) return; if (emJogo) throw new Instalador.Aviso("e_emjogo", "");
+        File de = inst.arq("recomp/settings.ini"); abreTitulo(t); prefs().edit().putString("titulo", t).apply(); File para = inst.arq("recomp/settings.ini");
+        if (de.isFile() && !para.exists()) { para.getParentFile().mkdirs(); try (InputStream s = new FileInputStream(de); OutputStream o = new FileOutputStream(para)) { byte[] b = new byte[8192]; for (int r; (r = s.read(b)) > 0; ) o.write(b, 0, r); } }
+    }
+    static String nomeTitulo(String t) { return t.equals(Instalador.US) ? "US" : "EU"; }
+
     // ---- telas
     int dp(float v) { return Math.round(v * getResources().getDisplayMetrics().density * escala()); }
     float escala() { float h = Math.min(getResources().getDisplayMetrics().heightPixels, getResources().getDisplayMetrics().widthPixels) / getResources().getDisplayMetrics().density; return Math.max(0.85f, Math.min(1.5f, h / 400f)); }
@@ -126,7 +140,7 @@ public class LauncherActivity extends Activity {
         TextView t = txt("DISGAEA 3", 21, TXT); t.setTypeface(Typeface.create("sans-serif-black", Typeface.NORMAL)); t.setLetterSpacing(0.06f); nomes.addView(t);
         View barraOuro = new View(this); barraOuro.setBackground(new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, new int[] { OURO2, CARMIM, 0x00c83246 }));
         LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(dp(150), dp(2)); blp.topMargin = dp(2); blp.bottomMargin = dp(2); nomes.addView(barraOuro, blp);
-        TextView sub = txt("Absence of Detention  •  PCSB00098 1.01", 11.5f, OURO2); sub.setSingleLine(true); nomes.addView(sub); topo.addView(nomes, new LinearLayout.LayoutParams(0, -2, 1));
+        TextView sub = txt("Absence of Detention  •  " + (inst == null ? Instalador.EU : inst.titulo) + " 1.01", 11.5f, OURO2); sub.setSingleLine(true); nomes.addView(sub); topo.addView(nomes, new LinearLayout.LayoutParams(0, -2, 1));
         estado = txt("", 11.5f, TXT); estado.setSingleLine(true); estado.setPadding(dp(12), dp(5), dp(12), dp(5)); estado.setBackground(caixa(0xdd0a0c12, OURO, 1, 16)); topo.addView(estado); tudo.addView(topo);
 
         LinearLayout meio = lin(); LinearLayout.LayoutParams ml = new LinearLayout.LayoutParams(-1, 0, 1); ml.topMargin = dp(10); tudo.addView(meio, ml);
@@ -235,25 +249,43 @@ public class LauncherActivity extends Activity {
         espaco(conteudo, 10); TextView a = botao(Textos.t("s_backup"), false); a.setEnabled(n > 0); a.setAlpha(n > 0 ? 1 : 0.4f);
         a.setOnClickListener(v -> abreSeletor(new Intent(Intent.ACTION_CREATE_DOCUMENT).setType("application/zip").addCategory(Intent.CATEGORY_OPENABLE).putExtra(Intent.EXTRA_TITLE, "Disgaea3_saves_" + agora() + ".zip"), P_BACKUP));
         TextView r = botao(Textos.t("s_restaura"), false); r.setOnClickListener(v -> abreSeletor(new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*").addCategory(Intent.CATEGORY_OPENABLE), P_RESTAURA)); dupla(a, r); nota("s_nota");
+        espaco(conteudo, 10); int t = trofeus(); linha(Textos.t("tr_titulo"), Textos.t("tr_n", t), t > 0 ? OURO2 : SUAVE);
+        TextView z = botao(Textos.t("tr_redefinir"), false); z.setEnabled(t > 0); z.setAlpha(t > 0 ? 1 : 0.4f); conteudo.addView(z, new LinearLayout.LayoutParams(-1, -2));
+        z.setOnClickListener(v -> { if (emJogo) caixaDialogo(Textos.t("e_emjogo"), null); else caixaDialogo(Textos.t("tr_confirma", trofeus()), () -> trabalha(() -> { redefineTrofeus(); return Textos.t("tr_feito"); })); }); nota("tr_nota");
+    }
+
+    // ---- trofeus conquistados: um por linha em nativ_trophies.txt; o jogo cria o arquivo de novo
+    File[] arqTrofeus() { File[] l = inst.arq("recomp/fs/ux0/user/00/trophy/data").listFiles(); List<File> r = new ArrayList<>(); if (l != null) for (File f : l) { File t = new File(f, "nativ_trophies.txt"); if (t.isFile()) r.add(t); } return r.toArray(new File[0]); }
+    static String texto(File f) throws IOException { byte[] b = new byte[(int) Math.min(f.length(), 4 << 20)]; try (InputStream s = new FileInputStream(f)) { Instalador.cheio(s, b); } return new String(b, StandardCharsets.UTF_8); }
+    int trofeus() { int n = 0; for (File f : arqTrofeus()) try { for (String l : texto(f).split("\n")) if (!l.trim().isEmpty()) n++; } catch (IOException e) { /* conta os outros */ } return n; }
+    void redefineTrofeus() throws IOException {   // com uma copia antes, conferida, em saves_backup/trofeus
+        for (File f : arqTrofeus()) {
+            String t = texto(f); File c = inst.arq("saves_backup/trofeus/" + f.getParentFile().getName() + "_" + agora() + ".txt"); c.getParentFile().mkdirs();
+            try (OutputStream o = new FileOutputStream(c)) { o.write(t.getBytes(StandardCharsets.UTF_8)); }
+            if (!texto(c).equals(t) || !f.delete()) throw new IOException(c.getPath());
+        }
     }
 
     void dados() {
-        titulo("m_dados"); int hd = inst.texturas("hd"), pp = inst.texturas("pixel_perfeito");
+        titulo("m_dados");
+        opcao("d_versao", new String[] { Textos.t("d_eu") + "\nPCSB00098", Textos.t("d_us") + "\nPCSE00022" }, new String[] { Instalador.EU, Instalador.US }, inst.titulo, v -> { try { usaTitulo(v); monta(false); } catch (Instalador.Aviso e) { monta(false); caixaDialogo(Textos.t(e.chave, e.extra), null); } catch (IOException e) { caixaDialogo(Textos.t("e_geral", e.getMessage()), null); } });
+        int hd = inst.texturas("hd"), pp = inst.texturas("pixel_perfeito");
         boolean jogo = inst.jogoOk(), prog = mont.pronta(), exe = prog || mont.temExecutavel(), fw = prog || mont.temFirmware();
-        linha("1.  " + Textos.t("d_jogo"), Textos.t(!jogo ? "ausente" : exe ? "instalado" : "d_semexe"), jogo && exe ? VERDE : CARMIM2);
+        linha("1.  " + Textos.t("d_jogo", inst.titulo), Textos.t(!jogo ? "ausente" : exe ? "instalado" : "d_semexe"), jogo && exe ? VERDE : CARMIM2);
         linha("2.  " + Textos.t("d_fw"), Textos.t(fw ? "instalado" : "ausente"), fw ? VERDE : CARMIM2);
         linha("3.  " + Textos.t("d_prog"), Textos.t(prog ? "d_montado" : "d_amontar"), prog ? VERDE : jogo && exe && fw ? OURO : SUAVE);
         linha(Textos.t("d_hd"), hd > 0 ? Textos.t("n_arq", hd) : Textos.t("opcional"), hd > 0 ? VERDE : SUAVE);
         linha(Textos.t("tm_pp"), pp > 0 ? Textos.t("n_arq", pp) : Textos.t("opcional"), pp > 0 ? VERDE : SUAVE);
         espaco(conteudo, 8);
         if (!prog && jogo && exe && fw) { TextView b = botao(Textos.t("montar"), true); b.setOnClickListener(v -> montaJogo()); conteudo.addView(b, new LinearLayout.LayoutParams(-1, -2)); nota("d_montar_nota"); espaco(conteudo, 8); }
-        File[] l = inst.raiz.listFiles();   // um arquivo deixado na pasta do app entra direto, sem passar pelo seletor
-        if (l != null) for (File f : l) if (f.isFile() && f.getName().toLowerCase(Locale.ROOT).matches(".*\\.(iso|zip|vpk|pup)")) { TextView b = botao(Textos.t("d_achado", f.getName()), true); b.setOnClickListener(v -> instala(() -> new FileInputStream(f).getChannel(), null)); conteudo.addView(b, new LinearLayout.LayoutParams(-1, -2)); espaco(conteudo, 6); }
+        List<File> l = new ArrayList<>(); for (File d : inst.us ? new File[] { inst.ext, inst.raiz } : new File[] { inst.ext }) { File[] x = d.listFiles(); if (x != null) l.addAll(java.util.Arrays.asList(x)); }   // um arquivo deixado na pasta do app entra direto, sem passar pelo seletor
+        for (File f : l) if (f.isFile() && f.getName().toLowerCase(Locale.ROOT).matches(".*\\.(iso|zip|vpk|pup|pkg|rif)|work\\.bin")) { TextView b = botao(Textos.t("d_achado", f.getName()), true); b.setOnClickListener(v -> instala(java.util.Collections.singletonList(new Escolha1(f.getName(), () -> new FileInputStream(f).getChannel())), null)); conteudo.addView(b, new LinearLayout.LayoutParams(-1, -2)); espaco(conteudo, 6); }
         TextView a = botao(Textos.t("d_arquivo"), !pronto); a.setOnClickListener(v -> escolheArquivo());
         TextView p = botao(Textos.t("d_pasta"), false); p.setOnClickListener(v -> abreSeletor(new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE), P_PASTA)); dupla(a, p);
         TextView w = botao(Textos.t("d_pup"), !fw && jogo); w.setOnClickListener(v -> escolhePup()); conteudo.addView(w, new LinearLayout.LayoutParams(-1, -2)); espaco(conteudo, 6);
         if (jogo) { TextView v = botao(Textos.t("d_verifica"), false); v.setOnClickListener(x -> trabalha(() -> { List<String> r = inst.verifica(LauncherActivity::anota); if (r.isEmpty()) return Textos.t("f_verifica"); throw new Instalador.Aviso("f_ruins", "" + r.size()); })); conteudo.addView(v, new LinearLayout.LayoutParams(-1, -2)); espaco(conteudo, 6); }
-        nota("d_nota");
+        TextView rel = botao(Textos.t("r_criar"), false); rel.setOnClickListener(v -> abreSeletor(new Intent(Intent.ACTION_CREATE_DOCUMENT).setType("application/zip").addCategory(Intent.CATEGORY_OPENABLE).putExtra(Intent.EXTRA_TITLE, "Disgaea3_relatorio_" + agora() + ".zip"), P_RELATORIO)); conteudo.addView(rel, new LinearLayout.LayoutParams(-1, -2));
+        nota("d_nota"); nota("r_nota");
     }
 
     void novidades() {
@@ -297,12 +329,13 @@ public class LauncherActivity extends Activity {
     // ---- acoes
     void joga() {
         if (trabalho != null) return;
-        if (tudoPronto()) startActivity(new Intent(this, Disgaea3Activity.class).addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT));
+        if (tudoPronto()) startActivity(new Intent(this, Disgaea3Activity.class).putExtra("titulo", inst.titulo).addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT));
         else { pagina = "dados"; monta(true); }
     }
     static volatile Instalador emUso;
     /** Demora varios minutos; a tela fica acesa. Fechado no meio, continua de onde parou. */
-    void montaJogo() { Montagem m = mont; trabalha(() -> { m.monta(LauncherActivity::anota); return Textos.t("f_montado"); }); }
+    void montaJogo() { Montagem m = mont; trabalha(() -> { m.monta(LauncherActivity::anota); return montado(m); }); }
+    static String montado(Montagem m) { return Textos.t("f_montado") + (m.inst.arq("traducao/sem_ptbr.txt").exists() ? "\n\n" + Textos.t("f_sem_ptbr") : ""); }
     void escolhePup() { abreSeletor(new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*").addCategory(Intent.CATEGORY_OPENABLE), P_PUP); }
 
     interface Tarefa { String faz() throws IOException; }
@@ -315,7 +348,7 @@ public class LauncherActivity extends Activity {
         trabalho = new Thread(() -> {
             String fim; boolean erro = false;
             try { fim = t.faz(); }
-            catch (Instalador.Aviso e) { fim = Textos.t(e.chave, e.extra); erro = true; Log.w("Disgaea3", "launcher: " + e.getMessage()); }
+            catch (Instalador.Aviso e) { fim = Textos.t(e.chave, e.extra, inst == null ? "" : inst.titulo); erro = true; Log.w("Disgaea3", "launcher: " + e.getMessage()); }
             catch (Exception e) { fim = Textos.t("e_geral", e.getMessage()); erro = true; Log.e("Disgaea3", "launcher", e); }
             recado = fim; recadoErro = erro; trabalho = null; emUso = null; LauncherActivity a = viva; if (a != null) a.runOnUiThread(a::acabou);
         }, "instalador");
@@ -342,30 +375,60 @@ public class LauncherActivity extends Activity {
         if (!tr && inst != null && tudoPronto() != pronto) monta(true);
     }
 
-    void instala(Abre a, Uri pasta) {
+    /** Um arquivo escolhido: o nome, para os avisos, e como abri-lo. */
+    static class Escolha1 { final String nome; final Abre abre; java.nio.channels.FileChannel c; Fonte f; Escolha1(String n, Abre a) { nome = n; abre = a; } }
+
+    /** Instalacao rapida: reconhece cada arquivo pelo conteudo (jogo, atualizacao, licenca, firmware, texturas), poe tudo na ordem certa e monta o jogo. */
+    void instala(List<Escolha1> l, Uri pasta) {
         trabalha(() -> {
-            if (pasta != null) poe(new Fonte.Pasta(getContentResolver(), pasta));
-            else try (java.nio.channels.FileChannel c = a.canal()) {
-                byte[] m = c.size() > 5 ? Fonte.le(c, 0, 5) : new byte[5];
-                if (new String(m, StandardCharsets.US_ASCII).equals("SCEUF")) { inst.cancelar = false; mont.guardaPup(java.nio.channels.Channels.newInputStream(c.position(0)), c.size(), LauncherActivity::anota); }
-                else { Fonte f = Fonte.de(c); if (f == null) throw new Instalador.Aviso("e_formato", ""); poe(f); }
-            }
-            return Textos.t(!inst.jogoOk() ? "f_tex" : mont.pronta() ? "f_instala" : !mont.temExecutavel() ? "e_sem_exe" : !mont.temFirmware() ? "e_sem_pup" : "f_falta_montar");
+            inst.cancelar = false; List<byte[]> lic = new ArrayList<>(); List<Escolha1> fontes = new ArrayList<>(), pups = new ArrayList<>(); StringBuilder fora = new StringBuilder(); boolean soLicenca = false;
+            try {
+                if (pasta != null) { Escolha1 e = new Escolha1("", null); e.f = new Fonte.Pasta(getContentResolver(), pasta); fontes.add(e); }
+                for (Escolha1 e : l) {
+                    e.c = e.abre.canal(); long n = e.c.size(); byte[] m = Fonte.le(e.c, 0, (int) Math.min(n, 2 * Cofre.RIF)); String s = new String(m, StandardCharsets.ISO_8859_1), t = n == m.length ? Cofre.tituloDaLicenca(m) : null;
+                    if (s.startsWith("SCEUF")) pups.add(e);
+                    else if (t != null) { if (t.equals(Instalador.EU) || t.equals(Instalador.US)) { lic.add(java.util.Arrays.copyOf(m, Cofre.RIF)); soLicenca = true; } else fora.append("\n\n").append(e.nome).append(": ").append(Textos.t("e_licenca_outra")); }
+                    else if ((e.f = Fonte.de(e.c)) != null) fontes.add(e);
+                    else fora.append("\n\n").append(e.nome).append(": ").append(Textos.t(s.startsWith("Rar!") || s.startsWith("7z\u00bc\u00af") ? "e_compactado" : "e_formato"));
+                }
+                if (fontes.isEmpty() && pups.isEmpty() && lic.isEmpty()) throw new Instalador.Aviso("e_nenhum", fora.toString());
+                for (Escolha1 e : fontes) lic.addAll(Cofre.licencas(e.f)); List<byte[]> novas = new ArrayList<>(lic);
+                for (String t : new String[] { Instalador.EU, Instalador.US }) { File g = Montagem.licenca(this, t); if (g.length() == Cofre.RIF) try (InputStream s = new FileInputStream(g)) { byte[] b = new byte[Cofre.RIF]; Instalador.cheio(s, b); lic.add(b); } }   // a de uma escolha anterior serve para a atualizacao
+                for (Escolha1 e : fontes) e.f = Cofre.abre(e.f, lic);
+                java.util.Collections.reverse(novas); for (byte[] x : novas) Montagem.guardaLicenca(this, x);   // so depois de tudo abrir: uma errada nao troca a boa
+                if (fontes.isEmpty() && soLicenca) usaTitulo(Cofre.tituloDaLicenca(lic.get(0)));
+                java.util.Collections.sort(fontes, (x, y) -> Boolean.compare(temJogo(y.f), temJogo(x.f)));   // o jogo antes da atualizacao: e ele que diz a versao
+                java.util.Set<String> limpos = new java.util.HashSet<>();
+                for (Escolha1 e : fontes) { String t = Instalador.titulo(e.f); if (t != null) usaTitulo(t); inst.instala(e.f, LauncherActivity::anota); if (mont.guarda(e.f, !limpos.contains(inst.titulo), LauncherActivity::anota)) limpos.add(inst.titulo); }
+                for (Escolha1 e : pups) mont.guardaPup(java.nio.channels.Channels.newInputStream(e.c.position(0)), e.c.size(), LauncherActivity::anota);
+            } finally { for (Escolha1 e : l) if (e.c != null) try { e.c.close(); } catch (IOException x) { /* so leitura */ } }
+            String r;
+            if (fontes.isEmpty() && pups.isEmpty() && soLicenca && !inst.jogoOk()) r = Textos.t("f_licenca");
+            else if (!inst.jogoOk()) r = Textos.t(fontes.isEmpty() || mont.temExecutavel() ? "f_falta_jogo" : "f_tex");
+            else if (mont.pronta()) r = Textos.t("f_instala");
+            else if (!mont.temExecutavel()) r = Textos.t("e_sem_exe"); else if (!mont.temFirmware()) r = Textos.t("e_sem_pup");
+            else { mont.monta(LauncherActivity::anota); r = montado(mont); }
+            return r + fora;
         });
     }
+    private static boolean temJogo(Fonte f) { for (Fonte.Item i : f.itens) { String n = i.nome.toLowerCase(Locale.ROOT); if (n.equals("data/start.dat") || n.endsWith("/data/start.dat")) return true; } return false; }
 
-    void poe(Fonte f) throws IOException { inst.instala(f, LauncherActivity::anota); mont.guarda(f, LauncherActivity::anota); }
-
-    void escolheArquivo() { abreSeletor(new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*").addCategory(Intent.CATEGORY_OPENABLE), P_ARQUIVO); }
+    void escolheArquivo() { abreSeletor(new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*").addCategory(Intent.CATEGORY_OPENABLE).putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true), P_ARQUIVO); }
     void abreSeletor(Intent i, int codigo) {   // comeca na pasta Download: em "Recentes" as ISOs nao aparecem
         i.putExtra(android.provider.DocumentsContract.EXTRA_INITIAL_URI, android.provider.DocumentsContract.buildDocumentUri("com.android.externalstorage.documents", "primary:Download"));
         try { startActivityForResult(i, codigo); } catch (Exception e) { caixaDialogo(Textos.t("e_geral", e.getMessage()), null); }
     }
 
     @Override protected void onActivityResult(int cod, int res, Intent d) {
-        if (res != RESULT_OK || d == null || d.getData() == null) return; Uri u = d.getData();
-        if (cod == P_PASTA) instala(null, u);
-        else if (cod == P_ARQUIVO || cod == P_PUP) instala(() -> { ParcelFileDescriptor p = getContentResolver().openFileDescriptor(u, "r"); if (p == null) throw new IOException("" + u); return new ParcelFileDescriptor.AutoCloseInputStream(p).getChannel(); }, null);
+        if (res != RESULT_OK || d == null) return; List<Uri> us = new ArrayList<>(); android.content.ClipData varios = d.getClipData();   // mais de um: vem so no ClipData
+        if (varios != null) for (int i = 0; i < varios.getItemCount(); i++) { Uri x = varios.getItemAt(i).getUri(); if (x != null && !us.contains(x)) us.add(x); }
+        if (us.isEmpty() && d.getData() != null) us.add(d.getData()); if (us.isEmpty()) return; Uri u = us.get(0);
+        if (cod == P_PASTA) instala(new ArrayList<>(), u);
+        else if (cod == P_ARQUIVO || cod == P_PUP) {
+            List<Escolha1> l = new ArrayList<>(); for (Uri x : us) l.add(new Escolha1(nomeDe(x), () -> { ParcelFileDescriptor p = getContentResolver().openFileDescriptor(x, "r"); if (p == null) throw new IOException("" + x); return new ParcelFileDescriptor.AutoCloseInputStream(p).getChannel(); }));
+            instala(l, null);
+        }
+        else if (cod == P_RELATORIO) trabalha(() -> { try (OutputStream o = getContentResolver().openOutputStream(u, "wt")) { relatorio(o); } return Textos.t("r_feito"); });
         else if (cod == P_BACKUP) trabalha(() -> { try (OutputStream o = getContentResolver().openOutputStream(u, "wt")) { zipa(o); } return Textos.t("f_backup"); });
         else if (cod == P_RESTAURA) {
             if (!temSaves()) trabalha(() -> { restaura(u, false); return Textos.t("f_restaura"); });
@@ -376,6 +439,27 @@ public class LauncherActivity extends Activity {
     void zipa(OutputStream o) throws IOException {
         File[] l = pastaSaves().listFiles(); byte[] b = new byte[1 << 16];
         try (ZipOutputStream z = new ZipOutputStream(o)) { if (l != null) for (File f : l) if (f.isFile()) { ZipEntry e = new ZipEntry(f.getName()); e.setTime(f.lastModified()); z.putNextEntry(e); try (InputStream s = new FileInputStream(f)) { for (int r; (r = s.read(b)) > 0; ) z.write(b, 0, r); } z.closeEntry(); } }
+    }
+    String nomeDe(Uri u) {
+        try (Cursor c = getContentResolver().query(u, new String[] { android.provider.OpenableColumns.DISPLAY_NAME }, null, null, null)) { if (c != null && c.moveToFirst() && c.getString(0) != null) return c.getString(0); } catch (Exception e) { /* sem nome: o fim do endereco serve */ }
+        return String.valueOf(u.getLastPathSegment());
+    }
+    /** Os registros e as configuracoes, para mandar junto com um aviso de problema. Nada do jogo nem dos saves, e nada sai do aparelho sozinho. */
+    void relatorio(OutputStream o) throws IOException {
+        android.app.ActivityManager.MemoryInfo m = new android.app.ActivityManager.MemoryInfo(); ((android.app.ActivityManager) getSystemService(ACTIVITY_SERVICE)).getMemoryInfo(m); StringBuilder s = new StringBuilder("Disgaea 3 Android " + versaoApp() + "\n");
+        s.append("aparelho: " + android.os.Build.MANUFACTURER + " " + android.os.Build.MODEL + " (" + android.os.Build.DEVICE + "), " + (android.os.Build.VERSION.SDK_INT >= 31 ? android.os.Build.SOC_MANUFACTURER + " " + android.os.Build.SOC_MODEL : android.os.Build.HARDWARE) + "\nAndroid " + android.os.Build.VERSION.RELEASE + " (API " + android.os.Build.VERSION.SDK_INT + "), tela " + getResources().getDisplayMetrics().widthPixels + "x" + getResources().getDisplayMetrics().heightPixels + "\n");
+        s.append(String.format(Locale.ROOT, "memoria: %.1f GB, %.1f livres; espaco livre: %.1f GB\n", m.totalMem / 1e9, m.availMem / 1e9, new android.os.StatFs(inst.raiz.getPath()).getAvailableBytes() / 1e9)); String atual = inst.titulo;
+        try (ZipOutputStream z = new ZipOutputStream(o)) {
+            for (String t : new String[] { Instalador.EU, Instalador.US }) {
+                Instalador i = t.equals(atual) ? inst : new Instalador(this, t); Montagem g = new Montagem(this, i);
+                s.append("\n" + t + (t.equals(atual) ? " (em uso)" : "") + ": dados " + (i.jogoOk() ? "ok" : "faltam") + ", executavel " + g.temExecutavel() + ", firmware " + g.temFirmware() + ", montado " + g.pronta() + ", chave " + i.versao + "\n");
+                for (String n : new String[] { "recomp/session.log", "recomp/session.prev.log", "montagem.log", "recomp/settings.ini", "settings_shared.ini", "env.txt" }) {
+                    File f = i.arq(n); if (!f.isFile()) continue; z.putNextEntry(new ZipEntry(t + "/" + n.substring(n.lastIndexOf('/') + 1))); long n0 = Math.max(0, f.length() - (8L << 20)); byte[] b = new byte[1 << 16];   // de um registro enorme, o fim
+                    try (FileInputStream x = new FileInputStream(f)) { x.getChannel().position(n0); for (int r; (r = x.read(b)) > 0; ) z.write(b, 0, r); } z.closeEntry();
+                }
+            }
+            s.append("\ntexturas: hd " + inst.texturas("hd") + ", pixel perfeito " + inst.texturas("pixel_perfeito") + "\n"); z.putNextEntry(new ZipEntry("resumo.txt")); z.write(s.toString().getBytes(StandardCharsets.UTF_8)); z.closeEntry();
+        }
     }
     static boolean saveCriptografado(byte[] data) {
         int n = Math.min(data.length, 65536); if (n < 1024) return false;

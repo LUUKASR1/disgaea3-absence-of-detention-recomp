@@ -11,27 +11,30 @@ Port nativo para ARM64, sem emulador: o mesmo código recompilado do port de Win
 Você precisa de:
 
 - O APK `Disgaea3-Android-arm64.apk` (82 MB): **[baixar a última versão](https://github.com/LUUKASR1/disgaea3-absence-of-detention-recomp/releases/tag/android-v1.6.5)** (1.6.5).
-- Uma cópia sua do **Disgaea 3: Absence of Detention de Vita, europeu (PCSB00098)**, já **descriptografada** e com a **atualização 1.01**: a pasta `Data`, o `eboot.bin` e a pasta `sce_module`, numa ISO, ZIP, VPK ou pasta.
+- Uma cópia sua do **Disgaea 3: Absence of Detention de Vita, europeu (PCSB00098) ou americano (PCSE00022)**, com a **atualização 1.01**: a pasta `Data`, o `eboot.bin` e a pasta `sce_module`, numa ISO, ZIP, VPK ou pasta. A atualização pode vir separada, inclusive em `.pkg`.
+- Se a cópia ainda estiver **criptografada** (com a pasta `sce_pfs`), a licença do seu jogo: o `work.bin` que o dump deixa em `sce_sys/package`, ou um `.rif`.
 - O `PSVUPDAT.PUP`, a atualização oficial do console, 3.65 ou mais nova. O jogo usa quatro bibliotecas que só existem nela.
 - Cerca de 6 GB livres (a cópia escolhida, mais o que o app instala e usa na montagem) e, na montagem, pelo menos 1 GB de memória livre.
 
 No app, em **Dados do jogo**:
 
-1. **Escolher ISO, ZIP ou VPK** (ou **Escolher pasta**) e escolha a sua cópia.
-2. **Escolher PSVUPDAT.PUP**. Se ele já estiver dentro da ISO, este passo some.
-3. **MONTAR O JOGO**. No Odin 2 Portal levou 4 minutos; em aparelhos mais simples demora mais. Deixe o app aberto e o aparelho na tomada. Se parar no meio, monte de novo: continua de onde estava.
+1. **Escolher arquivos** e marque de uma vez tudo o que tiver: jogo, atualização, licença, `PSVUPDAT.PUP` e packs de texturas. O app reconhece cada um pelo conteúdo, instala na ordem certa e já começa a montar. Também dá para escolher um por vez, ou uma pasta.
+2. Se faltar algo, o app diz o quê. Depois, **MONTAR O JOGO**. No Odin 2 Portal levou 4 minutos; em aparelhos mais simples demora mais. Deixe o app aberto e o aparelho na tomada. Se parar no meio, monte de novo: continua de onde estava.
 
 Depois é só **JOGAR**. A ISO e o PUP podem ser apagados do aparelho. Uma versão nova do app, quando precisa montar de novo, usa o que já ficou guardado.
 
 ### Com o port de Windows preparado no PC
 
+- Os dois comandos abaixo usam a versão preparada no PC; se forem as duas, `--titulo PCSE00022` escolhe a americana.
 - `python android/gerar_iso.py` cria `dist/Disgaea3-Android-dados.iso` com tudo: jogo, programa, `PSVUPDAT.PUP` (se estiver ao lado da pasta `port`) e texturas HD. São 2,9 GB, ou 2,2 GB com `--sem-texturas`.
 - Com o aparelho no USB e a depuração ligada, `python android/instalar_android.py` instala o APK e envia os dados, sem ISO.
 
 ## O que o app instala
 
 - **ISO, ZIP ou VPK**, reconhecido pelo conteúdo, ou uma **pasta**. A `Data` do jogo pode estar em qualquer lugar dentro dele, então o seu próprio dump compactado também serve.
-- O jogo precisa ser o **Vita europeu PCSB00098**, descriptografado. Cada arquivo é conferido por tamanho e CRC, e o programa, por SHA-256.
+- O jogo precisa ser o de **Vita, europeu (PCSB00098) ou americano (PCSE00022)**. O programa é conferido por SHA-256. Os dados do europeu são conferidos por tamanho e CRC; os do americano, por tamanho, e o CRC de cada um é anotado na instalação para o **Verificar arquivos**.
+- As duas versões podem ficar instaladas. Cada uma tem os próprios saves, troféus, configurações e programa; a americana fica na pasta `PCSE00022` do app. As texturas são as mesmas. A troca é em **Dados do jogo > Versão do jogo**.
+- Uma cópia **criptografada** é aberta com a licença dela enquanto é copiada, e cada setor é conferido (`Cofre.java`). Sem a licença certa, o app avisa e não instala nada.
 - **Packs de texturas (HD e Pixel perfeito)**: o APK não traz texturas. Copie o `vita3k_pack.zip` (ou qualquer ZIP só de PNGs do Vita3K) e/ou o `pixel_perfeito_pack.zip` para o aparelho e escolha-o em **Dados do jogo**. No caso do Vita3K, ele ocupa o lugar das texturas de `texturas/hd` (as fontes ficam), e texturas antigas postas em `texturas/hd_antigas` são usadas só onde o pack não tem par.
 - Na 1.4.3, a instalação de texturas também limpa arquivos antigos do pack anterior só no fim da cópia, então cancelar no meio ou escolher um ZIP inválido não apaga nada.
 - A **ISO de PS3 não serve** para jogar: o port roda o programa da versão de Vita. O app reconhece e avisa. No PC, ela serve para gerar as texturas HD.
@@ -45,7 +48,8 @@ Português, inglês, espanhol e japonês, por toque ou controle (L1/R1 troca de 
 
 - **Configurações**: idioma, texto do jogo, resolução, texturas, 60/30 fps, proporção, encaixe e vídeo de abertura. O restante (filtros, FSR, HUD, volume, cheats) fica no menu do jogo, em **Select + Start**.
 - **Novidades**: o que mudou em cada versão e o aviso de versão nova. O app lê só o `android/novidades.json` do repositório no GitHub, no máximo uma vez por dia ao abrir (dá para desligar), e não envia nada do aparelho. Ele não baixa o APK: a versão nova é instalada por cima, e dados e saves ficam.
-- **Saves**: backup e restauração em ZIP, no mesmo formato do launcher do PC. Antes de restaurar, os saves atuais vão para `saves_backup`.
+- **Saves**: backup e restauração em ZIP, no mesmo formato do launcher do PC. Antes de restaurar, os saves atuais vão para `saves_backup`. **Redefinir troféus** guarda uma cópia em `saves_backup/trofeus`.
+- **Criar relatório (logs)**, em Dados do jogo: um ZIP com os registros, as configurações e o modelo do aparelho, para mandar com um aviso de problema. Não leva nada do jogo, e o app não envia nada sozinho.
 - Os dados ficam em `Android/data/br.disgaea3.port/files`. Desinstalar o app apaga tudo, inclusive os saves: faça um backup antes.
 
 ## Botões na tela
@@ -105,6 +109,7 @@ Não testado: aparelhos com pouca memória (menos de 6 GB) ou processador mais l
 - **Antes de publicar**: `python android/conferir_apk.py` procura no APK trechos do executável, dos módulos, dos dados e dos textos do jogo e reprova se achar algum.
 - `aparelho/`: o que roda no Android. `montar.py` é a montagem; `enxuga.py` tira do C os destinos de salto impossíveis (sem isso, um arquivo só levava mais de 9 minutos e 1,4 GB); `traducao.json` e `dados.txt` são refeitos com `construir_apk.py --refaz-listas` quando a tradução muda.
 - O aparelho só monta de novo quando muda algo que entra na `libjogo.so` (a chave na primeira linha de `assets/dados.txt`).
+- Vão dois runtimes no APK, `libmain.so` (europeu) e `libmain_us.so` (americano): o pack lê o jogo por endereço, e o `regioes.py` troca os endereços. A chave também é uma para cada.
 - `construir_apk.py`: compila uma **cópia** do runtime do Nativ com os ajustes da lista `AJUSTES`; o Nativ instalado não é alterado. Mudar uma flag comum recompila tudo.
 - **Versão nova**: acrescente uma entrada no topo de `novidades.json` (`versao`, `codigo` maior que o anterior e as notas nos 4 idiomas). A versão do APK sai dali, e os aparelhos avisam quando esse arquivo chega à branch `main` do GitHub.
 - Um gancho novo no `pack.toml` entra em `nativo/d3_exporta.h`, e uma função do jogo chamada pelo pack, em `nativo/d3_funcoes.c`.

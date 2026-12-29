@@ -39,13 +39,10 @@ def amostras(b, s, nome):
         if len(set(a)) >= 12: s.setdefault(a, nome)
 
 
-def main():
-    apk = sys.argv[1] if len(sys.argv) > 1 else os.path.join(PORT, "dist", "Disgaea3-Android-arm64.apk")
-    lib = os.path.join(os.environ.get("ATIV_DUMP") or os.path.join(os.environ["LOCALAPPDATA"], "ProjectNativ", "Nativ", "library"), "decrypted", "PCSB00098"); s = {}
+def do_jogo(lib, s, traduzir):
     for p in ("elf", "recomp"):
-        for f in os.listdir(os.path.join(lib, p)):
+        for f in os.listdir(os.path.join(lib, p)) if os.path.isdir(os.path.join(lib, p)) else ():
             if f.endswith((".elf", ".img")): amostras(open(os.path.join(lib, p, f), "rb").read(), s, f)
-    import traduzir
     d = open(os.path.join(lib, "app0", "Data", "START.dat"), "rb").read(); amostras(d, s, "START.dat"); ent = {n: d[o:o + t] for n, o, t, _ in traduzir.nispack_read(d)[1]}
     for n, b in ent.items():
         if n.endswith(".lzs"):
@@ -54,6 +51,14 @@ def main():
     for f in ("icon0.png", "pic0.png", "param.sfo"):
         p = os.path.join(lib, "app0", "sce_sys", f)
         if os.path.isfile(p): amostras(open(p, "rb").read(), s, f)
+
+
+def main():
+    apk = sys.argv[1] if len(sys.argv) > 1 else os.path.join(PORT, "dist", "Disgaea3-Android-arm64.apk")
+    lib = os.path.join(os.environ.get("ATIV_DUMP") or os.path.join(os.environ["LOCALAPPDATA"], "ProjectNativ", "Nativ", "library"), "decrypted"); s = {}; import traduzir
+    libs = [os.path.join(lib, t) for t in ("PCSB00098", "PCSE00022") if os.path.isfile(os.path.join(lib, t, "app0", "Data", "START.dat"))]
+    if not libs: sys.exit("nenhuma copia do jogo preparada neste PC para comparar")
+    for x in libs: do_jogo(x, s, traduzir)
     M = json.load(open(traduzir.MAPAS, encoding="utf-8")); textos = {k.encode() for k in list(M["talk"]) + list(M["program"]) if len(k) >= 24}
     kit = os.environ.get("DISGAEA3_ANDROID_KIT") or r"C:\Android\disgaea3-kit"; terceiros = set()
     for base in ("aparelho/pacotes", "aparelho/python", "sdl/aar", "ndk"):
@@ -74,7 +79,7 @@ def main():
                 t = [k for k in textos if b'"' + k + b'"' in b]
             else: t = [k for k in textos if k in b]
             if t: ruins.append((nome, len(t), ["texto original"], t[0]))
-    print(f"{len(arqs)} arquivos, {total / 1e6:.0f} MB, {iguais} de terceiros identicos aos do kit; {len(s)} amostras e {len(textos)} textos do jogo")
+    print(f"{len(arqs)} arquivos, {total / 1e6:.0f} MB, {iguais} de terceiros identicos aos do kit; {len(s)} amostras de {' e '.join(map(os.path.basename, libs))} e {len(textos)} textos do jogo")
     for r in ruins: print("  ACHADO", r)
     print("REPROVADO" if ruins else "LIMPO: nada do jogo no APK"); return 1 if ruins else 0
 

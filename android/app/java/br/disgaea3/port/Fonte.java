@@ -25,11 +25,11 @@ abstract class Fonte {
     final List<Item> itens = new ArrayList<>();
     abstract InputStream abre(Item i) throws IOException;
 
-    /** Pelo conteudo, nao pela extensao: null quando nao e ISO nem ZIP. */
+    /** Pelo conteudo, nao pela extensao: null quando nao e ISO, ZIP nem PKG. */
     static Fonte de(FileChannel c) throws IOException {
         long n = c.size();
         if (n > 17 * 2048) { byte[] b = le(c, 16 * 2048 + 1, 5); if (new String(b, StandardCharsets.US_ASCII).equals("CD001")) return new Iso(c); }
-        if (n > 22) { byte[] b = le(c, 0, 4); if (b[0] == 'P' && b[1] == 'K' && (b[2] == 3 || b[2] == 5)) return new Zip(c); }
+        if (n > 22) { byte[] b = le(c, 0, 4); if (b[0] == 'P' && b[1] == 'K' && (b[2] == 3 || b[2] == 5)) return new Zip(c); if (b[0] == 0x7f && b[1] == 'P' && b[2] == 'K' && b[3] == 'G') return new Cofre.Pkg(c); }
         return null;
     }
 

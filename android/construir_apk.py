@@ -35,7 +35,7 @@ AJUSTES = [
     # chegava ao jogo. Agora os dois sempre a recebem
     ("runtime/ui/window.c", "\t\t\tconst int d3_liga = 0;\n",
      "\t\t\tconst int d3_liga = e.type == SDL_EVENT_GAMEPAD_ADDED || e.type == SDL_EVENT_GAMEPAD_REMOVED;\n"
-     "\t\t\tif (!overlay_is_open() && (d3_liga || (e.type == SDL_EVENT_KEY_UP && !overlay_dialog_active()))) overlay_process_event(&e);\n"),
+     "\t\t\tif ((d3_liga || e.type == SDL_EVENT_KEY_UP) && !overlay_is_open() && !overlay_dialog_active()) overlay_process_event(&e);\n"),
     # GPUs Mali: a SDL exige shaderClipDistance por padrao e recusa o Vulkan sem ele ("No supported SDL_GPU backend found!": tela preta com
     # o jogo rodando). O port nao usa ClipDistance em nenhum shader
     ("runtime/gfx/gfx_gpu.c", "\t\td = SDL_CreateGPUDeviceWithProperties(p);\n",
@@ -368,7 +368,8 @@ SO = {regioes.EU: "libmain", regioes.US: "libmain_us"}
 
 def nativo(kit, nativ, work, cpu, titulo):
     us = titulo == regioes.US; pasta = "-us" if us else ""; src = os.path.join(work, "src" + pasta); obj = os.path.join(work, "obj" + pasta); os.makedirs(obj, exist_ok=True)
-    pack = tomllib.load(open(os.path.join(PORT, "packs", TITLE, "pack.toml"), "rb")); mods = pack["MODULES"].split()
+    with open(os.path.join(PORT, "packs", TITLE, "pack.toml"), encoding="utf-8") as f: pack = f.read()
+    pack = tomllib.loads(regioes.texto_us(pack) if us else pack); mods = pack["MODULES"].split()
     copia(nativ, src, titulo)
     bin_ = os.path.join(um(os.path.join(kit, "ndk", "*", "toolchains", "llvm", "prebuilt", "windows-x86_64"), "NDK"), "bin")
     cc, cxx = os.path.join(bin_, "clang.exe"), os.path.join(bin_, "clang++.exe")
@@ -456,6 +457,18 @@ def traducao_limpa(lib):
          "fonte": {"cab": lzs[:4].hex(), "esc": lzs[12], "lzs": remendo.faz(traduzir.lzs_read(velho["font.lzs"]), traduzir.lzs_read(lzs)).hex(), "ffm": remendo.faz(velho["font.ffm"], ffm).hex()}}
     with open(os.path.join(AQUI, "aparelho", "traducao.json"), "w", encoding="utf-8", newline="\n") as f: json.dump(M, f, ensure_ascii=False, separators=(",", ":"))
     say("traducao.json refeita")
+
+
+def formatos(nativ):
+    """assets/formatos.txt: as constantes dos formatos do Vita que o Cofre.java usa, lidas do vitadecrypt do Nativ (nao ficam neste repositorio)."""
+    r = []; d = os.path.join(nativ, "decrypt", "vitadecrypt")
+    for arq, nomes in (("pfs.py", {"hmac0": "HMAC_KEY0", "hmac1": "HMAC_KEY1", "iv0": "IV0", "contrato": "CONTRACT_KEY0"}), ("keys.py", {f"pkg{i}": f"PKG_VITA_KEY_{i}" for i in (2, 3, 4)})):
+        with open(os.path.join(d, arq), encoding="utf-8") as f: t = f.read()
+        for k, n in nomes.items():
+            m = re.search(rf'^{n} = bytes\.fromhex\("([0-9A-Fa-f ]+)"', t, re.M)
+            if not m: die(f"{arq}: nao achei {n}")
+            r.append(f"{k} {bytes.fromhex(m[1]).hex()}")
+    return "\n".join(r) + "\n"
 
 
 def ferramentas(kit, nativ, work):
@@ -570,6 +583,7 @@ def apk(kit, nativ, work):
     with zipfile.ZipFile(os.path.join(a, "base.apk"), "a") as z:
         for f in ("dados.txt", "ferramentas.zip"): z.write(os.path.join(dados, f), "assets/" + f, zipfile.ZIP_STORED)
         z.write(os.path.join(AQUI, "novidades.json"), "assets/novidades.json", zipfile.ZIP_DEFLATED)
+        z.writestr("assets/formatos.txt", formatos(nativ), zipfile.ZIP_DEFLATED)
         z.writestr("assets/licencas.txt", licencas(kit, nativ), zipfile.ZIP_DEFLATED)
         z.write(os.path.join(a, "classes.dex"), "classes.dex", zipfile.ZIP_DEFLATED)
         z.write(os.path.join(aar, "prefab", "modules", "SDL3-shared", "libs", "android.arm64-v8a", "libSDL3.so"), "lib/arm64-v8a/libSDL3.so", zipfile.ZIP_DEFLATED)

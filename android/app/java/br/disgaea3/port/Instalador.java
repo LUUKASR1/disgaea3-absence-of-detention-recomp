@@ -23,7 +23,9 @@ import java.util.zip.CRC32;
 /**
  * Os dados do jogo no aparelho. Do arquivo do usuario saem app0/ e, se houver, texturas/. O programa (libjogo.so, recomp/*.img) e a
  * traducao (traducao/START_pt.dat) saem dele tambem, na Montagem.
- * assets/dados.txt (construir_apk.py): uma linha "tamanho crc32 caminho" por arquivo de app0.
+ * assets/dados.txt (construir_apk.py): uma linha "tamanho crc32 caminho" por arquivo de app0, da versao europeia. A americana
+ * (PCSE00022) tem os mesmos arquivos, com os mesmos tamanhos, mas nao os CRCs: o de cada um e anotado ao instalar, em conferencia.txt.
+ * Ela fica numa pasta propria, com os proprios saves; so as texturas, que servem para as duas, sao divididas.
  */
 class Instalador {
     /** Um problema que o usuario pode resolver: a chave do texto a mostrar (Textos). */
@@ -32,21 +34,39 @@ class Instalador {
     static class Arq { String nome; long tam, crc; boolean obrig; }
 
     static final String[] FONTES = { "043449e106e8a4aa", "84a15e50ea76d480", "2d570d91152bd89d" };
-    final Context ctx; final File raiz; final List<Arq> dados = new ArrayList<>(); String versao = "", ferramentas = "";
+    static final String EU = "PCSB00098", US = "PCSE00022";
+    final Context ctx; final String titulo; final boolean us; final File ext, raiz; final List<Arq> dados = new ArrayList<>(); String versao = "", ferramentas = "";
     volatile boolean cancelar;
 
-    Instalador(Context c) throws IOException {
-        ctx = c; raiz = c.getExternalFilesDir(null); if (raiz == null) throw new Aviso("e_armazenamento", "");
+    Instalador(Context c, String t) throws IOException {
+        ctx = c; titulo = t; us = US.equals(t); ext = c.getExternalFilesDir(null); if (ext == null) throw new Aviso("e_armazenamento", ""); raiz = us ? new File(ext, US) : ext; raiz.mkdirs();
         try (BufferedReader r = new BufferedReader(new InputStreamReader(c.getAssets().open("dados.txt"), StandardCharsets.UTF_8))) {
             for (String l; (l = r.readLine()) != null; ) {
                 String[] p = l.split(" ", 3);
-                if (p[0].equals("versao")) { versao = p[1]; continue; } if (p[0].equals("ferramentas")) { ferramentas = p[1]; continue; }
-                Arq a = new Arq(); a.tam = Long.parseLong(p[0]); a.crc = Long.parseLong(p[1], 16); a.nome = p[2]; a.obrig = a.nome.startsWith("Data/"); dados.add(a);
+                if (p[0].equals("versao") || p[0].equals("versao_us")) { if (us == p[0].equals("versao_us")) versao = p[1]; continue; } if (p[0].equals("ferramentas")) { ferramentas = p[1]; continue; }
+                Arq a = new Arq(); a.tam = Long.parseLong(p[0]); a.crc = us ? -1 : Long.parseLong(p[1], 16); a.nome = us ? p[2].replace("NPWR02979", "NPWR02978") : p[2]; a.obrig = a.nome.startsWith("Data/"); dados.add(a);
             }
         }
     }
 
-    File arq(String rel) { return new File(raiz, rel); }
+    File arq(String rel) { return new File(rel.startsWith("texturas/") ? ext : raiz, rel); }
+
+    /** Qual versao do jogo ha em f, pelo param.sfo (o de junto do START.dat primeiro) ou pelo nome das pastas; null se nao der para saber. */
+    static String titulo(Fonte f) throws IOException {
+        String base = null, r = null; for (Fonte.Item i : f.itens) { String n = i.nome.toLowerCase(Locale.ROOT); if ((n.equals("data/start.dat") || n.endsWith("/data/start.dat")) && (base == null || n.length() < base.length() + 14)) base = n.substring(0, n.length() - 14); }
+        for (Fonte.Item i : f.itens) {
+            String n = i.nome.toLowerCase(Locale.ROOT); if (!(n.equals("sce_sys/param.sfo") || n.endsWith("/sce_sys/param.sfo")) || i.tam > 1 << 16) continue;
+            String s = new String(Cofre.tudo(f, i, 1 << 16), StandardCharsets.ISO_8859_1), t = s.contains(US) ? US : s.contains(EU) ? EU : null;
+            if (t != null && (r == null || n.equals(base + "sce_sys/param.sfo"))) r = t;
+        }
+        if (r == null) for (Fonte.Item i : f.itens) { String n = i.nome.toUpperCase(Locale.ROOT); if (n.contains(US + "/")) return US; if (n.contains(EU + "/")) r = EU; }
+        return r;
+    }
+    private Map<String, Long> conferencia() {   // so na americana: o CRC de cada arquivo, como veio na instalacao
+        Map<String, Long> m = new HashMap<>(); if (us) try (BufferedReader r = new BufferedReader(new InputStreamReader(new FileInputStream(arq("conferencia.txt")), StandardCharsets.UTF_8))) { for (String l; (l = r.readLine()) != null; ) { int i = l.indexOf(' '); if (i > 0) m.put(l.substring(i + 1), Long.parseLong(l.substring(0, i), 16)); } } catch (IOException | NumberFormatException e) { /* instalada pelo cabo USB: so o tamanho */ }
+        return m;
+    }
+    private void anota(String nome, long crc) throws IOException { try (FileOutputStream o = new FileOutputStream(arq("conferencia.txt"), true)) { o.write(String.format(Locale.ROOT, "%08x %s\n", crc, nome).getBytes(StandardCharsets.UTF_8)); } }
     boolean jogoOk() { for (Arq a : dados) if (a.obrig && arq("app0/" + a.nome).length() != a.tam) return false; return true; }
     long tamJogo() { long t = 0; for (Arq a : dados) t += a.tam; return t; }
     int texturas(String sub) {
@@ -72,8 +92,8 @@ class Instalador {
             List<String> falta = new ArrayList<>();
             for (Arq a : dados) {
                 Fonte.Item i = por.get(base + a.nome.toLowerCase(Locale.ROOT));
-                if (i == null || i.tam != a.tam) { if (a.obrig) falta.add(a.nome); continue; }
-                if (arq("app0/" + a.nome).length() != a.tam) { fila.add(new Object[] { i, "app0/" + a.nome, a.crc, a.tam }); total += a.tam; }
+                if (i == null || i.tam != a.tam && (a.obrig || !us)) { if (a.obrig) falta.add(a.nome); continue; }
+                if (arq("app0/" + a.nome).length() != i.tam) { fila.add(new Object[] { i, "app0/" + a.nome, a.crc, i.tam }); total += i.tam; }
             }
             if (!falta.isEmpty()) {
                 if (ps3) throw new Aviso("e_ps3", "");
@@ -125,7 +145,7 @@ class Instalador {
         long feito = 0; byte[] buf = new byte[1 << 20];
         for (Object[] o : fila) {
             String d = (String) o[1]; long crc = (Long) o[2], tam = (Long) o[3];
-            try (InputStream s = f.abre((Fonte.Item) o[0])) { long c = copia(s, d, tam, buf, p, feito, total); if (crc >= 0 && c != crc) { arq(d + ".parte").delete(); throw new Aviso("e_corrompido", d); } }
+            try (InputStream s = f.abre((Fonte.Item) o[0])) { long c = copia(s, d, tam, buf, p, feito, total); if (crc >= 0 && c != crc) { arq(d + ".parte").delete(); throw new Aviso("e_corrompido", d); } if (us && d.startsWith("app0/")) anota(d.substring(5), c); }
             troca(d); feito += tam;
         }
         if (temV3kIdx || v3k > 0) limpaTexturas(vieramHd, vieramV3k, v3k > 0, novoV3k);   // so depois da copia inteira: cancelar no meio nao perde as texturas de antes
@@ -155,12 +175,13 @@ class Instalador {
 
     /** Le tudo de novo e compara com o CRC. Devolve os arquivos ruins, que sao apagados para a proxima instalacao repor. */
     List<String> verifica(Progresso p) throws IOException {
-        cancelar = false; List<String> ruins = new ArrayList<>(); byte[] buf = new byte[1 << 20]; long feito = 0, total = tamJogo();
+        cancelar = false; List<String> ruins = new ArrayList<>(); byte[] buf = new byte[1 << 20]; long feito = 0, total = tamJogo(); Map<String, Long> meus = conferencia();
         for (Arq a : dados) {
             File f = arq("app0/" + a.nome); if (!f.isFile()) { if (a.obrig) ruins.add(a.nome); feito += a.tam; continue; }
             CRC32 c = new CRC32(); long n = 0;
             try (InputStream s = new FileInputStream(f)) { for (int r; (r = s.read(buf)) > 0; ) { if (cancelar) throw new Aviso("e_cancelado", ""); c.update(buf, 0, r); n += r; p.passo(a.nome, feito + n, total); } }
-            if (c.getValue() != a.crc) { ruins.add(a.nome); f.delete(); }
+            long crc = us ? meus.containsKey(a.nome) ? meus.get(a.nome) : c.getValue() : a.crc;
+            if (c.getValue() != crc || a.obrig && n != a.tam) { ruins.add(a.nome); f.delete(); }
             feito += a.tam;
         }
         return ruins;

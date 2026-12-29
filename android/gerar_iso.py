@@ -1,17 +1,17 @@
 #!/usr/bin/env python3
 """Junta os dados do seu Disgaea 3 (e as texturas HD deste PC) em uma ISO para o launcher do Android instalar.
 
-Copie a ISO para o aparelho (cartao SD, pasta Download, rede...) e, no app: Dados do jogo > Escolher ISO, ZIP ou VPK.
+Copie a ISO para o aparelho (cartao SD, pasta Download, rede...) e, no app: Dados do jogo > Escolher arquivos.
 A ISO contem o seu jogo: e para uso pessoal, nao distribua.
 
 Vao junto o programa do jogo (eboot.bin e sce_module da atualizacao 1.01), que o app converte no aparelho, e o PSVUPDAT.PUP, se estiver
 ao lado da pasta port (ou em --firmware).
 
-uso: python android/gerar_iso.py [--sem-texturas] [--firmware PSVUPDAT.PUP] [--saida dist/Disgaea3-Android-dados.iso]
+uso: python android/gerar_iso.py [--sem-texturas] [--titulo PCSE00022] [--firmware PSVUPDAT.PUP] [--saida dist/Disgaea3-Android-dados.iso]
 """
 import argparse, os, shutil, struct, sys, time
 
-AQUI = os.path.dirname(os.path.abspath(__file__)); PORT = os.path.dirname(AQUI); TITLE = "PCSB00098"
+AQUI = os.path.dirname(os.path.abspath(__file__)); PORT = os.path.dirname(AQUI); TITULOS = ("PCSB00098", "PCSE00022")   # a europeia e a americana
 S = 2048
 
 
@@ -85,9 +85,11 @@ def setores(regs):
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--sem-texturas", action="store_true"); p.add_argument("--saida", default=os.path.join(PORT, "dist", "Disgaea3-Android-dados.iso"))
-    p.add_argument("--biblioteca", default=os.path.join(os.environ.get("ATIV_DUMP") or os.path.join(os.environ.get("LOCALAPPDATA", ""), "ProjectNativ", "Nativ", "library"), "decrypted", TITLE))
+    p.add_argument("--biblioteca", default=os.path.join(os.environ.get("ATIV_DUMP") or os.path.join(os.environ.get("LOCALAPPDATA", ""), "ProjectNativ", "Nativ", "library"), "decrypted"), help="a pasta decrypted do Nativ, ou a do titulo dentro dela")
+    p.add_argument("--titulo", choices=TITULOS, help="sem isto: a que estiver preparada neste PC (a europeia, se forem as duas)")
     p.add_argument("--firmware", default=os.path.join(os.path.dirname(PORT), "PSVUPDAT.PUP")); x = p.parse_args()
-    fw = x.firmware if os.path.isfile(x.firmware) else None
+    if not os.path.isdir(os.path.join(x.biblioteca, "app0")): x.biblioteca = os.path.join(x.biblioteca, x.titulo or next((t for t in TITULOS if os.path.isfile(os.path.join(x.biblioteca, t, "app0", "eboot.bin"))), TITULOS[0]))
+    print("Jogo:", x.biblioteca); fw = x.firmware if os.path.isfile(x.firmware) else None
     if not fw: print("Sem PSVUPDAT.PUP: escolha-o a parte, no app")
     raiz = monta(x.biblioteca, not x.sem_texturas, fw); agora = time.localtime(); pastas = [raiz]
     for d in pastas: pastas.extend(f for f in d.filhos if not f.arq)   # em largura: a ordem da tabela de caminhos

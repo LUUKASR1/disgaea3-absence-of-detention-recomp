@@ -1,6 +1,43 @@
 {
   "versoes": [
     {
+      "versao": "1.7.0", "codigo": 19, "data": "2026-12-29",
+      "notas": {
+        "pt-BR": [
+          "Agora também funciona com a versão americana (PCSE00022). O app reconhece qual é a sua; as duas podem ficar instaladas, com saves e troféus separados, e a troca é em Dados do jogo.",
+          "Uma cópia ainda criptografada também serve, se a licença do seu jogo (work.bin ou .rif) vier junto. A atualização 1.01 pode ser o .pkg.",
+          "Instalação rápida: escolha vários arquivos de uma vez (jogo, atualização, licença, PSVUPDAT.PUP e texturas). O app reconhece cada um e já monta o jogo.",
+          "Redefinir troféus, em Saves, com uma cópia antes. Criar relatório (logs), em Dados do jogo, para mandar com um aviso de problema.",
+          "O controle ligado ou religado com a janela de saves aberta volta a funcionar.",
+          "Esta versão pede para montar o jogo mais uma vez. Os dados e os saves ficam."
+        ],
+        "en": [
+          "The American version (PCSE00022) now works too. The app detects which one you have; both can stay installed, with separate saves and trophies, and you switch in Game data.",
+          "A copy that is still encrypted also works, if your game's license (work.bin or .rif) comes with it. Update 1.01 can be the .pkg.",
+          "Quick install: choose several files at once (game, update, license, PSVUPDAT.PUP and textures). The app recognizes each one and builds the game right away.",
+          "Reset trophies, in Saves, with a copy made first. Create report (logs), in Game data, to send along with a problem report.",
+          "A controller connected or reconnected while the save window is open now works.",
+          "This version asks you to build the game once more. Your data and saves are kept."
+        ],
+        "es": [
+          "Ahora también funciona la versión americana (PCSE00022). La app reconoce cuál es la tuya; las dos pueden quedar instaladas, con partidas y trofeos separados, y se cambia en Datos del juego.",
+          "También sirve una copia aún cifrada, si viene con la licencia de tu juego (work.bin o .rif). La actualización 1.01 puede ser el .pkg.",
+          "Instalación rápida: elige varios archivos a la vez (juego, actualización, licencia, PSVUPDAT.PUP y texturas). La app reconoce cada uno y monta el juego enseguida.",
+          "Restablecer trofeos, en Partidas, con una copia previa. Crear informe (registros), en Datos del juego, para enviarlo con un aviso de problema.",
+          "El mando conectado o reconectado con la ventana de partidas abierta vuelve a funcionar.",
+          "Esta versión pide montar el juego una vez más. Los datos y las partidas guardadas se conservan."
+        ],
+        "ja": [
+          "北米版 (PCSE00022) に対応しました。どちらの版かはアプリが判別します。両方を同時に入れておくことができ、セーブとトロフィーは別々です。切り替えは「ゲームデータ」で行います。",
+          "暗号化されたままのコピーも、ご自分のゲームのライセンス (work.bin または .rif) があれば使えます。アップデート1.01は .pkg でもかまいません。",
+          "クイックインストール: ゲーム、アップデート、ライセンス、PSVUPDAT.PUP、テクスチャをまとめて選べます。アプリが内容を判別し、続けてゲームを構築します。",
+          "「セーブ」にトロフィーのリセット (先にコピーを保存)、「ゲームデータ」に不具合報告用のレポート作成 (ログ) を追加しました。",
+          "セーブ画面を開いたままコントローラーを接続・再接続しても操作できるようになりました。",
+          "このバージョンでは、ゲームをもう一度ビルドする必要があります。データとセーブはそのまま残ります。"
+        ]
+      }
+    },
+    {
       "versao": "1.6.5", "codigo": 18, "data": "2026-12-29",
       "notas": {
         "pt-BR": [

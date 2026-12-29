@@ -8,9 +8,10 @@ import java.io.File;
 import java.util.Map;
 import org.libsdl.app.SDLActivity;
 
-/** A janela do jogo: a Activity da SDL com a biblioteca do port (libmain.so, nativo/d3_android.c). Quem a abre e o LauncherActivity. */
+/** A janela do jogo: a Activity da SDL com a biblioteca do port (libmain.so, ou libmain_us.so na americana: nativo/d3_android.c). Quem a abre e o LauncherActivity. */
 public class Disgaea3Activity extends SDLActivity {
-    @Override protected String[] getLibraries() { return new String[] { "SDL3", "main" }; }
+    @Override protected String[] getLibraries() { return new String[] { "SDL3", us() ? "main_us" : "main" }; }
+    private boolean us() { return Instalador.US.equals(getIntent().getStringExtra("titulo")); }
 
     @Override protected void onCreate(Bundle state) {
         getExternalFilesDir(null); // cria Android/data/br.disgaea3.port/files, onde ficam os dados do jogo
@@ -18,7 +19,8 @@ public class Disgaea3Activity extends SDLActivity {
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         getWindow().setStatusBarColor(0); getWindow().setNavigationBarColor(0);   // o fundo opaco da barra de status as vezes ficava sobre o topo do jogo, mesmo com a barra escondida
         if (mLayout != null) {   // (null: a SDL nao carregou, e ja mostrou o erro)
-            Map<String, String> ini = LauncherActivity.leIni(new File(getExternalFilesDir(null), "settings_shared.ini")); ini.putAll(LauncherActivity.leIni(new File(getExternalFilesDir(null), "recomp/settings.ini")));
+            File raiz = us() ? new File(getExternalFilesDir(null), Instalador.US) : getExternalFilesDir(null);
+            Map<String, String> ini = LauncherActivity.leIni(new File(raiz, "settings_shared.ini")); ini.putAll(LauncherActivity.leIni(new File(raiz, "recomp/settings.ini")));
             toque = Toque.liga(this, mLayout, ini);
         }
     }

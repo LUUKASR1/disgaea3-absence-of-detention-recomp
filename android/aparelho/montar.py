@@ -8,12 +8,15 @@ Interrompido, continua de onde parou: cada pedaco compilado fica guardado ate o 
 
 Saida, uma linha por aviso: "P <por mil> <fase>" (andamento), "E <chave> <detalhe>" (erro que o launcher explica), o resto e registro.
 
-uso: python montar.py --obra <pasta> --raiz <dados do app> --destino <pasta da libjogo.so> --clang <..> --lld <..> --libmain <libmain.so> [--jobs n]
+A versao americana (--titulo PCSE00022) usa o pack de conversor/PCSE00022, com os enderecos dela (regioes.py, no PC).
+
+uso: python montar.py --obra <pasta> --raiz <dados do app> --destino <pasta da libjogo.so> --clang <..> --lld <..> --libmain <libmain.so> [--titulo PCSE00022] [--jobs n]
 """
 import argparse, concurrent.futures as cf, glob, hashlib, json, os, shutil, signal, struct, subprocess, sys, threading, time, tomllib, zlib
 
 AQUI = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, AQUI)
 import enxuga, remendo
+EU, US = "PCSB00098", "PCSE00022"
 CONV = os.path.join(AQUI, "recompiler"); INC = os.path.join(AQUI, "sysroot")
 # a atualizacao 1.01 europeia, a unica com que o port foi feito (o executavel e conferido pelo pack.toml)
 DO_JOGO = {"libc": "dced8cf645bc88af57a83300476542d092218bffaf7d6cfedc290f60c23fec55", "libfios2": "b29363cc17c145f4696965479bd0240e81983e1e7006972996992f1b182204ed"}
@@ -83,6 +86,7 @@ def para_elf(b):
         out = bytearray(tam); out[:52] = eh; ph = b[ph_off:ph_off + esz * n]; out[e_phoff:e_phoff + len(ph)] = ph
         for i in range(n):
             off, = struct.unpack_from("<I", ph, i * esz + 4); fsz, = struct.unpack_from("<I", ph, i * esz + 16); s, ln, comp, _ = struct.unpack_from("<QQQQ", b, seg_off + i * 32)
+            if _ & 0xffffffff == 1: return None   # este segmento ainda esta cifrado
             if not fsz: continue
             d = b[s:s + ln]
             if comp == 2: d = zlib.decompress(d)
@@ -109,12 +113,25 @@ def sem_dumper(e):
     except (struct.error, ValueError): return None
 
 
-def do_firmware(pup, elf):
-    """Os quatro modulos do firmware que o jogo usa, tirados do PSVUPDAT.PUP do usuario (vitadecrypt, do Nativ)."""
+def cripto():
     try: import Crypto   # noqa: F401
     except ImportError:
         import Cryptodome, Cryptodome.Cipher.AES, Cryptodome.Util.Counter   # o mesmo pycryptodome, com o outro nome
         sys.modules.update({k.replace("Cryptodome", "Crypto", 1): v for k, v in list(sys.modules.items()) if k.split(".")[0] == "Cryptodome"})
+
+
+def com_licenca(b, obra):
+    """Um executavel com a protecao original, aberto com a licenca que veio na copia (<obra>/licenca.bin, Montagem.java); None sem ela."""
+    p = os.path.join(obra, "licenca.bin")
+    if b[:4] != b"SCE\0" or not os.path.isfile(p): return None
+    cripto(); from vitadecrypt import rif, sce_self
+    try: return sce_self.decrypt_self(b, rif.parse_rif(le(p)[:512]).klicensee)
+    except (ValueError, KeyError, IndexError, struct.error, zlib.error) as e: diz(f"  nao abriu com a licenca: {e}"); return None
+
+
+def do_firmware(pup, elf):
+    """Os quatro modulos do firmware que o jogo usa, tirados do PSVUPDAT.PUP do usuario (vitadecrypt, do Nativ)."""
+    cripto()
     from vitadecrypt import fat16, pup as PUP, sce_self
     d = le(pup)
     try: _, regs = PUP.parse_pup(d)
@@ -133,22 +150,41 @@ def do_firmware(pup, elf):
     if faltam: raise Erro("e_pup", " ".join(faltam))
 
 
-def entrada(obra, sha_jogo, and_):
+def origens(ent):
+    """de onde veio cada arquivo de entrada/ na copia do usuario: {"0/eboot.bin": "patch/PCSE00022/eboot.bin"} (Montagem.java)"""
+    try: return dict(l.split("\t", 1) for l in le(os.path.join(ent, "origem.txt")).decode("utf-8").splitlines() if "\t" in l)
+    except OSError: return {}
+
+
+def modulos_us(obra, falta, cand, pasta):
+    """Os modulos da americana, sem SHA-256 conhecido: valem os que estao junto do eboot.bin conferido (a copia pode ter a 1.00 e a 1.01)."""
+    for n in [n for n, s in falta.items() if s is None]:
+        c = [(o, e) for m, o, e in cand if m == n]; perto = [x for x in c if pasta is not None and os.path.dirname(x[0]) in (pasta, (pasta + "/sce_module").lstrip("/"))]
+        c = perto or c
+        if len({hashlib.sha256(e).digest() for _, e in c}) != 1: continue
+        grava(os.path.join(obra, "elf", n + ".elf"), c[0][1]); del falta[n]; diz(f"{n}: usado o de {c[0][0]}")
+
+
+def entrada(obra, sha_jogo, and_, titulo=EU):
     """<obra>/elf com o executavel e os seis modulos conferidos. Ficam guardados (5 MB): uma versao nova do app nao pede a ISO de novo."""
     elf = os.path.join(obra, "elf"); ent = os.path.join(obra, "entrada"); os.makedirs(elf, exist_ok=True)
-    quer = {"eboot.bin": sha_jogo, **{m + ".suprx": s for m, s in DO_JOGO.items()}}; cifrado, claro = [], []
-    def ok(n, s): p = os.path.join(elf, n + ".elf"); return os.path.isfile(p) and hashlib.sha256(le(p)).hexdigest() == s
+    quer = {"eboot.bin": sha_jogo, **{m + ".suprx": s if titulo == EU else None for m, s in DO_JOGO.items()}}; cifrado, claro = [], []; ori = origens(ent); cand, pasta = [], None
+    def ok(n, s): p = os.path.join(elf, n + ".elf"); return os.path.isfile(p) and (s is None or hashlib.sha256(le(p)).hexdigest() == s)
     falta = {n: s for n, s in quer.items() if not ok(n, s)}
     for p in sorted(glob.glob(os.path.join(ent, "*", "*"))):   # o Montagem.java numera as pastas de origem
         if not falta: break
-        e = para_elf(le(p))
+        b = le(p); e = para_elf(b); com = e is None
+        if com: e = com_licenca(b, obra)
         if e is None: cifrado.append(os.path.basename(p)); continue
-        h = hashlib.sha256(e).hexdigest(); claro.append(os.path.basename(p)); diz(f"{claro[-1]}: em claro, sha256 {h}")
+        h = hashlib.sha256(e).hexdigest(); claro.append(os.path.basename(p)); diz(f"{claro[-1]}: {'aberto com a licenca' if com else 'em claro'}, sha256 {h}")
         if "eboot.bin" in falta and h != sha_jogo:
             o = sem_dumper(e)
             if o and hashlib.sha256(o).hexdigest() == sha_jogo: e, h = o, sha_jogo; diz(f"{claro[-1]}: alterado pelo dumper; voltou ao original da 1.01")
+        rel = os.path.relpath(p, ent).replace(os.sep, "/"); o = ori.get(rel, rel); cand.append((os.path.basename(p).removesuffix(".elf"), o, e))
+        if h == sha_jogo: pasta = os.path.dirname(o)
         for n, s in list(falta.items()):
             if h == s: grava(os.path.join(elf, n + ".elf"), e); del falta[n]
+    if titulo != EU and "eboot.bin" not in falta: modulos_us(obra, falta, cand, pasta)
     eboot = lambda l: any(n.startswith("eboot") for n in l)
     if falta: raise Erro("e_exe_cripto" if "eboot.bin" in falta and eboot(cifrado) and not eboot(claro) else "e_exe", ", ".join(sorted(falta)))
     and_.soma(5, "firmware")
@@ -265,9 +301,20 @@ class Resumido(dict):
 def resumo(s): return hashlib.sha256(s.encode("utf-8")).hexdigest()[:20]
 
 
-def traduz(raiz, obra):
+def traduz(raiz, obra, titulo=EU):
+    """traducao/START_pt.dat. Na americana, se a fonte ou os textos nao forem os mesmos, o jogo fica em ingles em vez de parar aqui."""
+    pt = os.path.join(raiz, "traducao", "START_pt.dat"); sem = os.path.join(raiz, "traducao", "sem_ptbr.txt")
+    try: return traduz_pt(raiz, obra)
+    except (ValueError, KeyError, IndexError, struct.error) as e:
+        if titulo == EU: raise
+        diz(f"traducao: nao serve neste START.dat ({e!r}); o jogo fica em ingles"); grava(pt, le(os.path.join(raiz, "app0", "Data", "START.dat"))); grava(sem, b"")
+
+
+def traduz_pt(raiz, obra):
     import traduzir
     from pathlib import Path
+    try: os.remove(os.path.join(raiz, "traducao", "sem_ptbr.txt"))
+    except OSError: pass
     start = os.path.join(raiz, "app0", "Data", "START.dat"); d = le(start); h, e = traduzir.nispack_read(d); velho = {n: d[o:o + t] for n, o, t, _ in e}
     with open(os.path.join(AQUI, "traducao.json"), encoding="utf-8") as f: M = json.load(f)
     M["talk"] = Resumido(M["talk"]); M["program"] = Resumido(M["program"]); M["tables"] = {k: Resumido(v) for k, v in M["tables"].items()}
@@ -282,12 +329,13 @@ def traduz(raiz, obra):
 def main():
     p = argparse.ArgumentParser()
     for a in ("obra", "raiz", "destino", "clang", "lld", "libmain"): p.add_argument("--" + a, required=True)
-    p.add_argument("--jobs", type=int, default=0); p.add_argument("--guarda", action="store_true", help="nao apaga os arquivos do meio do caminho"); x = p.parse_args(); t0 = time.time()
-    signal.signal(signal.SIGTERM, para); pack = tomllib.loads(le(os.path.join(AQUI, "pack.toml")).decode("utf-8")); sha = pack["versions"]["1.01"]; pack.update({k: v for k, v in sha.items() if k.isupper()})
-    chave = le(os.path.join(AQUI, "chave.txt")).decode().strip(); and_ = Andamento(1000); diz("P 0 firmware")
-    elf = entrada(x.obra, sha["sha256"], and_); diz(f"[{time.time() - t0:.0f} s] executaveis conferidos")
+    p.add_argument("--titulo", choices=(EU, US), default=EU); p.add_argument("--jobs", type=int, default=0); p.add_argument("--guarda", action="store_true", help="nao apaga os arquivos do meio do caminho"); x = p.parse_args(); t0 = time.time()
+    base = AQUI if x.titulo == EU else os.path.join(AQUI, x.titulo)
+    signal.signal(signal.SIGTERM, para); pack = tomllib.loads(le(os.path.join(base, "pack.toml")).decode("utf-8")); sha = pack["versions"]["1.01"]; pack.update({k: v for k, v in sha.items() if k.isupper()})
+    chave = le(os.path.join(base, "chave.txt")).decode().strip(); and_ = Andamento(1000); diz("P 0 firmware"); diz(f"versao do jogo: {x.titulo}")
+    elf = entrada(x.obra, sha["sha256"], and_, x.titulo); diz(f"[{time.time() - t0:.0f} s] executaveis conferidos")
     # a traducao vem antes: e rapida, e um START.dat ruim aparece logo
-    traduz(x.raiz, x.obra); and_.soma(10, "conversao"); diz(f"[{time.time() - t0:.0f} s] traducao")
+    traduz(x.raiz, x.obra, x.titulo); and_.soma(10, "conversao"); diz(f"[{time.time() - t0:.0f} s] traducao")
     c = Compila(x, and_); gera(x.obra, elf, pack, and_, c.base); diz(f"[{time.time() - t0:.0f} s] C gerado; {c.conta}")
     c.espera(); diz(f"[{time.time() - t0:.0f} s] compilado, {len(c.objs)} arquivos")
     so = c.liga(x.destino); diz("P 995 ligacao")
