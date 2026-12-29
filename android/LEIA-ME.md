@@ -10,7 +10,7 @@ Port nativo para ARM64, sem emulador: o mesmo código recompilado do port de Win
 
 Você precisa de:
 
-- O APK `Disgaea3-Android-arm64.apk` (82 MB): **[baixar a última versão](https://github.com/LUUKASR1/disgaea3-absence-of-detention-recomp/releases/tag/android-v1.5.0)** (1.5.0 estável).
+- O APK `Disgaea3-Android-arm64.apk` (82 MB): **[baixar a última versão](https://github.com/LUUKASR1/disgaea3-absence-of-detention-recomp/releases/tag/v1.1.7)** (1.6.4).
 - Uma cópia sua do **Disgaea 3: Absence of Detention de Vita, europeu (PCSB00098)**, já **descriptografada** e com a **atualização 1.01**: a pasta `Data`, o `eboot.bin` e a pasta `sce_module`, numa ISO, ZIP, VPK ou pasta.
 - O `PSVUPDAT.PUP`, a atualização oficial do console, 3.65 ou mais nova. O jogo usa quatro bibliotecas que só existem nela.
 - Cerca de 6 GB livres (a cópia escolhida, mais o que o app instala e usa na montagem) e, na montagem, pelo menos 1 GB de memória livre.

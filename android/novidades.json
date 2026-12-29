@@ -1,6 +1,52 @@
 {
   "versoes": [
     {
+      "versao": "1.6.4", "codigo": 17, "data": "2026-12-28",
+      "notas": {
+        "pt-BR": [
+          "Corrigido o fps baixo nas batalhas em aparelhos que deixavam o processador lento demais, como o Moto G86: agora o jogo avisa ao Android a meta de 60 fps. No Moto G86, as batalhas subiram de cerca de 42 para 59 fps. Precisa do Android 13 ou mais novo e de um aparelho compatível."
+        ],
+        "en": [
+          "Fixed low fps in battles on devices that kept the processor too slow, such as the Moto G86: the game now tells Android its 60 fps target. On the Moto G86, battles went from about 42 to 59 fps. Requires Android 13 or later and a supported device."
+        ],
+        "es": [
+          "Corregidos los fps bajos en las batallas en dispositivos que dejaban el procesador demasiado lento, como el Moto G86: ahora el juego informa a Android de su objetivo de 60 fps. En el Moto G86, las batallas pasaron de unos 42 a 59 fps. Requiere Android 13 o posterior y un dispositivo compatible."
+        ],
+        "ja": [
+          "Moto G86 など、プロセッサの速度が低く抑えられる端末でバトル中の fps が低下する問題を修正しました。目標が 60 fps であることをゲームから Android に伝えるようになりました。Moto G86 ではバトル中の fps が約 42 から 59 に向上しました。Android 13 以降の対応端末が必要です。"
+        ]
+      }
+    },
+    {
+      "versao": "1.6.3", "codigo": 16, "data": "2026-12-28",
+      "notas": {
+        "pt-BR": [
+          "Corrigida a queda de 60 para cerca de 30 fps durante os golpes: o jogo se julgava atrasado sem estar e pulava um quadro sim, outro não. Quando o atraso é real, ele ainda pode pular quadros.",
+          "Filtro anisotrópico desligado também para quem atualizou de uma versão antiga ou mudou uma opção no launcher antes da primeira partida: sem valor salvo, o jogo usava 16x. Quem já escolheu um valor continua com ele (Opções > Vídeo).",
+          "O session.log agora mostra a versão do app, a proporção da tela e o filtro anisotrópico, para facilitar a análise de problemas de desempenho.",
+          "Da versão 1.1.6 do Windows: o sprite do Mao parado volta a usar a textura em HD, e o contador de FPS ganha as cores do tema D2."
+        ],
+        "en": [
+          "Fixed the drop from 60 to about 30 fps during attacks: the game thought it was running late when it wasn't and skipped every other frame. When it really is late, it can still skip frames.",
+          "Anisotropic filtering is now also off for anyone who updated from an older version or changed a launcher option before the first run: with no saved value, the game used 16x. A value you already chose is kept (Options > Video).",
+          "session.log now shows the app version, the aspect ratio and the anisotropic filter, to make performance problems easier to track down.",
+          "From Windows 1.1.6: Mao's idle sprite uses its HD texture again, and the FPS counter gets the D2 theme colors."
+        ],
+        "es": [
+          "Corregida la caída de 60 a unos 30 fps durante los ataques: el juego creía ir atrasado sin estarlo y saltaba un cuadro sí y otro no. Si el atraso es real, aún puede saltar cuadros.",
+          "El filtro anisotrópico ahora también queda desactivado para quien actualizó desde una versión antigua o cambió una opción en el lanzador antes de la primera partida: sin un valor guardado, el juego usaba 16x. Si ya elegiste un valor, se conserva (Opciones > Vídeo).",
+          "El session.log ahora muestra la versión de la app, la proporción de pantalla y el filtro anisotrópico, para facilitar el análisis de problemas de rendimiento.",
+          "De la versión 1.1.6 de Windows: el sprite de Mao en reposo vuelve a usar su textura HD y el contador de FPS adopta los colores del tema D2."
+        ],
+        "ja": [
+          "攻撃中に 60 fps から約 30 fps に落ちる問題を修正しました。実際には遅れていないのに遅延と判定され、1フレームおきに描画が省かれていました。本当に遅れている場合は、これまで通りフレームを省くことがあります。",
+          "旧バージョンから更新した場合や、初回起動前にランチャーの設定を変更した場合も、異方性フィルタがオフになるよう修正（保存値がないと 16x で動作していました）。選択済みの値はそのまま維持されます（オプション > ビデオ）。",
+          "session.log にアプリのバージョン、画面比率、異方性フィルタの値を記録し、動作が重いときの原因を調べやすくしました。",
+          "Windows版 1.1.6 より: マオの待機スプライトに再びHDテクスチャが適用され、FPSカウンターがD2テーマの配色になりました。"
+        ]
+      }
+    },
+    {
       "versao": "1.6.2", "codigo": 15, "data": "2026-12-27",
       "notas": {
         "pt-BR": [
