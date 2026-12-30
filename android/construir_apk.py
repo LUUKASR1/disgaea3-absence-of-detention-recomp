@@ -244,11 +244,12 @@ AJUSTES = [
      "\t\t\tif (pad_back && pad_start && !pad_combo_latch) { pad_combo_latch = 1; extern void d3_abre_launcher(void); buttons = 0; touch_down = 0; gamepad_touch_release(); d3_abre_launcher(); continue; }\n"),
     # tela acima de 60 Hz: sem quadro novo a janela redesenhava o mesmo a cada atualizacao (120 por segundo para 60 do jogo), com a trava do
     # renderizador na mao e a GPU ocupada, e repetia ainda mais com o jogo atrasado. O quadro novo sai na hora; o repetido, a cada 50 ms (a
-    # tela guarda o ultimo). Com menu, janela de save ou pausa segue como era; a entrada continua lida a cada atualizacao. D3_REPETE=1 desliga
+    # tela guarda o ultimo). Com menu, janela de save ou pausa segue como era; a entrada continua lida a cada atualizacao. D3_REPETE=1 desliga,
+    # 2 alterna os dois a cada 10 s, para medir na mesma cena (com RECOMP_METRICS=1: o "window" da linha diz qual e)
     ("runtime/ui/window.c", "\t\t\tlast_paced_us = now_us();\n",
      "\t\t\tlast_paced_us = now_us();\n"
-     "\t\t\tstatic uint64_t d3_desenhou; static int d3_repete = -1; if (d3_repete < 0) { const char *e = getenv(\"D3_REPETE\"); d3_repete = e && *e == '1'; }\n"
-     "\t\t\tif (!d3_repete && !__atomic_load_n(&gnew, __ATOMIC_ACQUIRE) && !__atomic_load_n(&new_frame, __ATOMIC_ACQUIRE) && last_paced_us - d3_desenhou < 50000\n"
+     "\t\t\tstatic uint64_t d3_desenhou; static int d3_repete = -1; if (d3_repete < 0) { const char *e = getenv(\"D3_REPETE\"); d3_repete = e && *e ? atoi(e) : 0; }\n"
+     "\t\t\tif (!(d3_repete == 2 ? last_paced_us / 10000000 % 2 : d3_repete) && !__atomic_load_n(&gnew, __ATOMIC_ACQUIRE) && !__atomic_load_n(&new_frame, __ATOMIC_ACQUIRE) && last_paced_us - d3_desenhou < 50000\n"
      "\t\t\t    && !overlay_is_open() && !overlay_dialog_active() && !overlay_game_paused()) continue;\n"
      "\t\t\td3_desenhou = last_paced_us;\n"),
     # as texturas HD: no PC a pasta e lida num construtor, ja dentro de recomp/; aqui a biblioteca carrega antes disso, e d3_android.c chama
