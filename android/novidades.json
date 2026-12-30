@@ -1,6 +1,27 @@
 {
   "versoes": [
     {
+      "versao": "1.7.1", "codigo": 20, "data": "2026-12-30",
+      "notas": {
+        "pt-BR": [
+          "Em telas acima de 60 Hz, a janela não redesenha mais o mesmo quadro: menos trabalho para o processador e a placa de vídeo, com a mesma imagem.",
+          "Quem já montou o jogo na 1.7.0 não precisa montar de novo. Vindo de uma versão mais antiga, o app pede para montar uma vez. Os dados e os saves ficam."
+        ],
+        "en": [
+          "On screens above 60 Hz, the window no longer redraws the same frame: less work for the processor and the graphics chip, with the same picture.",
+          "If you already built the game in 1.7.0, there is no need to build it again. Coming from an older version, the app asks you to build it once. Your data and saves are kept."
+        ],
+        "es": [
+          "En pantallas de más de 60 Hz, la ventana ya no vuelve a dibujar el mismo cuadro: menos trabajo para el procesador y el chip gráfico, con la misma imagen.",
+          "Si ya montaste el juego en la 1.7.0, no hace falta montarlo de nuevo. Si vienes de una versión anterior, la app pide montarlo una vez. Los datos y las partidas guardadas se conservan."
+        ],
+        "ja": [
+          "60Hzを超える画面で、同じフレームを描き直さないようにしました。画質はそのままで、プロセッサとGPUの負荷が減ります。",
+          "1.7.0でゲームをビルド済みなら、もう一度ビルドする必要はありません。それより前のバージョンからの更新では、一度だけビルドが必要です。データとセーブはそのまま残ります。"
+        ]
+      }
+    },
+    {
       "versao": "1.7.0", "codigo": 19, "data": "2026-12-29",
       "notas": {
         "pt-BR": [

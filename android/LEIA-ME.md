@@ -115,4 +115,4 @@ Não testado: aparelhos com pouca memória (menos de 6 GB) ou processador mais l
 - Um gancho novo no `pack.toml` entra em `nativo/d3_exporta.h`, e uma função do jogo chamada pelo pack, em `nativo/d3_funcoes.c`.
 - `nativo/`: entrada do programa, o MediaCodec no lugar do FFmpeg e os botões na tela (`d3_toque.c`, um controle virtual da SDL). `app/java/`: launcher, novidades, botões, instalador e leitor de ISO/ZIP.
 - `disgaea3.keystore` assina o APK e fica fora do git. Guarde uma cópia: sem ela, uma versão nova só instala desinstalando a anterior.
-- Diagnóstico: `files/recomp/session.log`; um `files/env.txt` com `VARIAVEL=valor` por linha define variáveis do Nativ.
+- Diagnóstico: `files/recomp/session.log`; um `files/env.txt` com `VARIAVEL=valor` por linha define variáveis do Nativ. Na americana, os dois ficam em `files/PCSE00022/`. Apague o `env.txt` depois de medir: `RECOMP_GPU_FENCE_STATS` e `RECOMP_WAIT_STATS` pesam no jogo (no RG477M, 2,7 para 3,7 ms de desenho por quadro). Para comparar o redesenho da janela antes e depois da 1.7.1 na mesma cena, use `RECOMP_METRICS=1` e `D3_REPETE=2`, que alterna os dois a cada 10 s.
