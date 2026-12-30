@@ -1,6 +1,28 @@
 {
  "versoes": [
   {
+   "versao": "1.2.2",
+   "data": "2026-12-30",
+   "notas": {
+    "pt-BR": [
+     "Sair do jogo: a tela Opções do próprio jogo agora tem esse botão, na última linha da página Jogo (aperte R uma vez). Confirme duas vezes para fechar e voltar à área de trabalho.",
+     "Depois de atualizar, rode Extras > Preparar / Recompilar uma vez: o botão só aparece depois desse passo. Os saves ficam."
+    ],
+    "en": [
+     "Quit game: the game's own Options screen now has this button, on the last row of the Game page (press R once). Confirm twice to close the game and return to the desktop.",
+     "After updating, run Extras > Prepare / Rebuild once: the button only appears after that step. Your saves are kept."
+    ],
+    "es": [
+     "Salir del juego: la pantalla Opciones del propio juego ahora tiene este botón, en la última línea de la página Game (pulsa R una vez). Confirma dos veces para cerrar y volver al escritorio.",
+     "Después de actualizar, ejecuta Extras > Preparar / Recompilar una vez: el botón solo aparece después de ese paso. Las partidas guardadas se conservan."
+    ],
+    "ja": [
+     "「Quit game」ボタンを追加: ゲーム内のオプション画面で R を1回押すと開く「Game」ページの一番下にあります。2回決定するとゲームを終了し、デスクトップに戻ります。",
+     "更新後に一度だけ「Extras > 準備 / 再構築」を実行してください。ボタンはその後に表示されます。セーブはそのまま残ります。"
+    ]
+   }
+  },
+  {
    "versao": "1.2.1",
    "data": "2026-12-30",
    "notas": {
