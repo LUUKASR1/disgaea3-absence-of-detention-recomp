@@ -11,7 +11,7 @@
 
 **How to update:** install `Disgaea3-Android-arm64.apk` over your current version, without uninstalling. **The app builds the game once more**; your data and saves are kept.
 
-**Testing (Anbernic RG477M, Android 14):** updated from 1.6.3 over the existing install. An encrypted American copy with its `work.bin` was installed from a ZIP, built in about 6 minutes and ran for 10 minutes at 60 fps, up to the first scenes. The European version was rebuilt and loaded an existing save. After that, only launcher details changed. Not tested on a device yet: battles and saving in the American version, choosing several files at once, the `.pkg` update, trophy reset, the report and the controller fix. Please report any problem along with the report ZIP.
+**Testing (Anbernic RG477M, Android 14):** updated from 1.6.3 over the existing install. An encrypted American copy with its `work.bin` was installed from a ZIP, built in about 6 minutes and ran for 10 minutes at 60 fps, up to the first scenes. The European version was rebuilt and loaded an existing save. After that, only launcher details changed: with this final APK, the American version was played for about 12 minutes, saved, and loaded that save again. Not tested on a device yet: choosing several files at once, the `.pkg` update, trophy reset, the report and the controller fix. Please report any problem along with the report ZIP.
 
 ---
 
@@ -28,4 +28,4 @@
 
 **Como atualizar:** instale `Disgaea3-Android-arm64.apk` por cima da versão atual, sem desinstalar. **O app monta o jogo mais uma vez**; os dados e os saves ficam.
 
-**Testes (Anbernic RG477M, Android 14):** atualizado a partir da 1.6.3, por cima da instalação existente. Uma cópia americana criptografada, com o `work.bin`, foi instalada de um ZIP, montada em cerca de 6 minutos e rodou por 10 minutos a 60 fps, até as primeiras cenas. A europeia foi montada de novo e carregou um save existente. Depois disso, só mudaram detalhes do launcher. Ainda não testado em aparelho: batalhas e salvar na americana, escolher vários arquivos de uma vez, a atualização em `.pkg`, redefinir troféus, o relatório e a correção do controle. Se tiver algum problema, avise e mande o ZIP do relatório.
+**Testes (Anbernic RG477M, Android 14):** atualizado a partir da 1.6.3, por cima da instalação existente. Uma cópia americana criptografada, com o `work.bin`, foi instalada de um ZIP, montada em cerca de 6 minutos e rodou por 10 minutos a 60 fps, até as primeiras cenas. A europeia foi montada de novo e carregou um save existente. Depois disso, só mudaram detalhes do launcher: com este APK final, a americana foi jogada por cerca de 12 minutos, salvou e carregou esse save de novo. Ainda não testado em aparelho: escolher vários arquivos de uma vez, a atualização em `.pkg`, redefinir troféus, o relatório e a correção do controle. Se tiver algum problema, avise e mande o ZIP do relatório.

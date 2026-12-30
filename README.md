@@ -32,9 +32,16 @@
 
 ## 🇺🇸 English
 
-> **No game files, updates, firmware, keys, saves, or compiled game code are distributed.** You need your own PS Vita copy, European (`PCSB00098 1.01`) or, on Windows, American (`PCSE00022 1.01`), + `PSVUPDAT.PUP`. Independent project, not affiliated with the rights holders.
+> **No game files, updates, firmware, keys, saves, or compiled game code are distributed.** You need your own PS Vita copy, European (`PCSB00098 1.01`) or American (`PCSE00022 1.01`), + `PSVUPDAT.PUP`. Independent project, not affiliated with the rights holders.
 >
-> **Current release:** **Windows `1.2.0` + [Android `1.6.5`](https://github.com/LUUKASR1/disgaea3-absence-of-detention-recomp/releases/tag/android-v1.6.5)**. Texture packs are hosted permanently in [v1.1.1](https://github.com/LUUKASR1/disgaea3-absence-of-detention-recomp/releases/tag/v1.1.1) (`vita3k_pack.zip` and `pixel_perfeito_pack.zip`).
+> **Current release:** **Windows `1.2.0` + [Android `1.7.0`](https://github.com/LUUKASR1/disgaea3-absence-of-detention-recomp/releases/tag/android-v1.7.0)**. Texture packs are hosted permanently in [v1.1.1](https://github.com/LUUKASR1/disgaea3-absence-of-detention-recomp/releases/tag/v1.1.1) (`vita3k_pack.zip` and `pixel_perfeito_pack.zip`).
+
+### 🆕 New in Android 1.7.0
+
+- 🌎 **American version (`PCSE00022`)** on Android too. Both versions can stay installed, with separate saves and trophies.
+- 🔓 **Encrypted copies** work if your game's own license (`work.bin` or `.rif`) comes with them. Update 1.01 can also be the `.pkg`.
+- ⚡ **Quick install** of several files at once, **trophy reset** and a **log report** to send along with a problem.
+- 🔁 **Updating asks you to build the game once more.** Data and saves are kept.
 
 ### 🆕 New in 1.2.0 (Windows)
 
@@ -113,13 +120,13 @@
 | **Android ARM64** · Anbernic RG477M (Mali-G615, 4:3) | ✅ Tested |
 | PS3 *Absence of Justice* dump (optional extras) | ✅ Supported |
 | **Windows x64** · PCSE00022 1.01 (US) | ✅ Tested (since 1.2.0) |
-| PCSE00022 (US) on Android | ❌ Not supported yet |
+| **Android ARM64** · PCSE00022 1.01 (US) | ✅ Tested on RG477M (since Android 1.7.0) |
 | Other Vita regions (JP) | ⚪ Untested |
 
 ### 📥 Quick Start
 
 - **Windows:** extract `Disgaea3-Port-Windows-v1.2.0.zip` next to [Project Nativ v0.1.6](https://github.com/TheLostPantheon/nativ), add `PSVUPDAT.PUP` inside Nativ once, place your Vita dump (folder, ISO, ZIP, or VPK) beside `port`, run `Preparar Disgaea 3.bat`, then open `Disgaea3Launcher.exe`.
-- **Android:** install `Disgaea3-Android-arm64.apk` from [Android 1.6.5](https://github.com/LUUKASR1/disgaea3-absence-of-detention-recomp/releases/tag/android-v1.6.5), choose your decrypted Vita EU 1.01 dump (ISO/ZIP/VPK/folder) and `PSVUPDAT.PUP`, tap **BUILD THE GAME**, and play. Guide: [android/LEIA-ME.md](android/LEIA-ME.md).
+- **Android:** install `Disgaea3-Android-arm64.apk` from [Android 1.7.0](https://github.com/LUUKASR1/disgaea3-absence-of-detention-recomp/releases/tag/android-v1.7.0), choose your Vita dump, EU or US, with update 1.01 (ISO/ZIP/VPK/folder; if it is encrypted, its `work.bin` too) and `PSVUPDAT.PUP`, let the app build the game, and play. Guide: [android/LEIA-ME.md](android/LEIA-ME.md).
 
 ### 🤝 Support &amp; Credits
 
@@ -132,9 +139,16 @@ Built on [Project Nativ](https://github.com/TheLostPantheon/nativ) v0.1.6 (GPL-2
 
 ## 🇧🇷 Português
 
-> **Nenhum arquivo do jogo, atualização, firmware, chave, save ou código compilado é distribuído.** Você precisa da sua própria cópia de PS Vita, europeia (`PCSB00098 1.01`) ou, no Windows, americana (`PCSE00022 1.01`), + `PSVUPDAT.PUP`.
+> **Nenhum arquivo do jogo, atualização, firmware, chave, save ou código compilado é distribuído.** Você precisa da sua própria cópia de PS Vita, europeia (`PCSB00098 1.01`) ou americana (`PCSE00022 1.01`), + `PSVUPDAT.PUP`.
 >
-> **Versão atual:** **Windows `1.2.0` + [Android `1.6.5`](https://github.com/LUUKASR1/disgaea3-absence-of-detention-recomp/releases/tag/android-v1.6.5)**. Pacotes de textura permanentes na [release v1.1.1](https://github.com/LUUKASR1/disgaea3-absence-of-detention-recomp/releases/tag/v1.1.1).
+> **Versão atual:** **Windows `1.2.0` + [Android `1.7.0`](https://github.com/LUUKASR1/disgaea3-absence-of-detention-recomp/releases/tag/android-v1.7.0)**. Pacotes de textura permanentes na [release v1.1.1](https://github.com/LUUKASR1/disgaea3-absence-of-detention-recomp/releases/tag/v1.1.1).
+
+### 🆕 Novidades do Android 1.7.0
+
+- 🌎 **Versão americana (`PCSE00022`)** também no Android. As duas podem ficar instaladas, com saves e troféus separados.
+- 🔓 **Cópias criptografadas** servem, se a licença do seu jogo (`work.bin` ou `.rif`) vier junto. A atualização 1.01 também pode ser o `.pkg`.
+- ⚡ **Instalação rápida** de vários arquivos de uma vez, **redefinir troféus** e um **relatório de logs** para mandar com um aviso de problema.
+- 🔁 **Ao atualizar, o app pede para montar o jogo mais uma vez.** Os dados e os saves ficam.
 
 ### 🆕 Novidades da 1.2.0 (Windows)
 
