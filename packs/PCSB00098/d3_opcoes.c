@@ -14,7 +14,7 @@ uint32_t d3_cheat_hl(void); void d3_cheat_set_hl(uint32_t v); void d3_cheat_add_
 void d3_cheat_restore(void); int d3_cheat_pode(void); int d3_cheat_lock_get(void); void d3_cheat_lock_set(int on); int d3_cheat_orig_ready(void);
 
 enum { P_JOGO, P_SISTEMA, P_VIDEO, P_FILTROS, P_CONTROLE, P_TECLAS, P_TROFEUS, P_CHEATS, P_PESSOAS, P_N };
-enum { C_HL1 = 100, C_HLMAX, C_STATUS, C_CHEIO, C_CURA, C_RESTAURA, C_GOLPE, C_HLFIXO, C_EXP };
+enum { C_HL1 = 100, C_HLMAX, C_STATUS, C_CHEIO, C_CURA, C_RESTAURA, C_GOLPE, C_HLFIXO, C_EXP, C_SAIR };
 static int liga(int id) { return id == C_CHEIO || id == C_GOLPE || id == C_HLFIXO || id == C_EXP; }   /* cheats com valor; os outros sao botoes */
 static const char *t2(const char *pt, const char *en) { return d3_ingles() ? en : pt; }
 #define T(a, b) { a, b }
@@ -28,6 +28,11 @@ static const Item itens[] = {
 	{ P_SISTEMA, OP_OSD, 0, T("Mostrar o FPS", "Show the FPS"), T("Detalhado mostra o tempo de cada quadro.", "Detailed shows the time of each frame."), { T("Desl", "Off"), T("Simples", "Simple"), T("Detalhado", "Detailed"), T("Texto completo", "Full text") } },
 	{ P_SISTEMA, OP_CANTO, 0, T("Lugar do FPS", "FPS position"), T("O canto da tela onde o contador fica.", "The corner of the screen for the counter."), { T("Alto, esquerda", "Top left"), T("Alto, direita", "Top right"), T("Baixo, esquerda", "Bottom left"), T("Baixo, direita", "Bottom right") } },
 	{ P_SISTEMA, OP_F10, 0, T("Idioma dos menus", "Menu language"), T("Vale para as opções e os textos do port.", "Applies to the port menus and labels."), { T("Português", "Português"), T("English", "English"), T("Español", "Español"), T("Japonês", "Japanese") } },
+#ifdef __ANDROID__
+	{ P_SISTEMA, C_SAIR, -1, T("Sair do jogo", "Quit game"), T("Fecha o jogo e volta ao launcher.", "Closes the game and returns to the launcher."), {{0}} },
+#else
+	{ P_SISTEMA, C_SAIR, -1, T("Sair do jogo", "Quit game"), T("Fecha o jogo e volta à área de trabalho.", "Closes the game and returns to the desktop."), {{0}} },
+#endif
 	{ P_VIDEO, OP_CHEIA, 1, T("Tela cheia", "Full screen"), T("Tela cheia sem bordas ou janela.", "Borderless full screen or a window."), LD },
 	{ P_VIDEO, OP_ESCALA, 2, T("Resolução interna", "Internal resolution"), T("3x cobre um monitor 1440p, 4x um 4K.", "3x covers a 1440p display, 4x a 4K one."), { T("1x", "1x"), T("2x", "2x"), T("3x", "3x"), T("4x", "4x"), T("5x", "5x"), T("6x", "6x") } },
 #ifdef __ANDROID__
@@ -75,6 +80,9 @@ static const char *const tr_pt[54] = {
 	"Capture um inimigo durante a batalha.", "Use Magichange 5 vezes em uma batalha.", "Receba 4 vezes e ande mais de 20 painéis.", "Receba 9 vezes e ande mais de 60 painéis." };
 
 static int pag, lin[P_N], tr_topo, tr_filtro;
+static int sair_certeza;                                   /* Sair do jogo foi escolhido uma vez: a segunda fecha, qualquer outra coisa desiste */
+int d3_sair;                                               /* atomico: a janela fecha o jogo (f10_d3.inc) */
+uint64_t guest_time_us(void);                              /* runtime/gfx/display.c */
 static TrofeuInfo tr[128]; static int ntr;
 static D3Icone icone[8]; static int nicone; static atomic_int icone_vivo;
 static pthread_mutex_t ictrava = PTHREAD_MUTEX_INITIALIZER;
@@ -115,6 +123,7 @@ static void poe(const Item *it, int v) {
 }
 static void escreve(const Item *it, char *b, size_t n) {
 	const int v = valor(it), q = quantos(it);
+	if (it->id == C_SAIR) { snprintf(b, n, "%s", sair_certeza ? t2("[Confirmar]", "[Confirm]") : ""); return; }
 	if (it->id >= 100 && !liga(it->id)) { b[0] = 0; if (it->id == C_HLMAX && d3_cheat_pode()) snprintf(b, n, "%u", d3_cheat_hl()); return; }
 	if (it->id == OP_SENS) snprintf(b, n, "[%d%%]", v * 10);
 	else if (q == 11) snprintf(b, n, "[%d%%]", v * 10);
@@ -127,6 +136,7 @@ static int age(const Item *it) {                           /* as linhas que sao 
 	case C_STATUS: d3_cheat_max_party(); return 1;
 	case C_CURA: d3_cheat_heal_party(); return 1;
 	case C_RESTAURA: if (!d3_cheat_orig_ready()) return 0; d3_cheat_restore(); return 1;
+	case C_SAIR: if (sair_certeza) __atomic_store_n(&d3_sair, 1, __ATOMIC_RELEASE); sair_certeza = 1; return 1;
 	}
 	return 0;
 }
@@ -150,6 +160,7 @@ static void pagina_itens(Cpu *c) {
 	int *k = &lin[pag];
 	if (ui_botao(c, B_CIMA) > 0) { ui_usado(c); ui_som(c, S_ANDA); *k = (*k + n - 1) % n; }
 	else if (ui_botao(c, B_BAIXO) > 0) { ui_usado(c); ui_som(c, S_ANDA); *k = (*k + 1) % n; }
+	if (l[*k]->id != C_SAIR) sair_certeza = 0;
 	const Item *it = l[*k]; const int pode = pag != P_CHEATS || d3_cheat_pode(), q = quantos(it), lista = it->id < 100 && q == 11, fino = it->id == OP_SENS;
 	const int e = ui_botao(c, B_ESQ), d = ui_botao(c, B_DIR), x = ui_botao(c, (int)ui_bt_confirma());
 	if (!pode) { if (x == 2) { ui_usado(c); ui_som(c, S_VOLTA); } }
@@ -167,7 +178,8 @@ static void pagina_itens(Cpu *c) {
 	}
 	ui_mao(c, 42, 22 + *k * 28, 10);
 	if (pag == P_CHEATS) caixa_dicas(c, t2("× Voltar", "× Back"), 0); else caixa_dicas(c, t2("□ Padrão", "□ Default"), t2("× Voltar", "× Back"));
-	ui_ajuda(c, pode ? it->ajuda[d3_ingles()] : t2("Carregue um save para usar.", "Load a save to use this."));
+	if (sair_certeza) ui_ajuda(c, t2("Aperte de novo para sair. O que não foi salvo se perde.", "Press again to quit. Anything not saved is lost."));
+	else ui_ajuda(c, pode ? it->ajuda[d3_ingles()] : t2("Carregue um save para usar.", "Load a save to use this."));
 }
 
 /* ---- as teclas: a janela publica os nomes (f10_d3.inc) e entrega a tecla apertada enquanto uma acao espera (pack_tecla) */
@@ -295,11 +307,13 @@ static void pagina_trofeus(Cpu *c) {
 
 int recomp_hook_sai_d3_opcoes(Cpu *c) {
 	d3_mouse_opcoes = 1; atomic_store(&aberta, 8); ui_idioma(c);
+	static uint64_t antes; const uint64_t agora = guest_time_us(); if (agora - antes > 500000) sair_certeza = 0; antes = agora;   /* a tela foi fechada e aberta de novo */
 	if (RD32(0x83607b24u)) return 0;                       /* a escolha do icone do save, dentro da tela do jogo */
 	const int espera = pag == P_TECLAS && __atomic_load_n(&d3_tecla_espera, __ATOMIC_ACQUIRE) >= 0;
 	const int e = ui_botao(c, B_L) == 2 || ui_botao(c, B_L1) == 2, d = ui_botao(c, B_R) == 2 || ui_botao(c, B_R1) == 2;
-	if ((e || d) && !espera) { ui_usado(c); ui_som(c, S_ANDA); pag = (pag + (d ? 1 : P_N - 1)) % P_N; }
-	if (pag && !espera && ui_botao(c, (int)ui_bt_volta()) == 2) { pag = 0; return 0; }   /* a funcao do jogo ve o mesmo botao e sai */
+	if ((e || d) && !espera) { ui_usado(c); ui_som(c, S_ANDA); pag = (pag + (d ? 1 : P_N - 1)) % P_N; sair_certeza = 0; }
+	if (sair_certeza && ui_botao(c, (int)ui_bt_volta()) == 2) { ui_usado(c); ui_som(c, S_VOLTA); sair_certeza = 0; }
+	else if (pag && !espera && ui_botao(c, (int)ui_bt_volta()) == 2) { pag = 0; return 0; }   /* a funcao do jogo ve o mesmo botao e sai */
 	atomic_store(&fps_onde, pag == P_TROFEUS ? 2 : !no_canto()); atomic_store(&fps_vivo, 16);
 	guia(c);
 	if (!pag) return 0;

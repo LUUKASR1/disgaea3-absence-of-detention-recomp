@@ -134,6 +134,12 @@ static void back_to_launcher_ex(int em_jogo) {
 	if ((*e)->ExceptionCheck(e)) { (*e)->ExceptionDescribe(e); (*e)->ExceptionClear(e); }
 }
 static void back_to_launcher(void) { back_to_launcher_ex(0); }
+/* Opcoes > Jogo > Sair do jogo: o launcher vem para a frente sabendo que o jogo terminou (sem a marca em_jogo), e este processo acaba */
+void d3_sai_do_jogo(void) {
+	extern void host_summary(const char *why);
+	back_to_launcher_ex(0); SDL_Delay(400);
+	host_summary("window closed"); fflush(NULL); _exit(0);
+}
 void d3_abre_launcher(void) {
 	atomic_store(&d3_pausado, 1);
 	d3_window_solta_gpu();

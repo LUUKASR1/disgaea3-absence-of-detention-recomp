@@ -101,7 +101,10 @@ static bool d3_toggle(const char *id, bool *on, const char *off, const char *on_
 /* As opcoes de dentro do jogo (packs/PCSB00098/d3_opcoes.c) mexem nas mesmas configuracoes: aqui, na thread da janela, uma vez
  * por imagem, os pedidos de la sao aplicados e os valores atuais publicados. Os numeros sao os do enum OP_ de d3_ui.h. */
 extern "C" {
-	extern int d3op_valor[], d3op_pedido[], d3op_max[];
+	extern int d3op_valor[], d3op_pedido[], d3op_max[], d3_sair;
+#ifdef __ANDROID__
+	void d3_sai_do_jogo(void);   /* nativo/d3_android.c */
+#endif
 	typedef struct { int id, x, y, lado, apagado; } D3Icone;
 	int d3_icones(D3Icone *v, int max);
 	int d3_opcoes_fps(void);
@@ -213,6 +216,13 @@ static void d3op_quadro(void) {
 		}
 	}
 	if (pediu) settings_save();
+	if (__atomic_exchange_n(&d3_sair, 0, __ATOMIC_ACQ_REL)) {   /* Sair do jogo, em Opcoes */
+#ifdef __ANDROID__
+		d3_sai_do_jogo();
+#else
+		g_want_quit = true;
+#endif
+	}
 	if (__atomic_exchange_n(&d3_tecla_padrao, 0, __ATOMIC_ACQ_REL)) window_kb_reset();
 	static int conta; if (!pediu && conta++ % 8) return;
 	int q[N];

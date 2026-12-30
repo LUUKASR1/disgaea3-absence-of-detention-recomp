@@ -67,7 +67,7 @@ Código: `packs/PCSB00098/d3_mouse.c` (menus) e `d3_mapa.c` (base e batalha). Co
 A tela **Opções** do próprio jogo (no título, na base e na batalha) ganhou páginas, com as janelas e a letra dele. **L** e **R** trocam de página, ou clique no título da página:
 
 1. **Opções do jogo**: a tela original.
-2. **Jogo**: texto do jogo, 30/60 quadros, volume geral, pular a abertura, contador de FPS (simples, detalhado ou texto completo) e o canto dele, idioma do F10. Com Opções aberta, o contador vai para a área livre à direita, para não cobrir o texto; na lista de troféus ele some.
+2. **Jogo**: texto do jogo, 30/60 quadros, volume geral, pular a abertura, contador de FPS (simples, detalhado ou texto completo) e o canto dele, idioma do F10. Com Opções aberta, o contador vai para a área livre à direita, para não cobrir o texto; na lista de troféus ele some. **Sair do jogo**, na última linha, fecha o jogo depois de confirmar duas vezes: no Windows volta à área de trabalho, no Android ao launcher.
 3. **Vídeo**: tela cheia, resolução interna, proporção, menus em tela larga, preenchimento, suavização, anisotrópico.
 4. **Filtros**: texturas (HD, Pixel, Original), filtro de imagem, força, nitidez.
 5. **Controles**: mouse no jogo, câmera com o mouse, velocidade, câmera na batalha (do jogo, manter zoom, ou zoom e giro), esconder a mãozinha, botões na tela.
