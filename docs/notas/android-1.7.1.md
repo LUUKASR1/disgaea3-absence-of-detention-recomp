@@ -8,7 +8,7 @@
 
 **What's in 1.7.0:** American version, encrypted copies, quick install and more, in the [1.7.0 notes](https://github.com/LUUKASR1/disgaea3-absence-of-detention-recomp/releases/tag/android-v1.7.0).
 
-**Testing (Anbernic RG477M, 120 Hz screen):** in the same scene of the base, the window went from 120 to 60 redraws a second and processor use from 64% to 56%. The game was already at 60 fps there, before and after. We don't know yet how much it helps on slower devices, such as the Moto G86. If you see drops, please send the report ZIP (**Game data > Create report**).
+**Testing (Anbernic RG477M, 120 Hz screen):** in the same scene of the base, the window went from 120 to 60 redraws a second and processor use from 64% to 56%. The game was already at 60 fps there, before and after. This final APK was installed over the previous one without building the game again, loaded an existing save, and was played for about 7 minutes with a battle and a new save: the battle held 60 fps, even in its heaviest scenes. We don't know yet how much it helps on slower devices, such as the Moto G86. If you see drops, please send the report ZIP (**Game data > Create report**).
 
 ---
 
@@ -22,4 +22,4 @@
 
 **O que veio na 1.7.0:** versão americana, cópias criptografadas, instalação rápida e mais, nas [notas da 1.7.0](https://github.com/LUUKASR1/disgaea3-absence-of-detention-recomp/releases/tag/android-v1.7.0).
 
-**Testes (Anbernic RG477M, tela de 120 Hz):** na mesma cena da base, a janela foi de 120 para 60 desenhos por segundo, e o uso do processador, de 64% para 56%. O jogo já rodava a 60 fps ali, antes e depois. Ainda não sabemos quanto ajuda em aparelhos mais fracos, como o Moto G86. Se tiver quedas, mande o ZIP do relatório (**Dados do jogo > Criar relatório**).
+**Testes (Anbernic RG477M, tela de 120 Hz):** na mesma cena da base, a janela foi de 120 para 60 desenhos por segundo, e o uso do processador, de 64% para 56%. O jogo já rodava a 60 fps ali, antes e depois. Este APK final foi instalado por cima do anterior sem montar o jogo de novo, carregou um save existente e foi jogado por cerca de 7 minutos, com uma batalha e um save novo: a batalha ficou em 60 fps, mesmo nas cenas mais pesadas. Ainda não sabemos quanto ajuda em aparelhos mais fracos, como o Moto G86. Se tiver quedas, mande o ZIP do relatório (**Dados do jogo > Criar relatório**).
