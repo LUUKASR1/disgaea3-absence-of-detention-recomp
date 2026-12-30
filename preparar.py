@@ -211,6 +211,12 @@ const HleEntry hle_trophy[] = {\n"""),
     ("runtime/core/main.c",
      'const char *e = getenv("RECOMP_SKIP_MOVIES"); skip = e && *e == \'1\';',
      'const char *e = getenv("RECOMP_SKIP_MOVIES"); if (e) skip = *e == \'1\'; else { char b[8]; settings_str("skip_movies", "0", b, sizeof b); skip = *b == \'1\'; }'),
+    # A americana pede a localizacao do Vita a cada 3 minutos, numa thread propria: sceLocationConfirm "dava certo" sem nada por tras, e a thread
+    # esperava para sempre o fim da confirmacao. Os pedidos seguintes enchiam a fila (16), e o 18o parava o jogo com uns 54 minutos de sessao.
+    # Com o erro, o jogo segue sem a localizacao, como depois de uma confirmacao negada. A europeia nao confirma
+    ("runtime/core/main.c",
+     "\t\t{0, 0} };\n\tuint32_t stub_ret = 0;\n",
+     "\t\t{\"sceLocationConfirm\", 0x80101200u},   /* (D3) sem servico de localizacao: o jogo esperava para sempre a resposta */\n\t\t{0, 0} };\n\tuint32_t stub_ret = 0;\n"),
     # ---- Disgaea 3 PT-BR: START_pt.dat fora do app0 substitui Data/START.dat quando RECOMP_D3_START esta definido
     ('runtime/core/io.c',
      'const char *host_path_str(const char *p, char *buf, size_t n) {\n',
