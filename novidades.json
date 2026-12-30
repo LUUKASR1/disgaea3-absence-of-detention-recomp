@@ -1,6 +1,28 @@
 {
  "versoes": [
   {
+   "versao": "1.2.1",
+   "data": "2026-12-30",
+   "notas": {
+    "pt-BR": [
+     "Versão americana (PCSE00022): corrigida a trava que parava o jogo depois de uns 54 minutos aberto. A europeia não tinha esse problema.",
+     "Depois de atualizar, rode Extras > Preparar / Recompilar uma vez: a correção só vale depois desse passo. Os saves ficam."
+    ],
+    "en": [
+     "American version (PCSE00022): fixed the freeze that stopped the game after about 54 minutes of play. The European version did not have this problem.",
+     "After updating, run Extras > Prepare / Rebuild once: the fix only works after that step. Your saves are kept."
+    ],
+    "es": [
+     "Versión americana (PCSE00022): corregido el bloqueo que detenía el juego tras unos 54 minutos abierto. La europea no tenía este problema.",
+     "Después de actualizar, ejecuta Extras > Preparar / Recompilar una vez: la corrección solo funciona después de ese paso. Las partidas guardadas se conservan."
+    ],
+    "ja": [
+     "米国版 (PCSE00022): ゲームを約54分続けると停止する問題を修正しました。欧州版にはこの問題はありません。",
+     "更新後に一度だけ「Extras > 準備 / 再構築」を実行してください。修正はその後に有効になります。セーブはそのまま残ります。"
+    ]
+   }
+  },
+  {
    "versao": "1.2.0",
    "data": "2026-12-29",
    "notas": {

@@ -1,6 +1,27 @@
 {
   "versoes": [
     {
+      "versao": "1.7.2", "codigo": 21, "data": "2026-12-30",
+      "notas": {
+        "pt-BR": [
+          "Versão americana (PCSE00022): corrigida a trava que parava o jogo depois de uns 54 minutos aberto. A europeia não tinha esse problema.",
+          "Quem já montou o jogo na 1.7.0 ou na 1.7.1 não precisa montar de novo. Vindo de uma versão mais antiga, o app pede para montar uma vez. Os dados e os saves ficam."
+        ],
+        "en": [
+          "American version (PCSE00022): fixed the freeze that stopped the game after about 54 minutes of play. The European version did not have this problem.",
+          "If you already built the game in 1.7.0 or 1.7.1, there is no need to build it again. Coming from an older version, the app asks you to build it once. Your data and saves are kept."
+        ],
+        "es": [
+          "Versión americana (PCSE00022): corregido el bloqueo que detenía el juego tras unos 54 minutos abierto. La europea no tenía este problema.",
+          "Si ya montaste el juego en la 1.7.0 o la 1.7.1, no hace falta montarlo de nuevo. Si vienes de una versión anterior, la app pide montarlo una vez. Los datos y las partidas guardadas se conservan."
+        ],
+        "ja": [
+          "米国版 (PCSE00022): ゲームを約54分続けると停止する問題を修正しました。欧州版にはこの問題はありません。",
+          "1.7.0または1.7.1でゲームをビルド済みなら、もう一度ビルドする必要はありません。それより前のバージョンからの更新では、一度だけビルドが必要です。データとセーブはそのまま残ります。"
+        ]
+      }
+    },
+    {
       "versao": "1.7.1", "codigo": 20, "data": "2026-12-30",
       "notas": {
         "pt-BR": [

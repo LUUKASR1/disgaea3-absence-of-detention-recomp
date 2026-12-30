@@ -34,7 +34,12 @@
 
 > **No game files, updates, firmware, keys, saves, or compiled game code are distributed.** You need your own PS Vita copy, European (`PCSB00098 1.01`) or American (`PCSE00022 1.01`), + `PSVUPDAT.PUP`. Independent project, not affiliated with the rights holders.
 >
-> **Current release:** **Windows `1.2.0` + [Android `1.7.1`](https://github.com/LUUKASR1/disgaea3-absence-of-detention-recomp/releases/tag/android-v1.7.1)**. Texture packs are hosted permanently in [v1.1.1](https://github.com/LUUKASR1/disgaea3-absence-of-detention-recomp/releases/tag/v1.1.1) (`vita3k_pack.zip` and `pixel_perfeito_pack.zip`).
+> **Current release:** **[Windows `1.2.1` + Android `1.7.2`](https://github.com/LUUKASR1/disgaea3-absence-of-detention-recomp/releases/tag/v1.2.1)**. Texture packs are hosted permanently in [v1.1.1](https://github.com/LUUKASR1/disgaea3-absence-of-detention-recomp/releases/tag/v1.1.1) (`vita3k_pack.zip` and `pixel_perfeito_pack.zip`).
+
+### 🆕 New in Windows 1.2.1 and Android 1.7.2
+
+- 🧊 **American version (`PCSE00022`):** fixed the freeze that stopped the game after about 54 minutes of play. The European version did not have this problem.
+- 🔁 **Windows:** after updating, run `Extras > Prepare / Rebuild` once. **Android:** no need to build the game again if it was built in 1.7.0 or 1.7.1.
 
 ### 🆕 New in Android 1.7.1 and 1.7.0
 
@@ -126,8 +131,8 @@
 
 ### 📥 Quick Start
 
-- **Windows:** extract `Disgaea3-Port-Windows-v1.2.0.zip` next to [Project Nativ v0.1.6](https://github.com/TheLostPantheon/nativ), add `PSVUPDAT.PUP` inside Nativ once, place your Vita dump (folder, ISO, ZIP, or VPK) beside `port`, run `Preparar Disgaea 3.bat`, then open `Disgaea3Launcher.exe`.
-- **Android:** install `Disgaea3-Android-arm64.apk` from [Android 1.7.1](https://github.com/LUUKASR1/disgaea3-absence-of-detention-recomp/releases/tag/android-v1.7.1), choose your Vita dump, EU or US, with update 1.01 (ISO/ZIP/VPK/folder; if it is encrypted, its `work.bin` too) and `PSVUPDAT.PUP`, let the app build the game, and play. Guide: [android/LEIA-ME.md](android/LEIA-ME.md).
+- **Windows:** extract `Disgaea3-Port-Windows-v1.2.1.zip` next to [Project Nativ v0.1.6](https://github.com/TheLostPantheon/nativ), add `PSVUPDAT.PUP` inside Nativ once, place your Vita dump (folder, ISO, ZIP, or VPK) beside `port`, run `Preparar Disgaea 3.bat`, then open `Disgaea3Launcher.exe`.
+- **Android:** install `Disgaea3-Android-arm64.apk` from [Android 1.7.2](https://github.com/LUUKASR1/disgaea3-absence-of-detention-recomp/releases/tag/v1.2.1), choose your Vita dump, EU or US, with update 1.01 (ISO/ZIP/VPK/folder; if it is encrypted, its `work.bin` too) and `PSVUPDAT.PUP`, let the app build the game, and play. Guide: [android/LEIA-ME.md](android/LEIA-ME.md).
 
 ### 🤝 Support &amp; Credits
 
@@ -142,7 +147,12 @@ Built on [Project Nativ](https://github.com/TheLostPantheon/nativ) v0.1.6 (GPL-2
 
 > **Nenhum arquivo do jogo, atualização, firmware, chave, save ou código compilado é distribuído.** Você precisa da sua própria cópia de PS Vita, europeia (`PCSB00098 1.01`) ou americana (`PCSE00022 1.01`), + `PSVUPDAT.PUP`.
 >
-> **Versão atual:** **Windows `1.2.0` + [Android `1.7.1`](https://github.com/LUUKASR1/disgaea3-absence-of-detention-recomp/releases/tag/android-v1.7.1)**. Pacotes de textura permanentes na [release v1.1.1](https://github.com/LUUKASR1/disgaea3-absence-of-detention-recomp/releases/tag/v1.1.1).
+> **Versão atual:** **[Windows `1.2.1` + Android `1.7.2`](https://github.com/LUUKASR1/disgaea3-absence-of-detention-recomp/releases/tag/v1.2.1)**. Pacotes de textura permanentes na [release v1.1.1](https://github.com/LUUKASR1/disgaea3-absence-of-detention-recomp/releases/tag/v1.1.1).
+
+### 🆕 Novidades do Windows 1.2.1 e do Android 1.7.2
+
+- 🧊 **Versão americana (`PCSE00022`):** corrigida a trava que parava o jogo depois de uns 54 minutos aberto. A europeia não tinha esse problema.
+- 🔁 **Windows:** depois de atualizar, rode `Extras > Preparar / Recompilar` uma vez. **Android:** não precisa montar o jogo de novo se ele foi montado na 1.7.0 ou na 1.7.1.
 
 ### 🆕 Novidades do Android 1.7.1 e 1.7.0
 
