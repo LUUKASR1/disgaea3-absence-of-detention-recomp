@@ -141,6 +141,8 @@ def _prepara_diretorio_vita3k(src_root, dst_v3k, log=print):
     dups = 0
     ignorados = 0
     for idx, (hex_str, p) in enumerate(arquivos, 1):
+        if idx % 100 == 0:
+            log(f"  {idx}/{len(arquivos)} processadas ({len(entries)} unicas)...")
         vk = int(hex_str, 16)
         if vk in vistos_vk:
             continue
@@ -177,8 +179,6 @@ def _prepara_diretorio_vita3k(src_root, dst_v3k, log=print):
 
         vistos_md5[md5] = vk
         entries.append((vk, w, h, has_alpha, sig16))
-        if idx % 500 == 0:
-            log(f"  {idx}/{len(arquivos)} processadas ({len(entries)} unicas)...")
 
     _escreve_index_bin(dst_v3k / "index.bin", entries)
     n = len(list(dst_v3k.glob("*.png")))
@@ -196,7 +196,10 @@ def _instala_zip_preconvertido(z, dst_v3k, prefixo, log=print):
             ap.unlink()
 
     n_png = 0
-    for info in z.infolist():
+    itens = z.infolist()
+    for idx, info in enumerate(itens, 1):
+        if idx % 100 == 0:
+            log(f"  {idx}/{len(itens)} copiadas...")
         if info.is_dir():
             continue
         nome = info.filename.replace("\\", "/").lstrip("/")
@@ -221,7 +224,10 @@ def _instala_pixel_perfeito_zip(z, pasta_texturas, log=print):
     dst_pp = Path(pasta_texturas) / "pixel_perfeito"
     dst_pp.mkdir(parents=True, exist_ok=True)
     n_png = 0
-    for info in z.infolist():
+    itens = z.infolist()
+    for idx, info in enumerate(itens, 1):
+        if idx % 100 == 0:
+            log(f"  {idx}/{len(itens)} copiadas...")
         if info.is_dir():
             continue
         rel = info.filename.replace("\\", "/").lstrip("/")
@@ -245,7 +251,10 @@ def _instala_pixel_perfeito_dir(origem, pasta_texturas, log=print):
     dst_pp = Path(pasta_texturas) / "pixel_perfeito"
     dst_pp.mkdir(parents=True, exist_ok=True)
     n_png = 0
-    for f in sorted(src_pp.iterdir()):
+    itens = sorted(src_pp.iterdir())
+    for idx, f in enumerate(itens, 1):
+        if idx % 100 == 0:
+            log(f"  {idx}/{len(itens)} copiadas...")
         if f.is_file() and f.name.lower().endswith(".png") and (PP_NAME.match(f.name) or src_pp.name.lower() == "pixel_perfeito"):
             alvo = dst_pp / f.name
             tmp = alvo.with_suffix(".tmp")
@@ -324,7 +333,10 @@ def _instala_em(origem, dst_v3k, log):
                 if ap.is_file():
                     ap.unlink()
             n_png = 0
-            for f in src_v3k.iterdir():
+            itens = list(src_v3k.iterdir())
+            for idx, f in enumerate(itens, 1):
+                if idx % 100 == 0:
+                    log(f"  {idx}/{len(itens)} copiadas...")
                 if not f.is_file():
                     continue
                 if f.name == "index.bin" or HEX16.match(f.name):

@@ -74,23 +74,67 @@ def identidade(caminho):
     return [str(p), [[q.stat().st_size, q.stat().st_mtime_ns] for q in alvos if q.exists()]]
 
 
-# (o que o preparar.py escreve, quanto ja andou, o texto na tela)
+# (o que o preparar.py escreve, onde a etapa comeca e termina na barra, a etapa)
 _ETAPAS = (
-    ("Executavel 1.01 conferido", 0.12, "Update 1.01 checked"),
-    ("Copiando o jogo", 0.14, "Copying the game's files"),
-    ("Pack instalado", 0.22, "Reading the game's program"),
-    ("Gerando traducao", 0.26, "Building the Portuguese text"),
-    ("Instalando firmware", 0.30, "Reading the firmware modules"),
-    ("O jogo ja esta importado", 0.30, "Updating the game"),
-    ("== ready", 0.35, "Updating the game's code"),
-    ("== analyze", 0.35, "Analyzing the game's code"),
-    ("== recompile", 0.45, "Recompiling the game's code"),
-    ("== build", 0.55, "Compiling the game (this is the longest step)"),
+    ("Extraindo", 0.05, 0.12, "extrair"),
+    ("Atualizacao", 0.05, 0.12, "extrair"),
+    ("Descriptografando", 0.05, 0.12, "extrair"),
+    ("Abrindo", 0.05, 0.12, "extrair"),
+    ("Executavel 1.01 conferido", 0.12, 0.14, "conferir"),
+    ("Copiando o jogo", 0.14, 0.22, "copiar"),
+    ("Pack instalado", 0.22, 0.26, "importar"),
+    ("O jogo ja esta importado", 0.22, 0.26, "atualizar"),
+    ("Gerando traducao", 0.26, 0.28, "traducao"),
+    ("Instalando pack", 0.28, 0.30, "texturas"),
+    ("Instalando firmware", 0.30, 0.35, "firmware"),
+    ("== ready", 0.35, 0.36, "atualizar"),
+    ("== analyze", 0.35, 0.45, "analisar"),
+    ("== recompile", 0.45, 0.55, "recompilar"),
+    ("== build", 0.55, 0.97, "compilar"),
+    ("Pronto!", 0.98, 0.98, "terminar"),
 )
+# o "ready" do Nativ refaz o que precisar por conta propria, sem as linhas "=="
+_NO_READY = (
+    (re.compile(r"making it again$"), 0.35, 0.45, "analisar"),
+    (re.compile(r"^\d+ functions, .* unsupported -> "), 0.45, 0.55, "recompilar"),
+    (re.compile(r"building it with these tools"), 0.55, 0.97, "compilar"),
+    (re.compile(r"^  \d+ of the runtime's \d+ files compiled$"), 0.97, 0.98, "terminar"),
+)
+_TEXTOS = {
+    "ler": "Reading your copy", "extrair": "Unpacking your copy", "conferir": "Update 1.01 checked", "copiar": "Copying the game's files",
+    "importar": "Reading the game's program", "atualizar": "Updating the game", "traducao": "Building the Portuguese text",
+    "texturas": "Installing the texture pack", "firmware": "Reading the firmware modules", "analisar": "Analyzing the game's code",
+    "recompilar": "Recompiling the game's code", "compilar": "Compiling the game (this is the longest step)", "terminar": "Finishing",
+}
 
 
-def _etapa(linha):
-    return next(((n, t) for marca, n, t in _ETAPAS if linha.startswith(marca)), None)
+class Andamento:
+    """quanto ja andou (n, de 0 a 1) e em que etapa esta, pelo que o preparar.py, o ampliar_texturas.py ou o vita3k_pack.py escreve.
+    A barra do launcher e a do RecompLauncher saem daqui. n nunca volta."""
+
+    def __init__(self, etapa="ler", n=0.03, fim=0.05):
+        self.etapa, self.n, self.ini, self.fim = etapa, n, n, fim
+        self.preparo = etapa == "ler"
+
+    def linha(self, linha):
+        linha = linha.rstrip()
+        if self.preparo:
+            achou = next((e[1:] for e in _ETAPAS if linha.startswith(e[0])), None) or next((e[1:] for e in _NO_READY if e[0].search(linha)), None)
+            if achou and achou[2] != self.etapa:
+                if achou[1] >= self.fim:          # uma etapa ja passada nao volta
+                    self.n = self.ini = max(self.n, achou[0])
+                    self.fim, self.etapa = achou[1], achou[2]
+                return
+        if m := re.match(r"  (?:andamento|extracao): (\d+)%", linha):
+            parte = int(m[1]) / 100
+        elif m := re.match(r"  (\d+)/(\d+)\b", linha):
+            parte = int(m[1]) / max(1, int(m[2]))
+        elif self.etapa in ("importar", "firmware", "analisar", "recompilar") and linha.strip():
+            self.n += (self.fim - self.n) * 0.1   # sem um total: cada resposta anda um pouco, dentro da faixa da etapa
+            return
+        else:
+            return
+        self.n = max(self.n, self.ini + (self.fim - self.ini) * min(1.0, parte))
 
 
 def entrada_errada(erro, tem):
@@ -211,7 +255,7 @@ def preparar(core, args):
     pronto.unlink(missing_ok=True)     # um preparo interrompido nunca parece pronto
     _progresso(0.03, "Reading your copy")
     p = _abre(core, cmd)
-    erro, ultima, n, texto, compilados = "", "", 0.02, "", 0
+    erro, ultima, andou, dito = "", "", Andamento(), ("0.03", "ler")
     for linha in p.stdout:
         linha = linha.rstrip()
         if not linha.strip():
@@ -220,16 +264,10 @@ def preparar(core, args):
         ultima = linha.strip()
         if ultima.startswith("ERRO:"):
             erro = ultima[5:].strip()
-        if e := _etapa(linha):
-            n, texto = max(n, e[0]), e[1]
-            compilados = 0
-            _progresso(n, texto)
-        elif n >= 0.35 and re.match(r"  \S.*\.(c|cpp)( \(|$)", linha):
-            compilados += 1            # um arquivo compilado: anda devagar ate perto do fim, sem prometer o total
-            if compilados % 10 == 0:
-                _progresso(n + (0.97 - n) * compilados / (compilados + 150), texto)
-        elif n < 0.12 and linha.startswith(("Extraindo", "Atualizacao", "Descriptografando", "Abrindo")):
-            _progresso(0.05, "Unpacking your copy")
+        andou.linha(linha)
+        if (agora := (f"{andou.n:.2f}", andou.etapa)) != dito:
+            dito = agora
+            _progresso(andou.n, _TEXTOS[andou.etapa])
     rc = p.wait()
     if rc:
         erro = erro or ultima

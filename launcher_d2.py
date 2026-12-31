@@ -270,6 +270,19 @@ UI = {
                     "ランチャーのみで、移植版の他のファイルがありません。{v} の完全版 (約 75 MB) をこのフォルダーにダウンロードして開きますか？\n{p}"),
     "dl_baixar":   ("Baixando: {pct}% ({a} de {b} MB)", "Downloading: {pct}% ({a} of {b} MB)", "Descargando: {pct}% ({a} de {b} MB)", "ダウンロード中: {pct}% ({a} / {b} MB)"),
     "dl_extrair":  ("Extraindo: {pct}%", "Extracting: {pct}%", "Extrayendo: {pct}%", "展開中: {pct}%"),
+    "pr_ler":       ("Lendo os seus arquivos", "Reading your files", "Leyendo tus archivos", "ファイルを読込中"),
+    "pr_extrair":   ("Extraindo a sua cópia", "Unpacking your copy", "Extrayendo tu copia", "コピーを展開中"),
+    "pr_conferir":  ("Atualização 1.01 conferida", "Update 1.01 checked", "Actualización 1.01 comprobada", "更新 1.01 を確認しました"),
+    "pr_copiar":    ("Copiando os arquivos do jogo", "Copying the game's files", "Copiando los archivos del juego", "ゲームのファイルをコピー中"),
+    "pr_importar":  ("Lendo o programa do jogo", "Reading the game's program", "Leyendo el programa del juego", "ゲーム本体を読込中"),
+    "pr_atualizar": ("Atualizando o jogo", "Updating the game", "Actualizando el juego", "ゲームを更新中"),
+    "pr_traducao":  ("Gerando a tradução", "Building the translation", "Generando la traducción", "翻訳を作成中"),
+    "pr_texturas":  ("Instalando as texturas", "Installing the textures", "Instalando las texturas", "テクスチャを導入中"),
+    "pr_firmware":  ("Lendo o firmware", "Reading the firmware", "Leyendo el firmware", "ファームウェアを読込中"),
+    "pr_analisar":  ("Analisando o código do jogo", "Analyzing the game's code", "Analizando el código del juego", "ゲームのコードを解析中"),
+    "pr_recompilar":("Recompilando o código do jogo", "Recompiling the game's code", "Recompilando el código del juego", "ゲームのコードを変換中"),
+    "pr_compilar":  ("Compilando (etapa mais longa)", "Compiling (the longest step)", "Compilando (la etapa más larga)", "コンパイル中（最も長い工程）"),
+    "pr_terminar":  ("Terminando", "Finishing", "Terminando", "仕上げ中"),
     "dl_btn":      ("BAIXANDO", "DOWNLOADING", "DESCARGANDO", "ダウンロード中"),
     "dl_parar":    ("Há um download em andamento. Cancelar?", "A download is in progress. Cancel it?", "Hay una descarga en curso. ¿Cancelarla?", "ダウンロード中です。中止しますか？"),
     "dl_e_espaco": ("Falta espaço no disco. Libere pelo menos 1,5 GB e tente de novo.", "Not enough disk space. Free at least 1.5 GB and try again.",
@@ -624,7 +637,7 @@ class LauncherD2(tk.Tk):
         self.nova_estado = ""
         self.msg_text = ""
         self.proc = self.logf = None
-        self.task_proc = self.task_logf = None
+        self.task_proc = self.task_logf = self.andamento = None
         self.task_kind = None
         self.wd_fired = False
         self.avisou_antigo = False
@@ -945,14 +958,21 @@ class LauncherD2(tk.Tk):
         return img
 
     def _rodape(self, img, d, x: int, y: int, w: int, texto: str, pal: dict):
-        """a linha de baixo; durante um download, com a barra de progresso ao lado do texto"""
-        passo = self.dl and self.dl["passo"]
-        if not passo:
+        """a linha de baixo; durante um download ou uma tarefa, com a barra de progresso ao lado do texto"""
+        if self.dl:
+            passo = self.dl["passo"] or (None, 0, 1)
+            frac, lado = min(1.0, passo[1] / max(1, passo[2])), ""   # (o texto do download ja traz a %)
+        elif self.task_proc and self.andamento:
+            s = int(time.time() - self.task_t0)
+            frac = min(1.0, self.andamento.n)
+            lado = f"{round(frac * 100)}%  •  {s // 60}:{s % 60:02d}"  # o tempo anda mesmo quando a etapa demora
+        else:
             self._txt(d, (x, y), texto, 13, pal["soft"], anchor="lm", max_w=w)
             return
         self._txt(d, (x, y), texto, 13, pal["fg"], anchor="lm", max_w=300)
-        frac = min(1.0, passo[1] / max(1, passo[2]))
-        x0, x1 = x + 316, x + w
+        x0, x1 = x + 316, x + w - (104 if lado else 0)
+        if lado:
+            self._txt(d, (x + w, y), lado, 13, pal["fg"], anchor="rm")
         _draw_panel(img, (x0, y - 6, x1, y + 6), 6, pal["trough"], pal["trough"], pal["row_border"], pal["row_border"], 1)
         _draw_panel(img, (x0, y - 6, x0 + max(12, int((x1 - x0) * frac)), y + 6), 6, pal["gold_hi"], pal["gold"])
 
@@ -1860,7 +1880,7 @@ class LauncherD2(tk.Tk):
             return
         logf = open(self.core.DADOS_DIR / log_name, "wb")
         try:
-            self.task_proc = subprocess.Popen(cmd + [str(script)] + args, cwd=str(self.core.PORT_DIR),
+            self.task_proc = subprocess.Popen(cmd + [str(script)] + args, cwd=str(self.core.PORT_DIR), env=dict(os.environ, PYTHONUNBUFFERED="1"),
                                               stdout=logf, stderr=subprocess.STDOUT, creationflags=self.core.NO_WINDOW)
         except Exception as e:
             logf.close()
@@ -1869,8 +1889,9 @@ class LauncherD2(tk.Tk):
         self.task_logf = logf
         self.task_kind = kind
         self.task_t0 = time.time()
-        self.msg_text = self._t("preparing") if kind == "prepare" else self._t("importing_tex") if kind == "vita3k" else self._t("upscaling")
-        self._render()
+        self.andamento = self.core.recomplauncher.Andamento() if kind == "prepare" else self.core.recomplauncher.Andamento(kind, 0.0, 1.0)
+        self.task_log, self.task_pos = self.core.DADOS_DIR / log_name, 0
+        self._mostra_progresso(self.task_proc)
 
     # --- Downloads do que falta (Project Nativ, resto do port) ---
     dl = None   # o download em andamento: {"passo", "fim", "erro", "res", "parar"}
@@ -2239,23 +2260,27 @@ class LauncherD2(tk.Tk):
         self.msg_text = self._t("wd_off")
         self._render()
 
-    def _mostra_progresso(self):
-        """a ultima linha do preparo no rodape: a compilacao leva varios minutos"""
-        try:
-            with open(self.core.DADOS_DIR / "preparar_launcher.log", "rb") as f:
-                f.seek(max(0, f.seek(0, os.SEEK_END) - 2048))
-                linhas = [ln.strip() for ln in f.read().decode("utf-8", "replace").splitlines() if ln.strip()]
-        except OSError:
+    def _mostra_progresso(self, proc):
+        """a etapa e a barra no rodape enquanto a tarefa roda, pelo que ela ja escreveu no log"""
+        if proc is not self.task_proc or not self.winfo_exists():
             return
-        txt = f"{self._t('preparing')}  {linhas[-1]}" if linhas else self._t("preparing")
-        if txt != self.msg_text:
-            self.msg_text = txt
-            self._render()
+        try:
+            with open(self.task_log, "rb") as f:
+                f.seek(self.task_pos)
+                novo = f.read()
+        except OSError:
+            novo = b""
+        novo = novo[:novo.rfind(b"\n") + 1]   # uma linha pela metade fica para a proxima
+        self.task_pos += len(novo)
+        for ln in novo.decode("utf-8", "replace").splitlines():
+            self.andamento.linha(ln)
+        self.msg_text = self._u("pr_" + self.andamento.etapa) if self.task_kind == "prepare" else \
+            self._t("importing_tex") if self.task_kind == "vita3k" else self._t("upscaling")
+        self._render()
+        self.after(400, lambda: self._mostra_progresso(proc))
 
     def _poll(self):
         try:
-            if self.task_proc and self.task_kind == "prepare" and self.task_proc.poll() is None:
-                self._mostra_progresso()
             if self.task_proc and self.task_proc.poll() is not None:
                 rc, kind = self.task_proc.returncode, self.task_kind
                 self.task_proc = None

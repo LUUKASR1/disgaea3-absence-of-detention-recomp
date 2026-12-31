@@ -1,6 +1,28 @@
 {
  "versoes": [
   {
+   "versao": "1.3.1",
+   "data": "2026-12-31",
+   "notas": {
+    "pt-BR": [
+     "A barra de progresso agora aparece em todas as etapas: downloads, preparo do jogo e texturas. Ela mostra a etapa, a porcentagem e o tempo.",
+     "Durante a cópia e a compilação, a barra anda conforme o tamanho dos arquivos. O Easy Setup do RecompLauncher usa a mesma conta."
+    ],
+    "en": [
+     "The progress bar now shows during every step: downloads, building the game and textures. It shows the step, the percentage and the time.",
+     "While copying and compiling, the bar moves by the size of the files. RecompLauncher's Easy Setup uses the same numbers."
+    ],
+    "es": [
+     "La barra de progreso ahora aparece en todas las etapas: descargas, preparación del juego y texturas. Muestra la etapa, el porcentaje y el tiempo.",
+     "Al copiar y compilar, la barra avanza según el tamaño de los archivos. El Easy Setup de RecompLauncher usa los mismos valores."
+    ],
+    "ja": [
+     "ダウンロード、ゲームの準備、テクスチャのすべての工程で進行状況バーが表示されるようになりました。工程、割合、経過時間がわかります。",
+     "コピー中とコンパイル中は、ファイルのサイズに合わせてバーが進みます。RecompLauncher の Easy Setup も同じ値を使います。"
+    ]
+   }
+  },
+  {
    "versao": "1.3.0",
    "data": "2026-12-31",
    "notas": {

@@ -2636,6 +2636,15 @@ def selftest():
         assert read_ini(ini) == {"a": "4", "c": "3"}
         for erro, quer in (("falta a atualizacao 1.01", "update"), ("x: PFS sem licenca", "game"), ("falha ao instalar o firmware", "firmware"), ("nao achei o dump", "game"), ("a etapa build falhou", None)):
             assert (recomplauncher.entrada_errada(erro, {}) or (None,))[0] == quer, erro
+        andou, visto = recomplauncher.Andamento(), []
+        for ln in ("Extraindo o jogo de x.iso: 9 arquivo(s)", "  extracao: 50% (1/2 MB)", "Copiando o jogo para x", "  andamento: 100%", "Pack instalado em x", "== analyze", "eboot: 9 functions, 1 imports",
+                   "== recompile", "9 functions, 1 imports, 9 instructions, 0 unsupported -> x", "== build", "  clang game.c", "  andamento: 50%", "Extraindo de novo", "  andamento: 100%", "Pronto! Abra"):
+            andou.linha(ln)
+            visto.append((round(andou.n, 3), andou.etapa))
+        assert visto == sorted(visto, key=lambda v: v[0]) and visto[1][1] == "extrair" and visto[11] == (0.76, "compilar") and visto[-1] == (0.98, "terminar"), visto
+        andou = recomplauncher.Andamento("textures", 0.0, 1.0)
+        andou.linha("  30/40")
+        assert andou.n == 0.75
         assert MARCA_DO_JOGO in b"".join(f.read_bytes() for f in (PORT_DIR / "packs" / "PCSB00098").glob("*.c")) or not (PORT_DIR / "packs").is_dir()
         for conteudo, velho in ((b"x" * 99, True), (b"x" * 99 + MARCA_DO_JOGO + b"\0", False)):
             (td / "g.exe").write_bytes(conteudo)

@@ -38,9 +38,13 @@
 
 > **No game files, updates, firmware, keys, saves, or compiled game code are distributed.** You need your own PS Vita copy, European (`PCSB00098 1.01`) or American (`PCSE00022 1.01`), + `PSVUPDAT.PUP`. Independent project, not affiliated with the rights holders.
 >
-> **Current release:** **[Windows `1.3.0`](https://github.com/LUUKASR1/disgaea3-absence-of-detention-recomp/releases/tag/v1.3.0)** and **[Android `1.7.3`](https://github.com/LUUKASR1/disgaea3-absence-of-detention-recomp/releases/tag/v1.2.2)**. Texture packs are hosted permanently in [v1.1.1](https://github.com/LUUKASR1/disgaea3-absence-of-detention-recomp/releases/tag/v1.1.1) (`vita3k_pack.zip` and `pixel_perfeito_pack.zip`).
+> **Current release:** **[Windows `1.3.1`](https://github.com/LUUKASR1/disgaea3-absence-of-detention-recomp/releases/tag/v1.3.1)** and **[Android `1.7.3`](https://github.com/LUUKASR1/disgaea3-absence-of-detention-recomp/releases/tag/v1.2.2)**. Texture packs are hosted permanently in [v1.1.1](https://github.com/LUUKASR1/disgaea3-absence-of-detention-recomp/releases/tag/v1.1.1) (`vita3k_pack.zip` and `pixel_perfeito_pack.zip`).
 
-### 🆕 New in 1.3.0 (Windows)
+### 🆕 New in 1.3.1 (Windows)
+
+- 📊 **Progress bar in every step** of the launcher: downloads, building the game and textures.
+
+### New in 1.3.0 (Windows)
 
 - 🚀 **RecompLauncher does everything:** its [game page](https://recomplauncher.com/game/disgaea3-absence-of-detention-recomp) builds the game from your dump and `PSVUPDAT.PUP` (**Easy Setup**), opens it directly (**Straight to Game**), changes its options (**Game Settings**) and backs up your saves and trophies (**Cloud Saves**, with a RecompLauncher account).
 - 📦 **Project Nativ comes inside the Windows ZIP:** nothing else to download. One you already have next to `port` keeps being used.
@@ -146,7 +150,7 @@
 ### 📥 Quick Start
 
 - **Windows with [RecompLauncher](https://recomplauncher.com/game/disgaea3-absence-of-detention-recomp):** install it there, press **Set Up**, choose your Vita dump and `PSVUPDAT.PUP`, and play.
-- **Windows by hand:** extract `Disgaea3-Port-Windows-v1.3.0.zip`, place your Vita dump (folder, ISO, ZIP, or VPK) and `PSVUPDAT.PUP` beside `port`, run `Preparar Disgaea 3.bat`, then open `Disgaea3Launcher.exe`. [Project Nativ v0.1.6](https://github.com/TheLostPantheon/nativ) comes inside.
+- **Windows by hand:** extract `Disgaea3-Port-Windows-v1.3.1.zip`, place your Vita dump (folder, ISO, ZIP, or VPK) and `PSVUPDAT.PUP` beside `port`, run `Preparar Disgaea 3.bat`, then open `Disgaea3Launcher.exe`. [Project Nativ v0.1.6](https://github.com/TheLostPantheon/nativ) comes inside.
 - **Android:** install `Disgaea3-Android-arm64.apk` from [Android 1.7.3](https://github.com/LUUKASR1/disgaea3-absence-of-detention-recomp/releases/tag/v1.2.2), choose your Vita dump, EU or US, with update 1.01 (ISO/ZIP/VPK/folder; if it is encrypted, its `work.bin` too) and `PSVUPDAT.PUP`, let the app build the game, and play. Guide: [android/LEIA-ME.md](android/LEIA-ME.md).
 
 ### 🤝 Support &amp; Credits
@@ -162,9 +166,13 @@ Built on [Project Nativ](https://github.com/TheLostPantheon/nativ) v0.1.6 (GPL-2
 
 > **Nenhum arquivo do jogo, atualização, firmware, chave, save ou código compilado é distribuído.** Você precisa da sua própria cópia de PS Vita, europeia (`PCSB00098 1.01`) ou americana (`PCSE00022 1.01`), + `PSVUPDAT.PUP`.
 >
-> **Versão atual:** **[Windows `1.3.0`](https://github.com/LUUKASR1/disgaea3-absence-of-detention-recomp/releases/tag/v1.3.0)** e **[Android `1.7.3`](https://github.com/LUUKASR1/disgaea3-absence-of-detention-recomp/releases/tag/v1.2.2)**. Pacotes de textura permanentes na [release v1.1.1](https://github.com/LUUKASR1/disgaea3-absence-of-detention-recomp/releases/tag/v1.1.1).
+> **Versão atual:** **[Windows `1.3.1`](https://github.com/LUUKASR1/disgaea3-absence-of-detention-recomp/releases/tag/v1.3.1)** e **[Android `1.7.3`](https://github.com/LUUKASR1/disgaea3-absence-of-detention-recomp/releases/tag/v1.2.2)**. Pacotes de textura permanentes na [release v1.1.1](https://github.com/LUUKASR1/disgaea3-absence-of-detention-recomp/releases/tag/v1.1.1).
 
-### 🆕 Novidades da 1.3.0 (Windows)
+### 🆕 Novidades da 1.3.1 (Windows)
+
+- 📊 **Barra de progresso em todas as etapas** do launcher: downloads, preparo do jogo e texturas.
+
+### Novidades da 1.3.0 (Windows)
 
 - 🚀 **O RecompLauncher faz tudo:** a [página do jogo](https://recomplauncher.com/game/disgaea3-absence-of-detention-recomp) monta o jogo com o seu dump e o `PSVUPDAT.PUP` (**Easy Setup**), abre direto nele (**Straight to Game**), muda as opções (**Game Settings**) e copia os saves e os troféus (**Cloud Saves**, com uma conta do RecompLauncher).
 - 📦 **O Project Nativ vem dentro do ZIP do Windows:** mais nada para baixar. Um que já esteja ao lado da `port` continua sendo usado.

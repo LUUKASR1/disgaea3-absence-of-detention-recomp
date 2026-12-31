@@ -12,7 +12,7 @@ uso: python preparar.py --nativ <pasta ProjectNativ> [--dump <pasta do dump | pa
 
 Sem --dump, procura PCSB00098/PCSB00098_patch ao lado da pasta port (ou dentro dela) e arquivos ISO/ZIP/VPK/PKG.
 """
-import argparse, hashlib, os, re, shutil, struct, subprocess, sys, traceback, zlib
+import argparse, glob, hashlib, os, re, shutil, struct, subprocess, sys, traceback, zlib
 
 TITLE = "PCSB00098"   # a versao do dump: main() troca para PCSE00022 quando ele e o americano (regioes.py)
 AQUI = os.path.dirname(os.path.abspath(__file__))
@@ -492,10 +492,44 @@ static void render_frame(SDL_GPUCommandBuffer *cmd, SDL_GPUTexture *target, uint
 def fim(msg): diz("ERRO: " + msg); sys.exit(1)
 
 
-def roda(cmd):
+def roda(cmd, passo=None):
     p = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace")
-    for l in p.stdout: diz(l.rstrip())
+    for l in p.stdout:
+        diz(l.rstrip())
+        if passo: passo(l.rstrip())
     return p.wait()
+
+
+def andamento():
+    """fn(feito, total): escreve "  andamento: N%" quando N muda (recomplauncher.Andamento le, para a barra do launcher)"""
+    ult = [-1]
+    def passo(feito, total):
+        n = min(100, feito * 100 // max(1, total))
+        if n > ult[0]: ult[0] = n; diz(f"  andamento: {n}%")
+    return passo
+
+
+def compilando(recomp):
+    """fn(linha) para o roda() da compilacao: quanto do C gerado ja foi compilado, em bytes (os arquivos vao de poucos KB a 20 MB)"""
+    faltam, feito, passo = {}, [0], andamento()
+    def atual(p):   # o Nativ grava ao lado do objeto (.from) a data e o tamanho do .c de que ele saiu, e pula os iguais
+        st = os.stat(p)
+        for o in glob.glob(os.path.join(glob.escape(recomp), "obj_win*", glob.escape(os.path.basename(p)[:-2]) + ".o.from")):
+            with open(o, encoding="utf-8", errors="replace") as f:
+                if f"\t{st.st_mtime_ns}\t{st.st_size}" in f.read(): return True
+        return False
+    def linha(l):
+        m = re.match(r"  \S.* (\S+\.c)( \(|$)", l)
+        if not m: return
+        try:
+            if not faltam:
+                faltam.update({os.path.basename(p): os.path.getsize(p) for p in glob.glob(os.path.join(glob.escape(recomp), "*.c"))
+                               if os.path.basename(p) == m[1] or not atual(p)})
+                faltam["total"] = sum(faltam.values())
+        except OSError: return   # so a barra depende disto
+        feito[0] += faltam.pop(m[1], 0)
+        passo(feito[0], faltam["total"])
+    return linha
 
 
 def self_para_elf(path):
@@ -748,7 +782,7 @@ def atualiza(vr, jogo, w, nativ):
     conserta_texturas_ps3(jogo, w)
     for etapa in ("ready", "build"):
         diz("==", etapa)
-        if roda(vr + [etapa, TITLE]): fim(f"a etapa {etapa} falhou (veja acima)")
+        if roda(vr + [etapa, TITLE], compilando(os.path.join(w, "recomp"))): fim(f"a etapa {etapa} falhou (veja acima)")
     diz("Pronto! Abra o jogo pelo Project Nativ")
 
 
@@ -826,10 +860,11 @@ def main():
         atualiza(vr, jogo, w, nativ); return
     shutil.rmtree(novo, ignore_errors=True)
     diz("Copiando o jogo para", w)
-    for sub in ("Data", "sce_sys"):
-        for dp, _d, fs in os.walk(os.path.join(jogo, sub)):
-            for f in fs:
-                s = os.path.join(dp, f); copia(s, os.path.join(novo, "app0", os.path.relpath(s, jogo)))
+    arqs = [os.path.join(dp, f) for sub in ("Data", "sce_sys") for dp, _d, fs in os.walk(os.path.join(jogo, sub)) for f in fs]
+    total, feito, passo = sum(map(os.path.getsize, arqs)), 0, andamento()
+    for s in arqs:
+        copia(s, os.path.join(novo, "app0", os.path.relpath(s, jogo)))
+        feito += os.path.getsize(s); passo(feito, total)
     copia(os.path.join(atual, "sce_sys", "param.sfo"), os.path.join(novo, "app0", "sce_sys", "param.sfo"))
     copia(origem, os.path.join(novo, "app0", "eboot.bin")); grava(os.path.join(novo, "app0", "eboot.bin.elf"), elf)
     for m, p in mods.items():
@@ -859,7 +894,7 @@ def main():
         fim("o firmware ainda nao foi instalado no Nativ. Coloque o PSVUPDAT.PUP ao lado da pasta port (ou abra o Project Nativ, adicione o PSVUPDAT.PUP) e rode este script de novo")
     for etapa in ("analyze", "recompile", "build"):
         diz("==", etapa)
-        if roda(vr + [etapa, TITLE]): fim(f"a etapa {etapa} falhou (veja acima)")
+        if roda(vr + [etapa, TITLE], compilando(os.path.join(w, "recomp"))): fim(f"a etapa {etapa} falhou (veja acima)")
     diz("Pronto! Abra pelo Project Nativ ou rode: vitarecomp.py run", TITLE)
 
 
