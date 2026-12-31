@@ -7,22 +7,26 @@
     "pt-BR": [
      "RecompLauncher: a página do jogo monta tudo pelo Easy Setup, abre direto no jogo, muda as opções e copia os saves para a nuvem. A cópia na nuvem pede uma conta do RecompLauncher.",
      "O Project Nativ agora vem dentro do ZIP do Windows. Quem já o tem ao lado da pasta port não precisa mudar nada.",
-     "Pular os filmes, trocado dentro do jogo, não volta mais ao valor antigo quando o jogo é aberto pelo launcher."
+     "Pular os filmes, trocado dentro do jogo, não volta mais ao valor antigo quando o jogo é aberto pelo launcher.",
+     "O launcher avisa quando o jogo foi montado por uma versão anterior e está sem as correções novas. Preparar / Recompilar funciona sem o dump ao lado da pasta port."
     ],
     "en": [
      "RecompLauncher: the game's page now builds everything with Easy Setup, starts straight in the game, changes its settings and backs up your saves to the cloud. Cloud backup needs a RecompLauncher account.",
      "Project Nativ now comes inside the Windows ZIP. If you already have it next to the port folder, nothing changes.",
-     "Skipping the movies, when changed inside the game, no longer goes back to the old value when you start from the launcher."
+     "Skipping the movies, when changed inside the game, no longer goes back to the old value when you start from the launcher.",
+     "The launcher now tells you when the game was built by an older version and is missing the latest fixes. Prepare / Rebuild works without your dump next to the port folder."
     ],
     "es": [
      "RecompLauncher: la página del juego ahora lo prepara todo con Easy Setup, abre directamente el juego, cambia las opciones y copia las partidas a la nube. La copia en la nube pide una cuenta de RecompLauncher.",
      "Project Nativ ahora viene dentro del ZIP de Windows. Si ya lo tienes junto a la carpeta port, no cambia nada.",
-     "Omitir los vídeos, si lo cambias dentro del juego, ya no vuelve al valor anterior al abrirlo desde el launcher."
+     "Omitir los vídeos, si lo cambias dentro del juego, ya no vuelve al valor anterior al abrirlo desde el launcher.",
+     "El launcher avisa cuando el juego se preparó con una versión anterior y le faltan las correcciones nuevas. Preparar / Recompilar funciona sin el dump junto a la carpeta port."
     ],
     "ja": [
      "RecompLauncher: ゲームのページから Easy Setup での準備、ゲームの直接起動、設定の変更、セーブのクラウド保存ができます。クラウド保存には RecompLauncher のアカウントが必要です。",
      "Project Nativ が Windows 用 ZIP に含まれるようになりました。すでに port フォルダーの隣にある場合は、そのままで使えます。",
-     "ゲーム内で変更したムービーのスキップ設定が、ランチャーから起動したときに元に戻らなくなりました。"
+     "ゲーム内で変更したムービーのスキップ設定が、ランチャーから起動したときに元に戻らなくなりました。",
+     "古いバージョンで準備したゲームに最新の修正が入っていない場合、ランチャーがお知らせします。準備 / 再構築は、port フォルダーの隣に dump がなくても実行できます。"
     ]
    }
   },

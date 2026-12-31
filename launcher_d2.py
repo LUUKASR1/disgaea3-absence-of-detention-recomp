@@ -286,6 +286,14 @@ UI = {
                     "The full port for this version isn't available for download yet. Extract the whole ZIP (Disgaea3-Port-Windows) and open the launcher from inside the port folder.",
                     "El port completo de esta versión aún no está disponible para descargar. Extrae el ZIP entero (Disgaea3-Port-Windows) y abre el launcher desde la carpeta port.",
                     "このバージョンの完全版はまだダウンロードできません。ZIP (Disgaea3-Port-Windows) をすべて展開し、port フォルダー内のランチャーを開いてください。"),
+    "antigo_q":    ("Este jogo foi montado por uma versão anterior do port e está sem as correções mais novas. Sem elas, a versão americana trava depois de uns 54 minutos.\n\n"
+                    "Montar de novo agora? Pode demorar. Os saves ficam.\n\nNão: jogar assim mesmo.",
+                    "This game was built by an older version of the port and is missing the latest fixes. Without them, the American version freezes after about 54 minutes.\n\n"
+                    "Rebuild it now? This can take a while. Your saves are kept.\n\nNo: play it as it is.",
+                    "Este juego se preparó con una versión anterior del port y le faltan las últimas correcciones. Sin ellas, la versión americana se congela tras unos 54 minutos.\n\n"
+                    "¿Prepararlo de nuevo ahora? Puede tardar. Las partidas guardadas se conservan.\n\nNo: jugar así.",
+                    "このゲームは古いバージョンの port で準備されたため、最新の修正が入っていません。そのままだと、北米版は約54分で止まります。\n\n"
+                    "今すぐ準備し直しますか？時間がかかることがあります。セーブはそのまま残ります。\n\nいいえ: このままプレイします。"),
     "dl_e_recomplauncher": ("Falta uma parte do port. Reinstale o jogo no RecompLauncher.", "Part of the port is missing. Reinstall the game in RecompLauncher.",
                     "Falta una parte del port. Reinstala el juego en RecompLauncher.", "ポートの一部が見つかりません。RecompLauncher でゲームを再インストールしてください。"),
     "news_rl":     ("Versão {cur}. O RecompLauncher cuida das atualizações.", "Version {cur}. RecompLauncher keeps this up to date.",
@@ -619,6 +627,7 @@ class LauncherD2(tk.Tk):
         self.task_proc = self.task_logf = None
         self.task_kind = None
         self.wd_fired = False
+        self.avisou_antigo = False
         self.no_window_since = None
         self.hung_since = None
         self.shutdown_until = None
@@ -1818,6 +1827,11 @@ class LauncherD2(tk.Tk):
             self.msg_text = self._t("running_msg")
             self._render()
             return
+        if not self.core.NO_RECOMPLAUNCHER and not self.avisou_antigo and self.core.jogo_antigo(self.paths):   # (la, o proprio RecompLauncher pede)
+            self.avisou_antigo = True
+            if messagebox.askyesno(self._u("ex_prep"), self._u("antigo_q")):
+                self._prepare()
+                return
         if self.state.get("native_res"):
             self.state["render_scale"], _ = self.core.screen_scale()
         self._auto_backup_before_play()
@@ -1973,10 +1987,14 @@ class LauncherD2(tk.Tk):
     def _prepare(self):
         if not self._pode_instalar():
             return
-        if not self.core.is_installed(self.paths) and not self.core.dump_ao_lado():
+        da_bib = [] if self.core.dump_ao_lado() else self.core.args_da_biblioteca(self.paths)
+        if not da_bib and not self.core.dump_ao_lado():
             self._quick_install()   # nada para preparar sozinho: a pessoa escolhe os arquivos
             return
         if not self.paths.get("nativ") and not messagebox.askyesno(self._u("ex_prep"), self._txt_nativ() + "\n\n" + self._u("qi_nativ_q")):
+            return
+        if da_bib:
+            self._roda_preparo(da_bib)
             return
         fw = None if self.core.tem_firmware(self.paths) else self.core.acha_firmware()
         self._roda_preparo(["--firmware", str(fw)] if fw else [])

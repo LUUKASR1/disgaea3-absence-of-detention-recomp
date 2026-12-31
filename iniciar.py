@@ -6,6 +6,7 @@ import hashlib
 import html
 import json
 import math
+import mmap
 import os
 import re
 import shutil
@@ -264,6 +265,25 @@ def na_biblioteca(paths):
     """a copia do jogo na biblioteca serve para montar de novo sem o dump (preparar.py --da-biblioteca)"""
     b = Path(paths["base"])
     return all((b / f).is_file() for f in ("app0/eboot.bin.elf", "app0/Data/START.dat", "elf/eboot.bin.elf", "recomp/game.c"))
+
+
+def args_da_biblioteca(paths):
+    """os argumentos do preparar.py para montar de novo sem o dump, quando ele nao esta ao lado do port; [] se a copia da biblioteca nao serve"""
+    return ["--da-biblioteca", TITLE_ID] if is_installed(paths) and na_biblioteca(paths) else []
+
+
+# um texto que so existe no jogo montado com o codigo atual (packs/PCSB00098/d3_opcoes.c, 1.2.2). Troque quando uma versao nova mudar o jogo
+# montado: atualizar so a pasta port nao o corrige, e muita gente nao sabe que precisa preparar de novo
+MARCA_DO_JOGO = b"Closes the game and returns to the desktop."
+
+
+def jogo_antigo(paths):
+    """o jogo foi montado por uma versao anterior do port, sem as correcoes desta?"""
+    try:
+        with open(paths["exe"], "rb") as f, mmap.mmap(f.fileno(), 0, access=mmap.ACCESS_READ) as m:
+            return m.find(MARCA_DO_JOGO) < 0
+    except (OSError, ValueError):
+        return False
 
 
 def is_installed(paths):
@@ -2354,7 +2374,8 @@ class Launcher(tk.Tk if tk else object):
         if self._game_running():
             messagebox.showinfo(self.t("info"), self.t("saves_running"))
             return
-        self._run_task("prepare", PORT_DIR / "preparar.py", ["--nativ", str(self.paths["nativ"])], "preparar_launcher.log")
+        da_bib = [] if dump_ao_lado() else args_da_biblioteca(self.paths)
+        self._run_task("prepare", PORT_DIR / "preparar.py", ["--nativ", str(self.paths["nativ"])] + da_bib, "preparar_launcher.log")
 
     def _upscale(self):
         self._run_task("textures", PORT_DIR / "ampliar_texturas.py", ["--nativ", str(self.paths["nativ"])], "ampliar_launcher.log")
@@ -2615,6 +2636,10 @@ def selftest():
         assert read_ini(ini) == {"a": "4", "c": "3"}
         for erro, quer in (("falta a atualizacao 1.01", "update"), ("x: PFS sem licenca", "game"), ("falha ao instalar o firmware", "firmware"), ("nao achei o dump", "game"), ("a etapa build falhou", None)):
             assert (recomplauncher.entrada_errada(erro, {}) or (None,))[0] == quer, erro
+        assert MARCA_DO_JOGO in b"".join(f.read_bytes() for f in (PORT_DIR / "packs" / "PCSB00098").glob("*.c")) or not (PORT_DIR / "packs").is_dir()
+        for conteudo, velho in ((b"x" * 99, True), (b"x" * 99 + MARCA_DO_JOGO + b"\0", False)):
+            (td / "g.exe").write_bytes(conteudo)
+            assert jogo_antigo({"exe": td / "g.exe"}) is velho
         rb = td / "bib"
         for f in ("app0/eboot.bin", "recomp/fs/x"):
             (rb / f).parent.mkdir(parents=True, exist_ok=True); (rb / f).write_bytes(b"x")
