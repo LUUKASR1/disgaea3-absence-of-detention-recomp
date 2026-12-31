@@ -162,11 +162,6 @@ def main():
                 vita3k_pack.empacotar_pixel_perfeito_zip(pp_dir, pp_dst)
                 itens.append(("pixel_perfeito_pack.zip", pp_dst))
 
-    exe_src = PORT / "Disgaea3Launcher.exe"
-    if exe_src.is_file():
-        exe_dst = out_dir / "Disgaea3Launcher.exe"
-        link_ou_copia(exe_src, exe_dst)
-        itens.append(("Disgaea3Launcher.exe", exe_dst))
 
     sums_path = out_dir / "SHA256SUMS.txt"
     sums_txt = "\n".join(f"{sha256_arquivo(p)}  {nome}" for nome, p in itens) + "\n"
