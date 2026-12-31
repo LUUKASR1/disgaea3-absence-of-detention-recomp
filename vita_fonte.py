@@ -19,7 +19,7 @@ TITULOS = ("PCSB00098", "PCSE00022")   # a europeia e a americana (regioes.py)
 TITLE = TITULOS[0]                      # a que esta sendo aberta: usa_titulo()
 MODULOS = ("libc.suprx", "libfios2.suprx", "libult.suprx")
 SETOR = 2048
-CACHE = Path(os.environ.get("LOCALAPPDATA") or Path.home()) / "ProjectNativ" / "vita_iso_cache"
+CACHE = Path(os.environ.get("DISGAEA3_CACHE") or Path(os.environ.get("LOCALAPPDATA") or Path.home()) / "ProjectNativ" / "vita_iso_cache")
 
 
 class ErroFonte(Exception):

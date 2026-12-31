@@ -1,4 +1,23 @@
-# Troféus no RecompLauncher
+# O port no RecompLauncher
+
+O `recomplauncher.json`, na raiz, diz ao [RecompLauncher](https://recomplauncher.com) como montar, abrir, configurar e guardar os saves do jogo.
+Ele vai dentro do ZIP do Windows, e é de lá que o RecompLauncher o lê: **uma mudança nele só vale depois de uma release nova**.
+As regras do arquivo estão no [guia deles](https://github.com/elripalda/RecompLauncher/blob/main/docs/DEVELOPERS.md).
+
+| Na página do jogo | No arquivo | O que faz |
+|---|---|---|
+| Easy Setup | `inputs`, `prepare` | pede o dump, o `PSVUPDAT.PUP` e, se precisar, a atualização, a licença e os pacotes de textura; roda `iniciar.py --preparar` com o Python do Nativ |
+| Straight to Game | `start` | `Disgaea3Launcher.exe --jogar` abre o jogo e espera ele fechar |
+| Game Settings | `config`, `settings` | lê e muda o `recompdata\settings\settings.ini`, o mesmo arquivo que a tela Opções do jogo grava |
+| Cloud Saves | `saves` | copia o `savedata0` e os troféus das duas versões do jogo |
+
+- O código está em `recomplauncher.py`. Tudo que o port grava ali vai para `recompdata`, na pasta da instalação: a biblioteca do Nativ, as opções, os logs e os backups.
+- **A ordem e a quantidade das pastas em `saves` não podem mudar**, ou os saves que já estão na nuvem voltam no lugar errado.
+- Uma opção nova do jogo também precisa entrar em `settings`, com a mesma chave e os mesmos valores do `settings.ini`.
+- O preparo roda de novo a cada release. Se nada do que entra no jogo mudou (`preparar.py`, `regioes.py`, `traduzir.py`, `packs`, `traducao` ou a versão do Nativ), ele termina na hora. Se mudou, monta de novo com a cópia que já está em `recompdata`.
+- O preparo não pode baixar nada, por isso o `empacotar_release.py` põe o Project Nativ dentro do ZIP.
+
+# Troféus
 
 O port manda os troféus ao [RecompLauncher](https://recomplauncher.com) pela biblioteca [Recomp Achievements](https://github.com/elripalda/RecompAchievements).
 As conquistas só aparecem lá depois que a lista `conquistas.json` for cadastrada e aprovada no site deles.

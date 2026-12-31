@@ -22,7 +22,7 @@ HDR = struct.Struct("<IIHHIQQQQQQQQQQQQQQ")
 MODULOS = ("libc.suprx", "libfios2.suprx", "libult.suprx")
 
 
-LOG = os.path.join(AQUI, "preparar.log")
+LOG = os.path.join(os.environ.get("RECOMPLAUNCHER_DATA") or AQUI, "preparar.log")
 
 
 def diz(*partes):
@@ -734,6 +734,24 @@ def grava(path, dados):
     with open(path, "wb") as f: f.write(dados)
 
 
+def vr_de(pipe):
+    return [sys.executable, os.path.join(pipe, "vitarecomp.py")]
+
+
+def atualiza(vr, jogo, w, nativ):
+    """o jogo ja esta na biblioteca: troca o pack, a traducao e as texturas, e compila o que mudou"""
+    diz("O jogo ja esta importado: so vou atualizar")
+    regioes.instala_pack(TITLE, AQUI, nativ)
+    prepara_traducao(jogo, w)
+    prepara_texturas_vita3k(jogo, w)
+    prepara_texturas_pixel_perfeito(w)
+    conserta_texturas_ps3(jogo, w)
+    for etapa in ("ready", "build"):
+        diz("==", etapa)
+        if roda(vr + [etapa, TITLE]): fim(f"a etapa {etapa} falhou (veja acima)")
+    diz("Pronto! Abra o jogo pelo Project Nativ")
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--nativ", required=True)
@@ -744,12 +762,22 @@ def main():
     ap.add_argument("--licenca", default=None,
                     help="arquivo ou pasta com work.bin/.rif para atualizacao .pkg protegida por PFS")
     ap.add_argument("--firmware", default=None, help="PSVUPDAT.PUP, se nao estiver ao lado do dump ou do port")
+    ap.add_argument("--da-biblioteca", metavar="TITULO", choices=regioes.TITULOS, help="monta de novo a partir da copia que ja esta na biblioteca do Nativ, sem o dump")
     ap.add_argument("--so-preparar", action="store_true", help="nao analisa nem compila")
     a = ap.parse_args()
     nativ = os.path.abspath(a.nativ); pipe = os.path.join(nativ, "pipeline")
     if not os.path.isfile(os.path.join(pipe, "vitarecomp.py")): fim(f"{nativ} nao e a pasta do Project Nativ")
-    dump_arg = a.dump if a.dump is not None else os.path.dirname(AQUI)
     global TITLE
+    if a.da_biblioteca:
+        TITLE = a.da_biblioteca
+        diz(f"Versao do jogo: {TITLE} ({regioes.NOME[TITLE]})")
+        sys.path.insert(0, pipe)
+        import datadir
+        w = os.path.join(datadir.library_dir(nativ), "decrypted", TITLE); jogo = os.path.join(w, "app0")
+        if not ja_importado(w, jogo, sha_do_pack()): fim("a copia do jogo na biblioteca esta incompleta: escolha o dump de novo")
+        corrige(nativ)
+        atualiza(vr_de(pipe), jogo, w, nativ); return
+    dump_arg = a.dump if a.dump is not None else os.path.dirname(AQUI)
     TITLE = vita_fonte.titulo_de(dump_arg) or (vita_fonte.titulo_de(AQUI) if a.dump is None else None) or (a.atualizacao and vita_fonte.titulo_de(a.atualizacao)) or regioes.EU
     vita_fonte.usa_titulo(TITLE)
     diz(f"Versao do jogo: {TITLE} ({regioes.NOME[TITLE]})")
@@ -793,18 +821,9 @@ def main():
     import datadir
     lib = datadir.library_dir(nativ); w = os.path.join(lib, "decrypted", TITLE); novo = w + ".novo"
     corrige(nativ)
-    vr = [sys.executable, os.path.join(pipe, "vitarecomp.py")]
+    vr = vr_de(pipe)
     if ja_importado(w, jogo, quer) and not a.so_preparar:
-        diz("O jogo ja esta importado: so vou atualizar")
-        regioes.instala_pack(TITLE, AQUI, nativ)
-        prepara_traducao(jogo, w)
-        prepara_texturas_vita3k(jogo, w)
-        prepara_texturas_pixel_perfeito(w)
-        conserta_texturas_ps3(jogo, w)
-        for etapa in ("ready", "build"):
-            diz("==", etapa)
-            if roda(vr + [etapa, TITLE]): fim(f"a etapa {etapa} falhou (veja acima)")
-        diz("Pronto! Abra o jogo pelo Project Nativ"); return
+        atualiza(vr, jogo, w, nativ); return
     shutil.rmtree(novo, ignore_errors=True)
     diz("Copiando o jogo para", w)
     for sub in ("Data", "sce_sys"):

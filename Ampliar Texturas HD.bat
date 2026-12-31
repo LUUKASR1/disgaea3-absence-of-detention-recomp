@@ -7,6 +7,7 @@ echo.
 if not "%~1"=="" call :testar "%~1"
 if not defined NATIV call :testar "%~dp0.."
 if not defined NATIV for /d %%A in ("%~dp0..\ProjectNativ*") do call :testar "%%~A"
+if not defined NATIV call :testar "%~dp0ProjectNativ"
 if defined NATIV goto achou
 echo Nao achei o Project Nativ ao lado da pasta port.
 set "PASTA="

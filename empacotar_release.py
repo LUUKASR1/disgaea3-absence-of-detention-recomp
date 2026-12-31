@@ -13,6 +13,7 @@ import os
 import re
 import shutil
 import sys
+import urllib.request
 import zipfile
 from pathlib import Path
 
@@ -22,7 +23,7 @@ if str(PORT) not in sys.path:
 
 EXCLUIR_DIR = {
     ".git", "android", "_build", "_diag", "dist", "saves_backup", "relatorios",
-    "__pycache__", "texturas_vita3k", "_obra", "ferramentas/python",
+    "__pycache__", "texturas_vita3k", "_obra", "ferramentas/python", "ProjectNativ", "recompdata",
 }
 EXCLUIR_ARQ = {
     "launcher_config.json", "vita3k_pack.zip", "pixel_perfeito_pack.zip", "Disgaea3-Vita3K-HD-Pack.zip",
@@ -67,12 +68,38 @@ def link_ou_copia(src: Path, dst: Path):
         shutil.copy2(src, dst)
 
 
-def cria_zip_windows(destino: Path):
+def nativ_oficial():
+    """o ZIP do Project Nativ que vai dentro do ZIP do Windows: baixado uma vez para _build e conferido pelo SHA-256 da release oficial.
+    O Easy Setup do RecompLauncher nao pode baixar nada, entao tudo que ele usa tem de estar na release."""
+    from iniciar import NATIV_SHA, NATIV_URL
+    f = PORT / "_build" / NATIV_URL.rsplit("/", 1)[1]
+    if not f.is_file():
+        f.parent.mkdir(parents=True, exist_ok=True)
+        print("Baixando", NATIV_URL)
+        tmp = f.with_suffix(".baixando")
+        with urllib.request.urlopen(NATIV_URL) as r, open(tmp, "wb") as g:
+            shutil.copyfileobj(r, g, 1 << 20)
+        os.replace(tmp, f)
+    if sha256_arquivo(f) != NATIV_SHA:
+        raise SystemExit(f"{f} nao confere com o SHA-256 da release oficial. Apague o arquivo e rode de novo.")
+    return f
+
+
+def cria_zip_windows(destino: Path, nativ: Path | None = None):
     tmp = destino.with_suffix(".tmp")
     arqs = sorted(p for p in PORT.rglob("*") if p.is_file() and deve_incluir(p))
     with zipfile.ZipFile(tmp, "w", zipfile.ZIP_DEFLATED, compresslevel=6) as z:
         for p in arqs:
             z.write(p, f"port/{p.relative_to(PORT).as_posix()}")
+        if nativ:
+            with zipfile.ZipFile(nativ) as n:
+                for i in n.infolist():
+                    if not i.is_dir():
+                        novo = zipfile.ZipInfo("port/" + i.filename, i.date_time)
+                        novo.compress_type, novo.external_attr = zipfile.ZIP_DEFLATED, i.external_attr
+                        with n.open(i) as r, z.open(novo, "w") as w:
+                            shutil.copyfileobj(r, w, 1 << 20)
+                        arqs.append(i.filename)
     os.replace(tmp, destino)
     return len(arqs)
 
@@ -87,6 +114,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--versao", default=versao_padrao())
     ap.add_argument("--com-zip-texturas", action="store_true")
+    ap.add_argument("--sem-nativ", action="store_true", help="ZIP do Windows sem o Project Nativ (o Easy Setup do RecompLauncher precisa dele la dentro)")
     ap.add_argument("--com-android", action="store_true")
     ap.add_argument("--unificado", action="store_true", help="inclui Windows, Android APK, vita3k_pack.zip e pixel_perfeito_pack.zip")
     ap.add_argument("--pixel-perfeito", type=Path, help="pasta pixel_perfeito ou ZIP pronto")
@@ -99,7 +127,7 @@ def main():
     out_dir.mkdir(parents=True, exist_ok=True)
 
     win_zip = out_dir / f"Disgaea3-Port-Windows-v{a.versao}.zip"
-    n_arqs = cria_zip_windows(win_zip)
+    n_arqs = cria_zip_windows(win_zip, None if a.sem_nativ else nativ_oficial())
     print(f"Windows ZIP: {win_zip} ({n_arqs} arquivos, {win_zip.stat().st_size / (1024 * 1024):.1f} MB)")
 
     itens = [(win_zip.name, win_zip)]

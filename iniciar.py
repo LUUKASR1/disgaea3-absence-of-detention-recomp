@@ -21,6 +21,8 @@ import zipfile
 from datetime import datetime
 from pathlib import Path
 
+import recomplauncher
+
 try:
     import tkinter as tk
     from tkinter import filedialog, messagebox, ttk
@@ -33,9 +35,11 @@ GAME_NAME = "Disgaea 3: Absence of Detention"
 FROZEN = bool(getattr(sys, "frozen", False))
 RESOURCE_DIR = Path(getattr(sys, "_MEIPASS", "")) if FROZEN else Path(__file__).resolve().parent
 PORT_DIR = Path(sys.executable).resolve().parent if FROZEN else Path(__file__).resolve().parent
-CONFIG_PATH = PORT_DIR / "launcher_config.json"
-BACKUP_DIR = PORT_DIR / "saves_backup"
-LOG_PATH = PORT_DIR / "launcher.log"
+DADOS_DIR = recomplauncher.usa_pasta_de_dados(PORT_DIR) or PORT_DIR   # instalado pelo RecompLauncher, tudo que o port grava vai para a pasta de dados dele
+NO_RECOMPLAUNCHER = DADOS_DIR != PORT_DIR
+CONFIG_PATH = DADOS_DIR / "launcher_config.json"
+BACKUP_DIR = DADOS_DIR / "saves_backup"
+LOG_PATH = DADOS_DIR / "launcher.log"
 ENTRY_FALLBACK = {"PCSB00098": "0x812321bc", "PCSE00022": "0x81232278"}
 DEFAULT_MODULES = ("libc", "libgxm_es4", "libgpu_es4", "libfios2", "libscemp4", "libsceavplayer")
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
@@ -84,7 +88,7 @@ def read_ini(path):
     return values
 
 
-def write_ini(path, changes):
+def write_ini(path, changes, tira=()):
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     try:
@@ -97,6 +101,8 @@ def write_ini(path, changes):
         s = line.strip()
         if s and s[0] not in "#;" and "=" in s:
             k = s.split("=", 1)[0].strip()
+            if k in tira:
+                continue
             if k in todo:
                 out.append(f"{k} = {todo.pop(k)}")
                 continue
@@ -112,6 +118,10 @@ def find_nativ():
     env = os.environ.get("DISGAEA3_NATIV")
     if env and (Path(env) / "pipeline" / "vitarecomp.py").is_file():
         return Path(env).resolve()
+    junto = PORT_DIR / "ProjectNativ"            # o que vem no ZIP do Windows; um ao lado da port, de antes, continua valendo
+    junto = junto if (junto / "pipeline" / "vitarecomp.py").is_file() else None
+    if NO_RECOMPLAUNCHER and junto:        # ao lado ficam os outros jogos do RecompLauncher
+        return junto.resolve()
     parent = PORT_DIR.parent
     cands = []
     if parent.is_dir():
@@ -128,7 +138,7 @@ def find_nativ():
             except OSError:
                 pass
     if not cands:
-        return None
+        return junto and junto.resolve()
     return sorted(set(c.resolve() for c in cands), key=lambda p: str(p).lower(), reverse=True)[0]
 
 
@@ -187,7 +197,7 @@ def escolhe_titulo(cfg):
 def titulo_preparado():
     """a versao que o preparar.py acabou de montar, pelo log dele"""
     try:
-        m = re.search(r"^Versao do jogo: (\w+)", (PORT_DIR / "preparar.log").read_text(encoding="utf-8", errors="replace"), re.M)
+        m = re.search(r"^Versao do jogo: (\w+)", (DADOS_DIR / "preparar.log").read_text(encoding="utf-8", errors="replace"), re.M)
     except OSError:
         return None
     return m[1] if m and m[1] in TITULOS else None
@@ -198,7 +208,7 @@ def resolve_paths(nativ=None):
     lib = find_library(nativ)
     base = lib / "decrypted" / TITLE_ID
     recomp = base / "recomp"
-    pack = recomp / "fs" / "app0"
+    pack = base / "app0" if (base / "app0" / "eboot.bin").is_file() else recomp / "fs" / "app0"   # a ligacao pode faltar: religa_jogo()
     return {
         "nativ": nativ, "lib": lib, "base": base, "recomp": recomp,
         "exe": recomp / "game_host.exe", "image": recomp / "game.img",
@@ -250,6 +260,12 @@ def save_config(cfg):
         log(f"config: {e}")
 
 
+def na_biblioteca(paths):
+    """a copia do jogo na biblioteca serve para montar de novo sem o dump (preparar.py --da-biblioteca)"""
+    b = Path(paths["base"])
+    return all((b / f).is_file() for f in ("app0/eboot.bin.elf", "app0/Data/START.dat", "elf/eboot.bin.elf", "recomp/game.c"))
+
+
 def is_installed(paths):
     return bool(paths.get("exe") and paths["exe"].is_file() and paths["image"].is_file() and (paths["app0"] / "eboot.bin").is_file())
 
@@ -295,8 +311,12 @@ def _mtime(path):
         return -1.0
 
 
+CHAVES_DO_JOGO = ("skip_movies", "tex_nearest", "game_text")   # as que o launcher guarda no arquivo do proprio jogo
+
+
 def load_state(paths, cfg):
     sh, gm = read_ini(paths["shared"]), read_ini(paths["settings"])
+    gm = {**{k: sh[k] for k in CHAVES_DO_JOGO if k in sh}, **gm}   # mudadas dentro do jogo, elas passam para o arquivo comum
     def b(d, k, default):
         return str(d.get(k, "1" if default else "0")).strip() == "1"
     scale, _ = screen_scale()
@@ -304,7 +324,7 @@ def load_state(paths, cfg):
         frv = int(str(sh.get("frame_rate", "60")).strip())
     except ValueError:
         frv = 60
-    ini_newer = _mtime(paths["settings"]) > _mtime(CONFIG_PATH)
+    ini_newer = max(_mtime(paths["settings"]), _mtime(paths["shared"])) > _mtime(CONFIG_PATH) or NO_RECOMPLAUNCHER   # la, quem manda e a pagina do jogo
     ini_ui = norm_ui_lang(gm.get("ui_lang") or sh.get("ui_lang"))
     cfg_ui = norm_ui_lang(cfg.get("ui_lang"))
     ui_lang = (ini_ui if (ini_newer or not CONFIG_PATH.is_file()) and ini_ui else None) or cfg_ui or ini_ui or default_ui_lang()
@@ -362,8 +382,12 @@ def apply_state(paths, state, cfg):
         "game_language": "english_us",
         "game_text": norm_game_text(state.get("game_text")),
     }
+    if NO_RECOMPLAUNCHER:              # um arquivo so, o que a pagina do jogo no RecompLauncher le e muda
+        shared.update({k: game.pop(k) for k in CHAVES_DO_JOGO})
+        write_ini(paths["settings"], game, tira=CHAVES_DO_JOGO)
+    else:
+        write_ini(paths["settings"], game)
     write_ini(paths["shared"], shared)
-    write_ini(paths["settings"], game)
     cfg["ui_lang"] = state["ui_lang"]
     cfg["watchdog_enabled"] = bool(state["watchdog_enabled"])
     cfg["watchdog_minutes"] = int(state["watchdog_minutes"])
@@ -425,9 +449,39 @@ def game_env(paths, state, entry):
     return env
 
 
+def religa_jogo(paths):
+    """O jogo le os arquivos por recomp/fs/app0, uma ligacao para a copia da biblioteca com o caminho absoluto. Ela e refeita quando a biblioteca
+    mudou de lugar; num disco sem ligacoes (exFAT, e o Wine/Proton), vale o app0.link do Nativ (runtime/core/io.c), com o caminho relativo."""
+    alvo, liga = paths["base"] / "app0", paths["recomp"] / "fs" / "app0"
+    marca = liga.with_name("app0.link")
+    if not (alvo / "eboot.bin").is_file() or os.path.realpath(liga) == os.path.realpath(alvo):
+        return
+    if liga.is_symlink():
+        liga.unlink()
+    elif os.path.lexists(liga):
+        os.rmdir(liga)                 # tira a ligacao ou uma pasta vazia; numa pasta com arquivos ele falha e nada muda
+    if marca.is_file():
+        return
+    liga.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        if os.name == "nt":
+            import _winapi
+            _winapi.CreateJunction(str(alvo), str(liga))
+        else:
+            os.symlink(alvo, liga)
+    except OSError:
+        if os.path.lexists(liga):      # o CreateJunction que falha deixa a pasta vazia
+            os.rmdir(liga)
+        marca.write_text(os.path.relpath(alvo, liga.parent) + "\n", encoding="utf-8")
+
+
 def launch_game(paths, state, cfg):
     if not is_installed(paths):
         raise RuntimeError("instalacao_ausente")
+    try:
+        religa_jogo(paths)
+    except OSError as e:
+        log(f"ligacao do jogo: {e}")
     apply_state(paths, state, cfg)
     entry = resolve_entry(paths, cfg)
     paths["recomp"].mkdir(parents=True, exist_ok=True)
@@ -449,7 +503,7 @@ def launch_game(paths, state, cfg):
 
 
 # ---- relatorio de problema: logs, configuracoes e dados do PC em um ZIP local (nada e enviado)
-REPORT_DIR = PORT_DIR / "relatorios"
+REPORT_DIR = DADOS_DIR / "relatorios"
 _REPORT_HEAD, _REPORT_TAIL = 1 << 20, 4 << 20   # de um log enorme vao o comeco e o fim
 
 
@@ -524,8 +578,8 @@ def criar_relatorio(paths, cfg, dest_dir=None, rodando=False):
     dest_dir.mkdir(parents=True, exist_ok=True)
     arquivos = (
         ("session.log", paths["session"]), ("session.prev.log", paths["prev"]), ("gaps.json", paths["recomp"] / "gaps.json"),
-        ("launcher.log", LOG_PATH), ("preparar.log", PORT_DIR / "preparar.log"),
-        ("preparar_launcher.log", PORT_DIR / "preparar_launcher.log"),
+        ("launcher.log", LOG_PATH), ("preparar.log", DADOS_DIR / "preparar.log"),
+        ("preparar_launcher.log", DADOS_DIR / "preparar_launcher.log"),
         ("settings_jogo.ini", paths["settings"]), ("settings_geral.ini", paths["shared"]), ("launcher_config.json", CONFIG_PATH),
     )
     dest = dest_dir / f"disgaea3-relatorio-{datetime.now():%Y%m%d-%H%M%S}.zip"
@@ -1100,6 +1154,8 @@ def versao_instalada():
 
 def busca_novidades():
     """(a versao mais nova que a instalada ou None, deu certo?)"""
+    if NO_RECOMPLAUNCHER:              # quem atualiza e o RecompLauncher
+        return None, True
     try:
         with urllib.request.urlopen(urllib.request.Request(URL_NOVIDADES, headers={"User-Agent": "Mozilla/5.0"}), timeout=8) as r:
             vs = _versoes(r.read(1 << 20).decode("utf-8"))
@@ -1258,6 +1314,8 @@ def _abre_url(url, timeout=30):
 
 def baixa_zip(url, sha, pasta, nome, avisa, parar, precisa=0, maior=0):
     """Baixa um ZIP, confere o SHA-256 e extrai em pasta/nome. Nada aparece com o nome final antes de estar completo."""
+    if NO_RECOMPLAUNCHER:              # la, o port e o Nativ vem inteiros na release e so ele troca os arquivos
+        raise ErroBaixar("recomplauncher")
     pasta = Path(pasta); dest = pasta / nome
     tmp_zip, tmp_dir = pasta / "_d3_baixando.zip", pasta / "_d3_extraindo"
     if maior and len(str(dest)) + 1 + maior > 250:
@@ -1352,7 +1410,7 @@ def instala_port(avisa, parar):
     if local := zip_ao_lado():
         with open(local, "rb") as f:
             sha = hashlib.file_digest(f, "sha256").hexdigest()
-        baixa_zip(local.as_uri(), sha, PORT_DIR, pronto.parent.parent.name, avisa, parar, precisa=400 << 20, maior=100)
+        baixa_zip(local.as_uri(), sha, PORT_DIR, pronto.parent.parent.name, avisa, parar, precisa=1700 << 20, maior=125)
         return pronto
     base, nome = f"https://github.com/{REPO}/releases/download/v{ver}/", f"Disgaea3-Port-Windows-v{ver}.zip"
     try:
@@ -1362,7 +1420,7 @@ def instala_port(avisa, parar):
     except (OSError, ValueError, KeyError) as e:
         log(f"SHA256SUMS da {ver}: {e}")
         raise ErroBaixar("versao" if getattr(e, "code", 0) == 404 else "rede") from e
-    baixa_zip(base + nome, sha, PORT_DIR, pronto.parent.parent.name, avisa, parar, precisa=400 << 20, maior=100)
+    baixa_zip(base + nome, sha, PORT_DIR, pronto.parent.parent.name, avisa, parar, precisa=1700 << 20, maior=125)
     return pronto
 
 
@@ -1458,7 +1516,7 @@ def acha_firmware(pastas=()):
 def erro_do_preparo(desde=0.0, pasta=None):
     """O motivo da falha, para mostrar ao usuario: a ultima linha ERRO do preparar.log ou, se o preparar.py nem comecou
     (o log e de antes de `desde`), a ultima linha do que o Python escreveu."""
-    pasta = Path(pasta or PORT_DIR)
+    pasta = Path(pasta or DADOS_DIR)
     log_prep = pasta / "preparar.log"
     try:
         if _mtime(log_prep) >= desde - 2:
@@ -1472,7 +1530,7 @@ def erro_do_preparo(desde=0.0, pasta=None):
         return ""
 
 
-class Launcher(tk.Tk):
+class Launcher(tk.Tk if tk else object):
     # paleta gotica obsidian / prata / ouro / carmesim (mesma identidade do Disgaea D2 e do Android 1.6.x)
     BG, PANEL, PANEL2 = "#0a0c12", "#11141e", "#161a26"
     BORDER = "#3e4554"
@@ -2278,7 +2336,7 @@ class Launcher(tk.Tk):
         if not cmd:
             messagebox.showerror(self.t("error"), self.t("status_no_python"))
             return
-        log_path = PORT_DIR / log_name
+        log_path = DADOS_DIR / log_name
         logf = open(log_path, "wb")
         try:
             self.task_proc = subprocess.Popen(cmd + [str(script)] + args, cwd=str(PORT_DIR), stdout=logf,
@@ -2483,7 +2541,7 @@ class Launcher(tk.Tk):
                     self.msg_var.set(self.t("task_prepare_done") if kind == "prepare" else self.t("task_vita3k_done") if kind == "vita3k" else self.t("task_textures_done"))
                 else:
                     lname = "preparar_launcher.log" if kind == "prepare" else "vita3k_launcher.log" if kind == "vita3k" else "ampliar_launcher.log"
-                    self.msg_var.set(self.t("task_failed").format(code=rc, log=str(PORT_DIR / lname)))
+                    self.msg_var.set(self.t("task_failed").format(code=rc, log=str(DADOS_DIR / lname)))
                 self._update_status()
                 if hasattr(self, "lbl_sharpen"):
                     pass
@@ -2553,6 +2611,15 @@ def selftest():
         write_ini(ini, {"a": "2", "c": "3"})
         vals = read_ini(ini)
         assert vals == {"a": "2", "b": "dois", "c": "3"}, vals
+        write_ini(ini, {"a": "4"}, tira=("b",))
+        assert read_ini(ini) == {"a": "4", "c": "3"}
+        for erro, quer in (("falta a atualizacao 1.01", "update"), ("x: PFS sem licenca", "game"), ("falha ao instalar o firmware", "firmware"), ("nao achei o dump", "game"), ("a etapa build falhou", None)):
+            assert (recomplauncher.entrada_errada(erro, {}) or (None,))[0] == quer, erro
+        rb = td / "bib"
+        for f in ("app0/eboot.bin", "recomp/fs/x"):
+            (rb / f).parent.mkdir(parents=True, exist_ok=True); (rb / f).write_bytes(b"x")
+        religa_jogo({"base": rb, "recomp": rb / "recomp"})
+        assert (rb / "recomp" / "fs" / "app0" / "eboot.bin").is_file() or (rb / "recomp" / "fs" / "app0.link").is_file()
         print("[selftest] ini ok")
         assert le_novidades() and set(le_novidades()[0]["notas"]) == {"pt-BR", "en", "es", "ja"}
         tr = le_trofeus(resolve_paths())
@@ -2664,7 +2731,7 @@ def cli_streams():
     if sys.stdout is not None and sys.stderr is not None:
         return
     try:
-        stream = open(PORT_DIR / "launcher_cli.log", "w", encoding="utf-8")
+        stream = open(DADOS_DIR / "launcher_cli.log", "w", encoding="utf-8")
     except OSError:
         return
     if sys.stdout is None:
@@ -2675,11 +2742,15 @@ def cli_streams():
 
 def main():
     args = sys.argv[1:]
-    if any(a in args for a in ("--selftest", "--print-paths", "--launch")):
+    if any(a in args for a in ("--selftest", "--print-paths", "--launch", "--preparar", "--jogar")):
         cli_streams()
     if "--selftest" in args:
         selftest()
         return
+    if "--preparar" in args:
+        sys.exit(recomplauncher.preparar(sys.modules[__name__], args))
+    if "--jogar" in args:
+        sys.exit(recomplauncher.jogar(sys.modules[__name__]))
     cfg = load_config()
     escolhe_titulo(cfg)
     paths = resolve_paths()

@@ -286,6 +286,10 @@ UI = {
                     "The full port for this version isn't available for download yet. Extract the whole ZIP (Disgaea3-Port-Windows) and open the launcher from inside the port folder.",
                     "El port completo de esta versión aún no está disponible para descargar. Extrae el ZIP entero (Disgaea3-Port-Windows) y abre el launcher desde la carpeta port.",
                     "このバージョンの完全版はまだダウンロードできません。ZIP (Disgaea3-Port-Windows) をすべて展開し、port フォルダー内のランチャーを開いてください。"),
+    "dl_e_recomplauncher": ("Falta uma parte do port. Reinstale o jogo no RecompLauncher.", "Part of the port is missing. Reinstall the game in RecompLauncher.",
+                    "Falta una parte del port. Reinstala el juego en RecompLauncher.", "ポートの一部が見つかりません。RecompLauncher でゲームを再インストールしてください。"),
+    "news_rl":     ("Versão {cur}. O RecompLauncher cuida das atualizações.", "Version {cur}. RecompLauncher keeps this up to date.",
+                    "Versión {cur}. RecompLauncher se encarga de las actualizaciones.", "バージョン {cur}。更新は RecompLauncher が行います。"),
     "dl_e_cancelado": ("Download cancelado.", "Download canceled.", "Descarga cancelada.", "ダウンロードを中止しました。"),
     "qi_b_firmware_ps3": ("é o firmware do PS3; o port precisa do PSVUPDAT.PUP do PS Vita", "is the PS3 firmware; the port needs the PS Vita's PSVUPDAT.PUP",
                     "es el firmware de PS3; el port necesita el PSVUPDAT.PUP de PS Vita", "PS3 のファームウェアです。PS Vita の PSVUPDAT.PUP が必要です"),
@@ -1253,20 +1257,23 @@ class LauncherD2(tk.Tk):
         # Card de atualizacao
         _draw_panel(img, (px0 + 18, py0 + 16, px1 - 18, py0 + 102), 12, pal["row"], pal["row"], pal["row_border"], pal["row_border"], 1)
         cur = self.core.versao_instalada()
-        if self.versao_nova:
+        if self.core.NO_RECOMPLAUNCHER:
+            status_txt = self._u("news_rl").format(cur=cur)
+        elif self.versao_nova:
             status_txt = self._t("news_new").format(new=self.versao_nova["versao"], cur=cur)
         else:
             status_txt = self._t({"procurando": "news_checking", "ok": "news_latest", "erro": "news_fail"}.get(self.nova_estado, "news_current")).format(cur=cur)
         self._txt(d, (px0 + 34, py0 + 38), status_txt, 14, pal["gold_hi"] if self.versao_nova else pal["fg"], bold=True, anchor="lm", max_w=self.CT_W - 100)
-        self._btn(img, d, (px0 + 34, py0 + 58, px0 + 224, py0 + 90), self._u("check_upd"), "news_chk", lambda: self._check_updates(True), pal)
-        if self.versao_nova:
-            self._btn(img, d, (px0 + 236, py0 + 58, px0 + 358, py0 + 90), self._u("download"), "news_dl",
-                      lambda: webbrowser.open(self.core.PAGINA_RELEASES), pal, primary=True)
-        # Toggle auto-check
-        tx_lbl = self._u("auto_upd")
-        tx0 = px1 - 380
-        self._txt(d, (tx0 + 260, py0 + 74), tx_lbl, 11, pal["soft"], anchor="rm", max_w=260)
-        self._draw_toggle(img, d, px1 - 36, py0 + 74, bool(self.cfg.get("avisar_versao", True)), "news_auto", self._toggle_auto_upd, pal)
+        if not self.core.NO_RECOMPLAUNCHER:
+            self._btn(img, d, (px0 + 34, py0 + 58, px0 + 224, py0 + 90), self._u("check_upd"), "news_chk", lambda: self._check_updates(True), pal)
+            if self.versao_nova:
+                self._btn(img, d, (px0 + 236, py0 + 58, px0 + 358, py0 + 90), self._u("download"), "news_dl",
+                          lambda: webbrowser.open(self.core.PAGINA_RELEASES), pal, primary=True)
+            # Toggle auto-check
+            tx_lbl = self._u("auto_upd")
+            tx0 = px1 - 380
+            self._txt(d, (tx0 + 260, py0 + 74), tx_lbl, 11, pal["soft"], anchor="rm", max_w=260)
+            self._draw_toggle(img, d, px1 - 36, py0 + 74, bool(self.cfg.get("avisar_versao", True)), "news_auto", self._toggle_auto_upd, pal)
 
         # Lista de versoes com scroll e quebra de linha limpa
         import textwrap
@@ -1837,7 +1844,7 @@ class LauncherD2(tk.Tk):
         if not cmd:
             messagebox.showerror(self._t("error"), self._t("status_no_python"))
             return
-        logf = open(self.core.PORT_DIR / log_name, "wb")
+        logf = open(self.core.DADOS_DIR / log_name, "wb")
         try:
             self.task_proc = subprocess.Popen(cmd + [str(script)] + args, cwd=str(self.core.PORT_DIR),
                                               stdout=logf, stderr=subprocess.STDOUT, creationflags=self.core.NO_WINDOW)
@@ -2217,7 +2224,7 @@ class LauncherD2(tk.Tk):
     def _mostra_progresso(self):
         """a ultima linha do preparo no rodape: a compilacao leva varios minutos"""
         try:
-            with open(self.core.PORT_DIR / "preparar_launcher.log", "rb") as f:
+            with open(self.core.DADOS_DIR / "preparar_launcher.log", "rb") as f:
                 f.seek(max(0, f.seek(0, os.SEEK_END) - 2048))
                 linhas = [ln.strip() for ln in f.read().decode("utf-8", "replace").splitlines() if ln.strip()]
         except OSError:
@@ -2249,7 +2256,7 @@ class LauncherD2(tk.Tk):
                 self.msg_text = self._t("task_prepare_done") if rc == 0 and kind == "prepare" else \
                                 self._t("task_vita3k_done") if rc == 0 and kind == "vita3k" else \
                                 self._t("task_textures_done") if rc == 0 else \
-                                self._t("task_failed").format(code=rc, log=str(self.core.PORT_DIR))
+                                self._t("task_failed").format(code=rc, log=str(self.core.DADOS_DIR))
                 self._render()
                 erro = self.core.erro_do_preparo(self.task_t0) if rc and kind == "prepare" else ""
                 if erro and self.core.erro_sem_atualizacao(erro) and "--atualizacao" not in self._args_preparo:

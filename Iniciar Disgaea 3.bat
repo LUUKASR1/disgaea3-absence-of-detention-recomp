@@ -5,7 +5,7 @@ if exist "%PORT%Disgaea3Launcher.exe" (
   start "" "%PORT%Disgaea3Launcher.exe" %*
   exit /b 0
 )
-for %%D in ("%PORT%..\ProjectNativ*\ProjectNativ\python\pythonw.exe") do (
+for %%D in ("%PORT%..\ProjectNativ*\ProjectNativ\python\pythonw.exe" "%PORT%ProjectNativ\python\pythonw.exe") do (
   if exist "%%~fD" (
     start "" "%%~fD" "%PORT%iniciar.py" %*
     exit /b 0

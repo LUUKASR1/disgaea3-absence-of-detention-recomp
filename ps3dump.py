@@ -20,7 +20,7 @@ import os, re, struct
 from pathlib import Path
 
 SETOR = 2048
-CACHE = Path(os.environ.get("LOCALAPPDATA") or Path.home()) / "ProjectNativ" / "ps3_iso_cache"
+CACHE = Path(os.environ.get("DISGAEA3_CACHE") or Path(os.environ.get("LOCALAPPDATA") or Path.home()) / "ProjectNativ" / "ps3_iso_cache")
 
 
 def _limpa(nome):

@@ -1,0 +1,316 @@
+{
+  "$schema": "https://recomplauncher.com/schema/recomplauncher.json",
+  "format": 1,
+  "name": "Disgaea 3: Absence of Detention",
+  "repo": "LUUKASR1/disgaea3-absence-of-detention-recomp",
+  "inputs": [
+    {
+      "id": "game",
+      "label": "Your PS Vita dump: European (PCSB00098) or American (PCSE00022)",
+      "help": "The game folder, or a .zip, .vpk or .iso of it. Decrypted, or with its own license inside.",
+      "formats": [
+        { "type": "folder" },
+        { "type": "file", "extensions": ["zip", "vpk", "iso"] }
+      ],
+      "check": { "ids": ["PCSB00098", "PCSE00022"] }
+    },
+    {
+      "id": "firmware",
+      "label": "PS Vita firmware (PSVUPDAT.PUP)",
+      "help": "The update file from Sony's PS Vita support page. The PS3 file has the same name and won't work.",
+      "role": "other",
+      "formats": [{ "type": "file", "extensions": ["pup"] }]
+    },
+    {
+      "id": "update",
+      "label": "The game's 1.01 update",
+      "help": "Only if your dump is version 1.00 without it: the _patch folder, a .zip or .vpk of it, or the .pkg with your license.",
+      "role": "update",
+      "optional": true,
+      "formats": [
+        { "type": "folder" },
+        { "type": "file", "extensions": ["zip", "vpk"] },
+        { "type": "file", "extensions": ["pkg"], "requires": ["license"] }
+      ]
+    },
+    {
+      "id": "license",
+      "label": "Your game's license (work.bin or .rif)",
+      "help": "From your own copy. It opens the encrypted .pkg update.",
+      "role": "key",
+      "formats": [{ "type": "file", "extensions": ["bin", "rif"] }]
+    },
+    {
+      "id": "textures",
+      "label": "HD texture pack (vita3k_pack.zip)",
+      "help": "From this project's 1.1.1 release on GitHub. About 1 GB.",
+      "role": "other",
+      "optional": true,
+      "formats": [{ "type": "file", "extensions": ["zip"] }]
+    },
+    {
+      "id": "pixel",
+      "label": "Pixel perfect texture pack (pixel_perfeito_pack.zip)",
+      "help": "From this project's 1.1.1 release on GitHub.",
+      "role": "other",
+      "optional": true,
+      "formats": [{ "type": "file", "extensions": ["zip"] }]
+    }
+  ],
+  "prepare": {
+    "program": ["ProjectNativ/python/python.exe"],
+    "args": [
+      "{install}/iniciar.py",
+      "--preparar",
+      "--jogo={input:game}",
+      "--firmware={input:firmware}",
+      "--atualizacao={input:update}",
+      "--licenca={input:license}",
+      "--texturas={input:textures}",
+      "--pixel={input:pixel}"
+    ],
+    "label": "Recompiling the game from your copy",
+    "done": ["{data}/ready.json"],
+    "keeps_copy": true
+  },
+  "start": {
+    "program": ["Disgaea3Launcher.exe"],
+    "args": ["--jogar"],
+    "opens": "game"
+  },
+  "config": [
+    { "id": "main", "format": "ini", "file": [{ "path": "{data}/settings/settings.ini" }] }
+  ],
+  "settings": [
+    {
+      "id": "game_text", "label": "Game Text", "group": "Game",
+      "help": "The language of the story and menus.",
+      "choices": [
+        { "label": "English", "set": { "game_text": "en" } },
+        { "label": "Português (Brasil)", "set": { "game_text": "pt-BR" } }
+      ],
+      "defaults": { "game_text": "en" }
+    },
+    {
+      "id": "menu_language", "label": "Port Menu Language", "group": "Game",
+      "help": "The port's own pages in Options and the F10 menu.",
+      "choices": [
+        { "label": "English", "set": { "ui_lang": "en" } },
+        { "label": "Português (Brasil)", "set": { "ui_lang": "pt-BR" } },
+        { "label": "Español", "set": { "ui_lang": "es" } },
+        { "label": "日本語", "set": { "ui_lang": "ja" } }
+      ],
+      "defaults": { "ui_lang": "en" }
+    },
+    {
+      "id": "skip_movies", "label": "Skip Opening Movies", "group": "Game",
+      "help": "Goes straight to the title screen.",
+      "choices": [
+        { "label": "On", "set": { "skip_movies": "1" } },
+        { "label": "Off", "set": { "skip_movies": "0" } }
+      ],
+      "defaults": { "skip_movies": "1" }
+    },
+    {
+      "id": "volume", "label": "Master Volume", "group": "Game",
+      "help": "On top of the game's own volumes.",
+      "slider": { "key": "volume", "min": 0, "max": 1, "step": 0.1, "format": "%g" },
+      "defaults": { "volume": "1" }
+    },
+    {
+      "id": "frame_rate", "label": "Frame Rate", "group": "Video",
+      "help": "30 is the PS Vita's own pace.",
+      "choices": [
+        { "label": "30 fps", "set": { "frame_rate": "30" } },
+        { "label": "60 fps", "set": { "frame_rate": "60" } }
+      ],
+      "defaults": { "frame_rate": "60" }
+    },
+    {
+      "id": "fullscreen", "label": "Full Screen", "group": "Video",
+      "choices": [
+        { "label": "On", "set": { "fullscreen": "1" } },
+        { "label": "Off", "set": { "fullscreen": "0" } }
+      ],
+      "defaults": { "fullscreen": "1" }
+    },
+    {
+      "id": "resolution", "label": "Internal Resolution", "group": "Video",
+      "help": "2x covers a 1080p screen, 3x a 1440p one, 4x a 4K one.",
+      "choices": [
+        { "label": "1x", "set": { "render_scale": "1" } },
+        { "label": "2x", "set": { "render_scale": "2" } },
+        { "label": "3x", "set": { "render_scale": "3" } },
+        { "label": "4x", "set": { "render_scale": "4" } },
+        { "label": "5x", "set": { "render_scale": "5" } },
+        { "label": "6x", "set": { "render_scale": "6" } }
+      ],
+      "defaults": { "render_scale": "2" }
+    },
+    {
+      "id": "aspect_ratio", "label": "Aspect Ratio", "group": "Video",
+      "help": "The wide ones show more of the map.",
+      "choices": [
+        { "label": "16:9", "set": { "aspect_ratio": "native" } },
+        { "label": "21:9", "set": { "aspect_ratio": "21:9" } },
+        { "label": "32:9", "set": { "aspect_ratio": "32:9" } },
+        { "label": "Match the window", "set": { "aspect_ratio": "window" } }
+      ],
+      "defaults": { "aspect_ratio": "native" }
+    },
+    {
+      "id": "hud_layout", "label": "Menus on Wide Screens", "group": "Video", "advanced": true,
+      "help": "Where the menus go in 21:9 and 32:9.",
+      "choices": [
+        { "label": "Edges", "set": { "hud_layout": "edges" } },
+        { "label": "Center", "set": { "hud_layout": "16:9" } },
+        { "label": "Stretched", "set": { "hud_layout": "stretch" } }
+      ],
+      "defaults": { "hud_layout": "edges" }
+    },
+    {
+      "id": "picture_fit", "label": "Picture Fit", "group": "Video", "advanced": true,
+      "help": "How the picture fills the window.",
+      "choices": [
+        { "label": "Fit", "set": { "aspect": "fit" } },
+        { "label": "Stretch", "set": { "aspect": "stretch" } },
+        { "label": "Fill", "set": { "aspect": "fill" } }
+      ],
+      "defaults": { "aspect": "fit" }
+    },
+    {
+      "id": "anti_aliasing", "label": "Anti-Aliasing", "group": "Video",
+      "help": "FSR 3.1 is experimental.",
+      "choices": [
+        { "label": "Off", "set": { "fsr": "0", "post_aa": "0" } },
+        { "label": "Simple", "set": { "fsr": "0", "post_aa": "1" } },
+        { "label": "FSR 3.1", "set": { "fsr": "1", "post_aa": "0" } }
+      ],
+      "defaults": { "fsr": "0", "post_aa": "1" }
+    },
+    {
+      "id": "anisotropy", "label": "Anisotropic Filter", "group": "Video", "advanced": true,
+      "help": "Keeps the distant ground sharp.",
+      "choices": [
+        { "label": "Off", "set": { "anisotropy": "0" } },
+        { "label": "2x", "set": { "anisotropy": "2" } },
+        { "label": "4x", "set": { "anisotropy": "4" } },
+        { "label": "8x", "set": { "anisotropy": "8" } },
+        { "label": "16x", "set": { "anisotropy": "16" } }
+      ],
+      "defaults": { "anisotropy": "16" }
+    },
+    {
+      "id": "textures_mode", "label": "Textures", "group": "Picture",
+      "help": "HD and Pixel perfect use the texture packs, when installed.",
+      "choices": [
+        { "label": "HD", "set": { "hd_textures": "1", "tex_nearest": "0" } },
+        { "label": "Pixel perfect", "set": { "hd_textures": "1", "tex_nearest": "1" } },
+        { "label": "Original", "set": { "hd_textures": "0", "tex_nearest": "0" } }
+      ],
+      "defaults": { "hd_textures": "1", "tex_nearest": "0" }
+    },
+    {
+      "id": "filter", "label": "Picture Filter", "group": "Picture",
+      "choices": [
+        { "label": "None", "set": { "d3_filter": "0" } },
+        { "label": "CRT", "set": { "d3_filter": "1" } },
+        { "label": "Scanlines", "set": { "d3_filter": "2" } },
+        { "label": "LCD grid", "set": { "d3_filter": "3" } },
+        { "label": "Vivid", "set": { "d3_filter": "4" } },
+        { "label": "Warm", "set": { "d3_filter": "5" } },
+        { "label": "Cool", "set": { "d3_filter": "6" } },
+        { "label": "Sepia", "set": { "d3_filter": "7" } },
+        { "label": "Black and white", "set": { "d3_filter": "8" } },
+        { "label": "Vignette", "set": { "d3_filter": "9" } }
+      ],
+      "defaults": { "d3_filter": "0" }
+    },
+    {
+      "id": "filter_strength", "label": "Filter Strength", "group": "Picture", "advanced": true,
+      "slider": { "key": "filter_strength", "min": 0, "max": 1, "step": 0.1, "format": "%g" },
+      "defaults": { "filter_strength": "0.6" }
+    },
+    {
+      "id": "sharpness", "label": "Sharpness", "group": "Picture", "advanced": true,
+      "slider": { "key": "sharpen", "min": 0, "max": 1, "step": 0.05, "format": "%g" },
+      "defaults": { "sharpen": "0.35" }
+    },
+    {
+      "id": "mouse", "label": "Mouse in the Game", "group": "Controls",
+      "help": "Click to walk, choose and confirm.",
+      "choices": [
+        { "label": "On", "set": { "d3_mouse": "1" } },
+        { "label": "Off", "set": { "d3_mouse": "0" } }
+      ],
+      "defaults": { "d3_mouse": "1" }
+    },
+    {
+      "id": "mouse_camera", "label": "Mouse Camera", "group": "Controls",
+      "help": "Drag with the right or middle button to turn the camera.",
+      "when": { "d3_mouse": "1" },
+      "choices": [
+        { "label": "On", "set": { "d3_mouse_camera": "1" } },
+        { "label": "Off", "set": { "d3_mouse_camera": "0" } }
+      ],
+      "defaults": { "d3_mouse_camera": "1" }
+    },
+    {
+      "id": "battle_camera", "label": "Battle Camera", "group": "Controls",
+      "help": "Start each battle with the camera as you left it.",
+      "choices": [
+        { "label": "Game default", "set": { "d3_camera_fixa": "0" } },
+        { "label": "Keep zoom", "set": { "d3_camera_fixa": "1" } },
+        { "label": "Keep zoom and angle", "set": { "d3_camera_fixa": "2" } }
+      ],
+      "defaults": { "d3_camera_fixa": "0" }
+    },
+    {
+      "id": "button_icons", "label": "Buttons Shown", "group": "Controls",
+      "help": "Automatic follows the controller or keyboard in use.",
+      "choices": [
+        { "label": "Automatic", "set": { "d3_icones": "0" } },
+        { "label": "PlayStation", "set": { "d3_icones": "1" } },
+        { "label": "Xbox", "set": { "d3_icones": "2" } },
+        { "label": "Keys", "set": { "d3_icones": "3" } }
+      ],
+      "defaults": { "d3_icones": "0" }
+    },
+    {
+      "id": "fps_counter", "label": "FPS Counter", "group": "Controls", "advanced": true,
+      "choices": [
+        { "label": "Off", "set": { "osd": "0", "d3_fps_texto": "0" } },
+        { "label": "Simple", "set": { "osd": "1", "d3_fps_texto": "0" } },
+        { "label": "Detailed", "set": { "osd": "2", "d3_fps_texto": "0" } },
+        { "label": "Full text", "set": { "osd": "2", "d3_fps_texto": "1" } }
+      ],
+      "defaults": { "osd": "0", "d3_fps_texto": "0" }
+    }
+  ],
+  "saves": [
+    "{data}/library/decrypted/PCSB00098/recomp/fs/savedata0",
+    "{data}/library/decrypted/PCSE00022/recomp/fs/savedata0",
+    "{data}/library/decrypted/PCSB00098/recomp/fs/ux0/user/00/trophy/data",
+    "{data}/library/decrypted/PCSE00022/recomp/fs/ux0/user/00/trophy/data"
+  ],
+  "folders": {
+    "game": [{ "path": "{data}/library/decrypted" }],
+    "logs": [
+      { "path": "{data}/library/decrypted/PCSE00022/recomp", "if": "{data}/version/PCSE00022" },
+      { "path": "{data}/library/decrypted/PCSB00098/recomp" }
+    ],
+    "textures": [
+      { "path": "{data}/library/decrypted/PCSE00022/texturas", "if": "{data}/version/PCSE00022" },
+      { "path": "{data}/library/decrypted/PCSB00098/texturas" }
+    ]
+  },
+  "actions": [
+    { "id": "textures", "label": "Open Textures Folder", "open": "textures" }
+  ],
+  "exit_codes": {
+    "20": "The game isn't built yet. Press Set Up on the game's page and choose your copy."
+  },
+  "system": {
+    "windows": { "version": "10" }
+  }
+}

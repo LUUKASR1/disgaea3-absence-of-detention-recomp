@@ -20,3 +20,6 @@ android/*.keystore
 # Pack de texturas do Vita3K (~1 GB, vai na release / importacao por ZIP)
 vita3k_pack.zip
 texturas_vita3k/
+# Project Nativ que vai dentro do ZIP do Windows e a pasta de dados do RecompLauncher
+ProjectNativ/
+recompdata/

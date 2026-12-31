@@ -4,8 +4,10 @@ Base: [Project Nativ](https://github.com/TheLostPantheon/nativ) v0.1.6 (GPL-2.0 
 
 ## Como usar
 
-1. Baixe `ProjectNativ-v0.1.6-windows.zip` nas releases do Nativ e extraia ao lado da pasta `port`.
-2. Abra o Project Nativ e adicione o `PSVUPDAT.PUP`. Feche o programa.
+Pelo [RecompLauncher](https://recomplauncher.com/game/disgaea3-absence-of-detention-recomp), basta instalar, apertar **Set Up** e escolher o dump e o `PSVUPDAT.PUP` (veja [docs/recomplauncher](docs/recomplauncher/LEIA-ME.md)). À mão:
+
+1. Extraia o ZIP do Windows. O Project Nativ v0.1.6 já vem em `port\ProjectNativ`. Quem clonou o repositório baixa o `ProjectNativ-v0.1.6-windows.zip` nas releases do Nativ e extrai dentro da pasta `port` ou ao lado dela.
+2. Ponha o `PSVUPDAT.PUP` ao lado da pasta `port`.
 3. Deixe o dump do **PS Vita (PCSB00098 1.01, europeu, ou PCSE00022 1.01, americano)** ao lado da pasta `port`: as pastas `PCSB00098` e `PCSB00098_patch` (ou um dump 1.01 já mesclado em `PCSB00098`), ou um arquivo **ISO, ZIP ou VPK** do dump (arraste o arquivo sobre `Preparar Disgaea 3.bat` para escolher um caminho específico). O patch 1.01 pode estar dentro do arquivo, na pasta `PCSB00098_patch` ao lado, em um arquivo **`.pkg`**, `.zip`/`.vpk`, ou ser passado em `--atualizacao <pasta|arquivo>`. Se o `.pkg` estiver protegido por PFS, o `preparar.py` procura `work.bin`/`.rif` automaticamente (ou via `--licenca`). A ISO do **PS3** não instala no port do Windows — ela só serve aos extras opcionais do PS3 (`retratos_ps3.py`/`cenarios_ps3.py`).
 4. Rode `Preparar Disgaea 3.bat`. Ele acha o Nativ sozinho, lê as pastas ou a ISO/ZIP/VPK, aplica as correções do port e grava tudo em `port\preparar.log`. Só é preciso rodar de novo quando o pack/port for atualizado.
 5. Abra `Disgaea3Launcher.exe` (launcher com ícone do Mao) — ou `Iniciar Disgaea 3.bat`, que também abre o `.exe` — e clique em **Jogar**.
