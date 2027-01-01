@@ -48,7 +48,7 @@ Português, inglês, espanhol e japonês, por toque ou controle (L1/R1 troca de 
 
 - **Configurações**: idioma, texto do jogo, resolução, texturas, 60/30 fps, proporção, encaixe e vídeo de abertura. O restante (filtros, FSR, HUD, volume, cheats) fica no menu do jogo, em **Select + Start**.
 - **Novidades**: o que mudou em cada versão e o aviso de versão nova. O app lê só o `android/novidades.json` do repositório no GitHub, no máximo uma vez por dia ao abrir (dá para desligar), e não envia nada do aparelho. Ele não baixa o APK: a versão nova é instalada por cima, e dados e saves ficam.
-- **Saves**: backup e restauração em ZIP, no mesmo formato do launcher do PC. Antes de restaurar, os saves atuais vão para `saves_backup`. **Redefinir troféus** guarda uma cópia em `saves_backup/trofeus`.
+- **Saves**: backup e restauração em ZIP, com os troféus, no mesmo formato do launcher do PC. Restaurar soma os troféus do ZIP aos do aparelho. Antes de restaurar, os saves atuais vão para `saves_backup`. **Redefinir troféus** guarda uma cópia em `saves_backup/trofeus`.
 - **Criar relatório (logs)**, em Dados do jogo: um ZIP com os registros, as configurações e o modelo do aparelho, para mandar com um aviso de problema. Não leva nada do jogo, e o app não envia nada sozinho.
 - Os dados ficam em `Android/data/br.disgaea3.port/files`. Desinstalar o app apaga tudo, inclusive os saves: faça um backup antes.
 

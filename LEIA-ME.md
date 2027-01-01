@@ -34,7 +34,7 @@ Interface em **inglês (padrão), PT-BR, espanhol e japonês** (o idioma escolhi
 - **Preparar / Recompilar**: executa o `preparar.py` — usa o dump em pastas ou uma ISO/ZIP/VPK ao lado do port. Para escolher um arquivo específico, arraste-o sobre `Preparar Disgaea 3.bat` (ou use `--dump`).
 - **Gráficos**: taxa de quadros (30 fps original do Vita ou **60 fps** recomendado) e leitura da taxa do monitor em Hz (ex.: 180 Hz; a apresentação acompanha o monitor), resolução interna (1× a 6×; padrão **6×**), opção **Resolução nativa automática** (calcula a escala pela altura da tela; em 1440p = 3×), widescreen (16:9, 21:9, 32:9 ou Janela), layout do HUD (Bordas, 16:9 central, Esticado), preencher a tela (Fit/Stretch/Fill), FSR 3.1, modo de texturas (HD / Pixel perfeito / Original), salvar texturas originais, mundo em resolução total, geração de quadros, tela cheia e nitidez.
 - **Jogo e idiomas**: pular abertura e vídeos ao iniciar; idioma do launcher e do F10 (PT-BR, EN, ES, JA); texto do jogo (English (USA) ou Português (Brasil), aplicado na próxima inicialização).
-- **Saves**: lista os saves do port, faz backup ZIP, restaura, exporta/importa a pasta e abre a pasta.
+- **Saves**: lista os saves do port, faz backup ZIP, restaura, exporta/importa em ZIP e abre a pasta. O ZIP leva os troféus em `trofeus/<NPWR>/`, e restaurar soma com os que já existem. É o mesmo formato do app do Android.
 - **Troféus**: a lista com ícones, progresso e data, lida do seu jogo e do arquivo de conquistas do Nativ.
 - **Novidades**: o que mudou em cada versão e o aviso de versão nova. O launcher só lê o `novidades.json` do repositório; nada é enviado, e dá para desligar a procura.
 - **Tema** escuro ou claro, no alto da janela.

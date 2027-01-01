@@ -1,6 +1,32 @@
 {
  "versoes": [
   {
+   "versao": "1.3.2",
+   "data": "2027-01-01",
+   "notas": {
+    "pt-BR": [
+     "O backup dos saves agora leva os troféus junto, no Windows e no Android (1.7.4). Dá para jogar no celular, passar o ZIP para o PC e continuar com os dois, e vice-versa.",
+     "Ao restaurar um backup, os troféus dele se somam aos que você já tem. Nenhum é apagado.",
+     "Exportar (.zip), na página Saves, agora gera mesmo um ZIP. Antes, criava uma pasta que o botão Importar não aceitava."
+    ],
+    "en": [
+     "The save backup now includes your trophies, on Windows and Android (1.7.4). You can play on your phone, move the ZIP to your PC and keep both, and the other way around.",
+     "Restoring a backup adds its trophies to the ones you already have. None are removed.",
+     "Export (.zip), on the Saves page, now really makes a ZIP. Before, it made a folder that the Import button did not accept."
+    ],
+    "es": [
+     "La copia de las partidas ahora incluye los trofeos, en Windows y Android (1.7.4). Puedes jugar en el móvil, pasar el ZIP al PC y conservar ambos, y al revés.",
+     "Al restaurar una copia, sus trofeos se suman a los que ya tienes. No se borra ninguno.",
+     "Exportar (.zip), en la página Partidas, ahora sí crea un ZIP. Antes creaba una carpeta que el botón Importar no aceptaba."
+    ],
+    "ja": [
+     "セーブのバックアップにトロフィーも含まれるようになりました（Windows 版と Android 版 1.7.4）。スマートフォンで遊んだ続きを、ZIP で PC に移してトロフィーごと引き継げます。逆も可能です。",
+     "バックアップを復元すると、トロフィーは今あるものに追加されます。消えることはありません。",
+     "セーブ画面の「エクスポート」が ZIP を作成するようになりました。以前は、インポートで読み込めないフォルダーが作成されていました。"
+    ]
+   }
+  },
+  {
    "versao": "1.3.1",
    "data": "2026-12-31",
    "notas": {

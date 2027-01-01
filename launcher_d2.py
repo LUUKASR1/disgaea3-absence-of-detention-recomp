@@ -146,8 +146,8 @@ UI = {
     "import_zip":  ("Importar (.zip)", "Import (.zip)", "Importar (.zip)", "インポート"),
     "export_zip":  ("Exportar (.zip)", "Export (.zip)", "Exportar (.zip)", "エクスポート"),
     "backups":     ("Backups", "Backups", "Copias", "バックアップ"),
-    "backup_info": ("Uma cópia é feita sozinha antes de cada partida, quando algo mudou. As 20 últimas automáticas ficam guardadas.",
-                    "A copy is made before every session when something changed. The newest 20 auto-backups are kept.",
+    "backup_info": ("Uma cópia dos saves e dos troféus é feita antes de cada partida, quando algo mudou. As 20 últimas automáticas ficam guardadas.",
+                    "A copy of your saves and trophies is made before every session when something changed. The newest 20 are kept.",
                     "Se hace una copia antes de cada sesión si algo cambió. Se guardan las 20 últimas automáticas.",
                     "変更があれば起動前に自動コピーします。最新20個を保存します。"),
     "restore":     ("Restaurar", "Restore", "Restaurar", "復元"),
@@ -324,6 +324,11 @@ UI = {
                     "es un pack de texturas: usa Importar pack", "テクスチャパックです。パックのインポートを使ってください"),
     "qi_b_licenca_outra": ("a licença é de outro jogo, não do PCSB00098 / PCSE00022", "the license is for another game, not PCSB00098 / PCSE00022",
                     "la licencia es de otro juego, no de PCSB00098 / PCSE00022", "PCSB00098 / PCSE00022 ではなく別のゲームのライセンスです"),
+    "tr_mais":     ("Troféus que vieram no backup: {n}.", "Trophies added from the backup: {n}.", "Trofeos añadidos desde la copia: {n}.", "バックアップから追加されたトロフィー: {n} 個"),
+    "tr_outra":    ("Os troféus deste backup são da outra versão do jogo (europeia ou americana) e não foram importados.",
+                    "The trophies in this backup are from the other version of the game (European or American) and were not imported.",
+                    "Los trofeos de esta copia son de la otra versión del juego (europea o americana) y no se importaron.",
+                    "このバックアップのトロフィーは、もう一方の版（欧州版または北米版）のものなので、読み込まれませんでした。"),
     "tr_reset":    ("Redefinir troféus", "Reset trophies", "Restablecer trofeos", "トロフィーをリセット"),
     "tr_reset_d":  ("Volta todos para bloqueado, com backup", "Locks them all again, with a backup",
                     "Los bloquea todos de nuevo, con copia", "すべて未獲得に戻す（バックアップあり）"),
@@ -2127,10 +2132,11 @@ class LauncherD2(tk.Tk):
         else:
             mesclar = False
         try:
-            n = self.core.restore_saves(self.paths["saves"], path, mesclar=mesclar)
+            n, tr = self.core.restore_saves(self.paths["saves"], path, mesclar=mesclar)
             self.msg_text = self._t("files_count").format(n=n)
             self._render()
-            messagebox.showinfo(self._t("ok"), f"{self._u('restore_ok')} ({n})")
+            extra = "\n\n" + (self._u("tr_outra") if tr is None else self._u("tr_mais").format(n=tr)) if tr != 0 else ""
+            messagebox.showinfo(self._t("ok"), f"{self._u('restore_ok')} ({n}){extra}")
         except RuntimeError as e:
             msg = self._t("saves_encrypted") if str(e) == "save_criptografado" else str(e)
             messagebox.showerror(self._t("error"), msg)
@@ -2147,14 +2153,14 @@ class LauncherD2(tk.Tk):
         self._restore_specific_backup(Path(f))
 
     def _save_export(self):
-        if not self.paths["saves"].is_dir():
+        if not self.paths["saves"].is_dir() or not any(self.paths["saves"].iterdir()):
             messagebox.showwarning(self._t("info"), self._t("saves_empty"))
             return
-        d = filedialog.askdirectory(title=self._t("saves_export"))
+        d = filedialog.askdirectory(title=self._u("export_zip"))
         if not d:
             return
         try:
-            dest = self.core.export_saves(self.paths["saves"], d)
+            dest = self.core.zip_saves(self.paths["saves"], Path(d) / f"{self.core.TITLE_ID}_saves_{datetime.now():%Y%m%d-%H%M%S}.zip")
             self.msg_text = str(dest.name)
             self._render()
             messagebox.showinfo(self._t("ok"), str(dest))

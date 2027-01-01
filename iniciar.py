@@ -690,6 +690,45 @@ def _completa_slots_save(files):
     return out
 
 
+# Os trofeus vao no mesmo ZIP dos saves, em trofeus/<NPWR>/nativ_trophies.txt ("<id> <quando>" por linha). Restaurar so soma: nenhum
+# trofeu ja conquistado some. O app do Android faz igual (LauncherActivity.java). Quem le um ZIP destes numa versao antiga ignora a pasta
+TROFEUS_DE = {"PCSB00098": "NPWR02979_00", "PCSE00022": "NPWR02978_00"}
+
+
+def _arq_trofeus(save_dir):
+    """recomp/fs/savedata0 -> o nativ_trophies.txt do mesmo jogo"""
+    return Path(save_dir).parent / "ux0" / "user" / "00" / "trophy" / "data" / TROFEUS_DE[TITLE_ID] / "nativ_trophies.txt"
+
+
+def _le_trofeus_txt(data):
+    """{id: quando}; linhas estranhas ficam de fora"""
+    return {int(i): int(t) for i, t in re.findall(r"^(\d{1,3}) (\d{1,20})\s*$", data.decode("utf-8", "replace"), re.M) if int(i) < 128}
+
+
+def junta_trofeus(save_dir, zip_path):
+    """Soma aos daqui os trofeus do ZIP. Devolve quantos entraram; None se os do ZIP sao da outra versao do jogo."""
+    de = {}
+    with zipfile.ZipFile(zip_path, "r") as z:
+        for info in z.infolist():
+            m = re.search(r"(?:^|/)trofeus/(NPWR\d{5}_\d\d)/nativ_trophies\.txt$", info.filename.replace("\\", "/"))
+            if m and info.file_size < 1 << 16:
+                de[m[1]] = _le_trofeus_txt(z.read(info))
+    novos = de.get(TROFEUS_DE[TITLE_ID])
+    if novos is None:
+        return None if any(de.values()) else 0
+    f = _arq_trofeus(save_dir)
+    tinha = _le_trofeus_txt(f.read_bytes()) if f.is_file() else {}
+    juntos = dict(tinha)
+    for i, t in novos.items():
+        juntos[i] = min(t, juntos.get(i, t))   # nos dois: vale a data mais antiga
+    if juntos != tinha:
+        f.parent.mkdir(parents=True, exist_ok=True)
+        tmp = f.with_suffix(".parte")
+        tmp.write_bytes("".join(f"{i} {t}\n" for i, t in sorted(juntos.items())).encode())
+        os.replace(tmp, f)
+    return len(juntos) - len(tinha)
+
+
 def zip_saves(save_dir, dest):
     save_dir = Path(save_dir)
     if not save_dir.is_dir():
@@ -700,6 +739,9 @@ def zip_saves(save_dir, dest):
         for f in sorted(save_dir.iterdir()):
             if f.is_file():
                 z.write(f, f.name)
+        tr = _arq_trofeus(save_dir)
+        if tr.is_file():
+            z.write(tr, f"trofeus/{tr.parent.name}/{tr.name}")
     return dest
 
 
@@ -740,7 +782,9 @@ def _grava_saves(save_dir, files, mesclar=False):
 
 
 def restore_saves(save_dir, zip_path, mesclar=False):
-    return _grava_saves(save_dir, _read_save_zip(zip_path), mesclar=mesclar)
+    """(arquivos de save, trofeus que entraram ou None se eram da outra versao do jogo)"""
+    n = _grava_saves(save_dir, _read_save_zip(zip_path), mesclar=mesclar)
+    return n, junta_trofeus(save_dir, zip_path)
 
 
 def import_save_folder(save_dir, folder, mesclar=False):
@@ -2433,7 +2477,7 @@ class Launcher(tk.Tk if tk else object):
         else:
             mesclar = False
         try:
-            n = restore_saves(self.paths["saves"], f, mesclar=mesclar)
+            n, _tr = restore_saves(self.paths["saves"], f, mesclar=mesclar)
             self._refresh_saves()
             messagebox.showinfo(self.t("ok"), self.t("files_count").format(n=n))
         except RuntimeError as e:
@@ -2675,6 +2719,16 @@ def selftest():
         assert (sd / "data0000_0.bin").read_bytes() == b"imported"
         ex = export_saves(sd, td / "export")
         assert (ex / "data0000_0.bin").read_bytes() == b"imported"
+        pc, cel = (td / x / "fs" / "savedata0" for x in ("pc", "cel"))
+        for d, t in ((cel, b"0 50\n5 70\n9 90\n"), (pc, b"0 60\n7 10\n")):
+            d.mkdir(parents=True); (d / "data0001_0.bin").write_bytes(b"abc" * 9)
+            _arq_trofeus(d).parent.mkdir(parents=True); _arq_trofeus(d).write_bytes(t)
+        z = zip_saves(cel, td / "cel.zip")
+        assert restore_saves(pc, z) == (2, 2) and _arq_trofeus(pc).read_bytes() == b"0 50\n5 70\n7 10\n9 90\n"
+        assert restore_saves(pc, z) == (2, 0) and restore_saves(td / "novo" / "fs" / "savedata0", z) == (2, 3)
+        with zipfile.ZipFile(td / "outra.zip", "w") as zz:
+            zz.writestr("data0001_0.bin", b"abc"); zz.writestr("trofeus/NPWR99999_00/nativ_trophies.txt", "1 1\n")
+        assert restore_saves(pc, td / "outra.zip") == (2, None) and len(_le_trofeus_txt(_arq_trofeus(pc).read_bytes())) == 4
         print("[selftest] saves ok")
         rc = td / "recomp"; rc.mkdir()
         (rc / "session.log").write_bytes(b"open C:\\Users\\Fulano de Tal\\x.dat\n" + b"a" * (_REPORT_HEAD + _REPORT_TAIL) + b"\nfim do log\n")

@@ -1,6 +1,33 @@
 {
   "versoes": [
     {
+      "versao": "1.7.4",
+      "codigo": 23,
+      "data": "2027-01-01",
+      "notas": {
+        "pt-BR": [
+          "O backup dos saves agora leva os troféus junto. O mesmo ZIP serve no launcher do Windows (1.3.2), e vice-versa.",
+          "Ao restaurar um backup, os troféus dele se somam aos que você já tem. Nenhum é apagado. Feche o jogo antes de restaurar.",
+          "Quem já montou o jogo na 1.7.0 ou mais nova não precisa montar de novo. Os dados e os saves ficam."
+        ],
+        "en": [
+          "The save backup now includes your trophies. The same ZIP works in the Windows launcher (1.3.2), and the other way around.",
+          "Restoring a backup adds its trophies to the ones you already have. None are removed. Close the game before restoring.",
+          "If you already built the game in 1.7.0 or newer, there is no need to build it again. Your data and saves are kept."
+        ],
+        "es": [
+          "La copia de las partidas ahora incluye los trofeos. El mismo ZIP sirve en el launcher de Windows (1.3.2), y al revés.",
+          "Al restaurar una copia, sus trofeos se suman a los que ya tienes. No se borra ninguno. Cierra el juego antes de restaurar.",
+          "Si ya montaste el juego en la 1.7.0 o una posterior, no hace falta montarlo de nuevo. Los datos y las partidas guardadas se conservan."
+        ],
+        "ja": [
+          "セーブのバックアップにトロフィーも含まれるようになりました。同じ ZIP を Windows 版ランチャー (1.3.2) でも使えます。逆も可能です。",
+          "バックアップを復元すると、トロフィーは今あるものに追加されます。消えることはありません。復元の前にゲームを終了してください。",
+          "1.7.0以降でゲームをビルド済みなら、もう一度ビルドする必要はありません。データとセーブはそのまま残ります。"
+        ]
+      }
+    },
+    {
       "versao": "1.7.3", "codigo": 22, "data": "2026-12-30",
       "notas": {
         "pt-BR": [

@@ -249,7 +249,7 @@ public class LauncherActivity extends Activity {
         if (n == 0) conteudo.addView(txt(Textos.t("s_vazio"), 14, TXT));
         espaco(conteudo, 10); TextView a = botao(Textos.t("s_backup"), false); a.setEnabled(n > 0); a.setAlpha(n > 0 ? 1 : 0.4f);
         a.setOnClickListener(v -> abreSeletor(new Intent(Intent.ACTION_CREATE_DOCUMENT).setType("application/zip").addCategory(Intent.CATEGORY_OPENABLE).putExtra(Intent.EXTRA_TITLE, "Disgaea3_saves_" + agora() + ".zip"), P_BACKUP));
-        TextView r = botao(Textos.t("s_restaura"), false); r.setOnClickListener(v -> abreSeletor(new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*").addCategory(Intent.CATEGORY_OPENABLE), P_RESTAURA)); dupla(a, r); nota("s_nota");
+        TextView r = botao(Textos.t("s_restaura"), false); r.setOnClickListener(v -> { if (emJogo) caixaDialogo(Textos.t("e_emjogo"), null); else abreSeletor(new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*").addCategory(Intent.CATEGORY_OPENABLE), P_RESTAURA); }); dupla(a, r); nota("s_nota");
         espaco(conteudo, 10); int t = trofeus(); linha(Textos.t("tr_titulo"), Textos.t("tr_n", t), t > 0 ? OURO2 : SUAVE);
         TextView z = botao(Textos.t("tr_redefinir"), false); z.setEnabled(t > 0); z.setAlpha(t > 0 ? 1 : 0.4f); conteudo.addView(z, new LinearLayout.LayoutParams(-1, -2));
         z.setOnClickListener(v -> { if (emJogo) caixaDialogo(Textos.t("e_emjogo"), null); else caixaDialogo(Textos.t("tr_confirma", trofeus()), () -> trabalha(() -> { redefineTrofeus(); return Textos.t("tr_feito"); })); }); nota("tr_nota");
@@ -259,6 +259,18 @@ public class LauncherActivity extends Activity {
     File[] arqTrofeus() { File[] l = inst.arq("recomp/fs/ux0/user/00/trophy/data").listFiles(); List<File> r = new ArrayList<>(); if (l != null) for (File f : l) { File t = new File(f, "nativ_trophies.txt"); if (t.isFile()) r.add(t); } return r.toArray(new File[0]); }
     static String texto(File f) throws IOException { byte[] b = new byte[(int) Math.min(f.length(), 4 << 20)]; try (InputStream s = new FileInputStream(f)) { Instalador.cheio(s, b); } return new String(b, StandardCharsets.UTF_8); }
     int trofeus() { int n = 0; for (File f : arqTrofeus()) try { for (String l : texto(f).split("\n")) if (!l.trim().isEmpty()) n++; } catch (IOException e) { /* conta os outros */ } return n; }
+    // no backup dos saves, em trofeus/<NPWR>/; restaurar so soma (o mesmo do launcher do PC: junta_trofeus, iniciar.py)
+    String npwr() { return inst.us ? "NPWR02978_00" : "NPWR02979_00"; }
+    File arqTrofeusDaqui() { return inst.arq("recomp/fs/ux0/user/00/trophy/data/" + npwr() + "/nativ_trophies.txt"); }
+    static java.util.TreeMap<Integer, Long> leTrofeus(String s) {
+        java.util.TreeMap<Integer, Long> m = new java.util.TreeMap<>();
+        for (String l : s.split("\n")) { l = l.trim(); if (l.matches("\\d{1,3} \\d{1,18}")) { int i = l.indexOf(' '), id = Integer.parseInt(l.substring(0, i)); if (id < 128) m.put(id, Long.parseLong(l.substring(i + 1))); } }
+        return m;
+    }
+    static String juntaTrofeus(String daqui, String doZip) {   // nos dois: vale a data mais antiga
+        java.util.TreeMap<Integer, Long> m = leTrofeus(daqui); for (Map.Entry<Integer, Long> e : leTrofeus(doZip).entrySet()) { Long t = m.get(e.getKey()); m.put(e.getKey(), t == null ? e.getValue() : Long.valueOf(Math.min(t, e.getValue()))); }
+        StringBuilder s = new StringBuilder(); for (Map.Entry<Integer, Long> e : m.entrySet()) s.append(e.getKey()).append(' ').append(e.getValue()).append('\n'); return s.toString();
+    }
     void redefineTrofeus() throws IOException {   // com uma copia antes, conferida, em saves_backup/trofeus
         for (File f : arqTrofeus()) {
             String t = texto(f); File c = inst.arq("saves_backup/trofeus/" + f.getParentFile().getName() + "_" + agora() + ".txt"); c.getParentFile().mkdirs();
@@ -432,14 +444,15 @@ public class LauncherActivity extends Activity {
         else if (cod == P_RELATORIO) trabalha(() -> { try (OutputStream o = getContentResolver().openOutputStream(u, "wt")) { relatorio(o); } return Textos.t("r_feito"); });
         else if (cod == P_BACKUP) trabalha(() -> { try (OutputStream o = getContentResolver().openOutputStream(u, "wt")) { zipa(o); } return Textos.t("f_backup"); });
         else if (cod == P_RESTAURA) {
-            if (!temSaves()) trabalha(() -> { restaura(u, false); return Textos.t("f_restaura"); });
-            else caixaSave(Textos.t("s_confirma"), () -> trabalha(() -> { restaura(u, true); return Textos.t("f_restaura"); }), () -> trabalha(() -> { restaura(u, false); return Textos.t("f_restaura"); }));
+            if (!temSaves()) trabalha(() -> restaura(u, false));
+            else caixaSave(Textos.t("s_confirma"), () -> trabalha(() -> restaura(u, true)), () -> trabalha(() -> restaura(u, false)));
         }
     }
 
     void zipa(OutputStream o) throws IOException {
         File[] l = pastaSaves().listFiles(); byte[] b = new byte[1 << 16];
-        try (ZipOutputStream z = new ZipOutputStream(o)) { if (l != null) for (File f : l) if (f.isFile()) { ZipEntry e = new ZipEntry(f.getName()); e.setTime(f.lastModified()); z.putNextEntry(e); try (InputStream s = new FileInputStream(f)) { for (int r; (r = s.read(b)) > 0; ) z.write(b, 0, r); } z.closeEntry(); } }
+        try (ZipOutputStream z = new ZipOutputStream(o)) { if (l != null) for (File f : l) if (f.isFile()) { ZipEntry e = new ZipEntry(f.getName()); e.setTime(f.lastModified()); z.putNextEntry(e); try (InputStream s = new FileInputStream(f)) { for (int r; (r = s.read(b)) > 0; ) z.write(b, 0, r); } z.closeEntry(); }
+            File t = arqTrofeusDaqui(); if (t.isFile()) { ZipEntry e = new ZipEntry("trofeus/" + t.getParentFile().getName() + "/" + t.getName()); e.setTime(t.lastModified()); z.putNextEntry(e); z.write(texto(t).getBytes(StandardCharsets.UTF_8)); z.closeEntry(); } }
     }
     String nomeDe(Uri u) {
         try (Cursor c = getContentResolver().query(u, new String[] { android.provider.OpenableColumns.DISPLAY_NAME }, null, null, null)) { if (c != null && c.moveToFirst() && c.getString(0) != null) return c.getString(0); } catch (Exception e) { /* sem nome: o fim do endereco serve */ }
@@ -491,7 +504,9 @@ public class LauncherActivity extends Activity {
         bb.putShort(0x316, (short) cal.get(java.util.Calendar.SECOND));
         return b;
     }
-    void restaura(Uri u, boolean mesclar) throws IOException {
+    /** Devolve a mensagem do fim: os saves restaurados e, se o ZIP trouxe trofeus, quantos entraram. */
+    String restaura(Uri u, boolean mesclar) throws IOException {
+        String trofeusZip = null; boolean trofeusDeOutra = false;
         Map<String, byte[]> m = new LinkedHashMap<>(); Map<String, Long> datas = new LinkedHashMap<>(); Map<Integer, Long> tamSlot = new LinkedHashMap<>();
         boolean ok = false; long soma = 0; byte[] b = new byte[1 << 16];
         try (ZipInputStream z = new ZipInputStream(getContentResolver().openInputStream(u))) {
@@ -500,6 +515,10 @@ public class LauncherActivity extends Activity {
                 String raw = e.getName().replace('\\', '/'), rawL = raw.toLowerCase(Locale.ROOT);
                 if (raw.contains("..") || raw.contains("__MACOSX/") || ("/" + rawL).contains("/sce_sys/")) continue;
                 String n = raw.substring(raw.lastIndexOf('/') + 1);
+                if (("/" + raw).matches(".*/trofeus/NPWR\\d{5}_\\d\\d/nativ_trophies\\.txt")) {
+                    java.io.ByteArrayOutputStream o = new java.io.ByteArrayOutputStream(); for (int r; (r = z.read(b)) > 0 && o.size() < 1 << 16; ) o.write(b, 0, r);
+                    String t = new String(o.toByteArray(), StandardCharsets.UTF_8); if (raw.contains("/" + npwr() + "/")) trofeusZip = t; else trofeusDeOutra |= !leTrofeus(t).isEmpty(); continue;
+                }
                 if (!n.matches("data\\d{4}_\\d+\\.bin|\\.slot\\d+")) continue;
                 java.io.ByteArrayOutputStream o = new java.io.ByteArrayOutputStream();
                 for (int r; (r = z.read(b)) > 0; ) { o.write(b, 0, r); if ((soma += r) > 400L << 20) throw new Instalador.Aviso("s_ruim", ""); }
@@ -527,6 +546,12 @@ public class LauncherActivity extends Activity {
         for (Map.Entry<String, byte[]> e : m.entrySet()) { File t = new File(d, e.getKey() + ".parte"); try (OutputStream o = new FileOutputStream(t)) { o.write(e.getValue()); } }   // tudo gravado antes de trocar qualquer um
         if (!mesclar && l != null) for (File f : l) if (f.isFile()) f.delete();
         for (String n : m.keySet()) { File x = new File(d, n); if (!new File(d, n + ".parte").renameTo(x)) throw new IOException(n); if (datas.get(n) > 0) x.setLastModified(datas.get(n)); }
+        String fim = Textos.t("f_restaura"); if (trofeusZip == null) return trofeusDeOutra ? fim + "\n" + Textos.t("tr_outra") : fim;
+        File tr = arqTrofeusDaqui(); String tinha = tr.isFile() ? texto(tr) : "", juntos = juntaTrofeus(tinha, trofeusZip); int mais = leTrofeus(juntos).size() - leTrofeus(tinha).size();
+        if (!leTrofeus(juntos).equals(leTrofeus(tinha))) {
+            tr.getParentFile().mkdirs(); File t = new File(tr.getPath() + ".parte"); try (OutputStream o = new FileOutputStream(t)) { o.write(juntos.getBytes(StandardCharsets.UTF_8)); } if (!t.renameTo(tr)) throw new IOException(tr.getPath());
+        }
+        return mais > 0 ? fim + "\n" + Textos.t("tr_mais", mais) : fim;
     }
 
     // ---- recomp/settings.ini: o do jogo; o que faltar nele vem do settings_shared.ini (runtime/core/settings.h)
